@@ -3,6 +3,8 @@
     "PASS font file source-sans-3/regular digest — 08df266400933d31",
     "PASS font file source-sans-3/bold digest — 7776ddb9f3eb5868",
     "PASS font file source-sans-3/italic digest — 430b9f0eb1170be0",
+    "PASS font studio discovers the provider catalog — 149 families: 7 catalogOnly, 5 runtime, 137 sourceOnly",
+    "PASS font studio offers every Petrol face with verified bytes — 11 faces verified, 0 refused",
     "PASS 0-original legacy theme keeps the style identity — 7 properties listed as lost",
     "STEP 0-original style a39dc1fa81e5 strict=allowed",
     "PASS 1-edited legacy theme keeps the style identity — 7 properties listed as lost",

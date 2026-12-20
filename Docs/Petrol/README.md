@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 130 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 138 tests (108 before)
+swift test                                                     # 135 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 143 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -48,7 +48,7 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 33 checks, and [`samples/compare.txt`](samples/compare.txt) lists 144 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 35 checks, and [`samples/compare.txt`](samples/compare.txt) lists 144 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
@@ -90,6 +90,15 @@ A family name alone is not evidence. A face with the right name and other bytes 
 - **Typst family names.** Typst selects faces by nameID 1. That equals the family name for Regular, Bold and their italics. Other weights such as Light or Semibold give `typst-family-name-unverified` until the font provider supplies the verified name per face. Swift-Styles parses no font files.
 
 The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unverifiable`, `unbound`), the fallback and whether each target draws the tile, the fallback or refuses. It also has `exportFindings` per target.
+
+### Font Studio
+
+`FontStudio` reads the provider's `catalog-projection.json` from a local checkout; nothing is fetched and no font file is parsed.
+
+- **Discover** lists every family with its state at that revision. At Swift-Fonts 3bc747f (`R1-VENDOR-R0`) the Petrol run finds 149 families: 5 `runtime`, 137 `sourceOnly`, 7 `catalogOnly`. The 149 is what this revision states, not a fixed number.
+- **Use** offers only catalog faces whose files hash to the catalog digest: 11 faces at 3bc747f, none refused, including the three Petrol faces. A missing or changed file is listed with the reason. A `sourceOnly` or `catalogOnly` family has no face to use.
+- **Personal and downloaded faces** (`FontStudio.admit`) need the person's explicit choice, a license, a provenance and bytes that match the recorded digest. The host reads names and metrics from the file; Swift-Styles infers nothing from a name.
+- **One selection.** `FontSelection` joins the document's faces and the session's. Equal bytes with the same face index are one resource and keep every provenance. Equal family, weight and style with different bytes are a conflict: a lookup by name returns `ambiguous` and never picks one. `missing(in:)` lists the bound faces the selection lacks. A session face enters the document only through `setFontBinding`, which can be undone.
 
 ### Style Studio
 
@@ -137,7 +146,7 @@ These come from the real output, not from synthetic cases. Each step has a `diag
   - The TypstDocs mapping (`TypstDesignTokens.swift`) was not available as a reference.
   - Mesh, gradients and 20/44-role migration were not exercised.
   - The Petrol-v3 personal case was not exercised.
-  - Studio views, Font Studio, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work. Style and Surface Studio have their models only.
+  - Studio views, a Google Fonts source in Font Studio, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work. Style, Font and Surface Studio have their models only.
 - **Save is not fully atomic.** It writes a complete new folder, moves the old one aside and moves the new one in. A crash between the two moves leaves the previous version under a `.previous-…` name next to the project.
 - **Key order is not preserved.** JSON edits keep unknown fields and metadata, but saving sorts keys.
 

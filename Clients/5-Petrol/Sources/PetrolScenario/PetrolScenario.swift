@@ -58,6 +58,20 @@ public enum PetrolScenario {
         let compiledOriginal = try original.sources.compile()
         let (availability, purpose) = try verifyFonts(compiledOriginal, fontRoot: fontRoot, output: output, summary: &summary)
 
+        // Font Studio on the provider checkout: the catalog with its states, and only verified faces to use.
+        if let root = fontRoot,
+           let data = try? Data(contentsOf: root.appendingPathComponent(FontCatalogProjection.file)) {
+            let studio = FontStudio(projection: try FontCatalogProjection(data: data),
+                                    revision: compiledOriginal.boundFaces.first?.binding.revision ?? "")
+            let counts = studio.stateCounts.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }
+            summary.check("font studio discovers the provider catalog", !studio.discover().isEmpty,
+                          "\(studio.discover().count) families: \(counts.joined(separator: ", "))")
+            let (faces, refused) = studio.verifiedFaces(fontRoot: root)
+            let missing = FontSelection(document: faces).missing(in: compiledOriginal)
+            summary.check("font studio offers every Petrol face with verified bytes", missing.isEmpty,
+                          "\(faces.count) faces verified, \(refused.count) refused" + (missing.isEmpty ? "" : "; missing \(missing)"))
+        }
+
         let step0 = try write(compiledOriginal, step: "0-original", output: output, availability: availability,
                               purpose: purpose, summary: &summary)
 

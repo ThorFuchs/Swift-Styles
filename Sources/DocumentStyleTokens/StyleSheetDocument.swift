@@ -157,6 +157,25 @@ public struct FontResourceBinding: Codable, Equatable, Sendable {
     /// Other bound faces of the same family, by selector, such as the bold cut. They are named
     /// explicitly: two bindings never form a family just because their names agree.
     public var alternates: [String]?
+
+    public init(provider: String, revision: String, catalogRevision: String?, familyID: String, familyName: String,
+                faceID: String, faceIndex: Int, file: String, sha256: String, weight: Int, style: String,
+                generic: GenericFontFamily, license: String, alternates: [String]? = nil) {
+        self.provider = provider
+        self.revision = revision
+        self.catalogRevision = catalogRevision
+        self.familyID = familyID
+        self.familyName = familyName
+        self.faceID = faceID
+        self.faceIndex = faceIndex
+        self.file = file
+        self.sha256 = sha256
+        self.weight = weight
+        self.style = style
+        self.generic = generic
+        self.license = license
+        self.alternates = alternates
+    }
 }
 
 /// A tile from Swift-Color's `TileCatalog`, with token-bound channels and cell.

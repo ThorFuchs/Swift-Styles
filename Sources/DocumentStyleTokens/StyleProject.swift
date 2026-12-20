@@ -208,6 +208,16 @@ public struct StyleProjectDraft: Sendable {
         }
     }
 
+    /// Adds or replaces the font binding of a selector. Saving a session's faces into the document is
+    /// this explicit step; nothing is adopted by opening or previewing.
+    public mutating func setFontBinding(_ selector: String, _ binding: FontResourceBinding) throws {
+        let value = try JSONValue(data: JSONEncoder().encode(binding))
+        history.append(sources)
+        var fonts = sources.resources["fonts"]?.objectValue ?? [:]
+        fonts[selector] = value
+        try sources.resources.set(["fonts"][...], to: .object(fonts))
+    }
+
     private mutating func editPaint(_ binding: String, _ change: (inout [String: JSONValue]) -> Void) throws {
         guard case .object(var paint)? = sources.resources["paints"]?[binding] else {
             throw StyleProjectError.paintNotFound(binding)
