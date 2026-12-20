@@ -9,7 +9,8 @@ Development snapshot for a modular Swift style package. The first path goes from
 | `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
 | `FontLibrary` | Personal library, storage, imports and optional Google Fonts operations. |
-| `DocumentStylesUI` and `FontLibraryUI` | Existing SwiftUI surfaces on Apple hosts. Unified editing and resource pickers are pending. |
+| `DocumentStylesUI` | Apple studio windows on the style project model: `StyleStudioView` (uses, colors, scale, surfaces, fonts, light and dark preview, apply only here or for all uses) and `FontStudioView` (discover the catalog, use checked faces, import a personal file with license and origin). `FontSessionModel` gives every window the same session faces. The older `ThemeEditorView` stays. |
+| `FontLibraryUI` | Existing SwiftUI surfaces for the personal font library. |
 
 ```swift
 import DesignTokensCore
@@ -36,6 +37,7 @@ swift test --package-path Clients/2-TokenReader --disable-dependency-cache
 swift test --package-path Clients/3-FontResolution --disable-dependency-cache
 PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
 swift test --package-path Clients/5-Petrol --disable-dependency-cache
+swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 ```
 
@@ -49,6 +51,8 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - The adapter converts CSS pixel sizes to the destination scale's unit. The reference profile uses 16 CSS pixels per rem. 18 px becomes 1.125 rem and 13.5 typographic points.
 - The portable test exercises all 58 tiles from Paint with two token palettes and checks all 169 missing-channel cases for each palette. This verifies SVG generation and binding validation. Visual parity, raster and PDF output remain separate checks.
 - Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 Regular, Bold and Italic files and compares them with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
+
+- On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Command-S and Option-Command-S undo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
 
 ## Before adoption
 

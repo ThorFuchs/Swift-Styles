@@ -276,3 +276,33 @@ public struct FontSelection: Equatable, Sendable {
         }
     }
 }
+
+extension FontStudioFace {
+    /// The face a stored binding names, as the pickers list it next to this session's faces.
+    public init(binding: FontResourceBinding) {
+        self.init(origin: .catalog, familyID: binding.familyID, familyName: binding.familyName, faceID: binding.faceID,
+                  file: binding.file, sha256: binding.sha256, faceIndex: binding.faceIndex, weight: binding.weight,
+                  style: binding.style, license: binding.license, provenance: "\(binding.provider)@\(binding.revision)")
+    }
+}
+
+extension StyleProjectSources {
+    /// The font bindings of the resources document by selector, as stored.
+    public var fontBindings: [String: FontResourceBinding] {
+        var result: [String: FontResourceBinding] = [:]
+        for (selector, value) in resources["fonts"]?.objectValue ?? [:] {
+            guard let data = try? JSONEncoder().encode(value),
+                  let binding = try? JSONDecoder().decode(FontResourceBinding.self, from: data) else { continue }
+            result[selector] = binding
+        }
+        return result
+    }
+}
+
+extension FontSelection {
+    /// The union every picker offers: the faces a project binds plus the session's faces.
+    public init(project sources: StyleProjectSources, session: [FontStudioFace]) {
+        self.init(document: sources.fontBindings.sorted { $0.key < $1.key }.map { FontStudioFace(binding: $0.value) },
+                  session: session)
+    }
+}

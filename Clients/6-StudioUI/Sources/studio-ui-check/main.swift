@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: Apache-2.0
+// Opens two Style Studio windows in a real AppKit process and checks them:
+// separate drafts, apply with the revision check, keyboard shortcuts, focus, and that every
+// control in every section has an accessible name.
+//
+// Usage: studio-ui-check <Examples/Petrol> <output-dir> [--font-root <Swift-Fonts checkout> --font-revision <sha>]
+#if os(macOS)
+import AppKit
+import DesignTokensCore
+import DocumentStyleTokens
+import DocumentStyles
+import DocumentStylesUI
+import SwiftUI
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+@MainActor func option(_ name: String) -> String? {
+    guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
+    defer { arguments.removeSubrange(index...(index + 1)) }
+    return arguments[index + 1]
+}
+let fontRoot = option("--font-root").map { URL(fileURLWithPath: $0) }
+let fontRevision = option("--font-revision") ?? "unknown"
+guard arguments.count == 2 else {
+    FileHandle.standardError.write(Data("usage: studio-ui-check <petrol-dir> <output-dir> [--font-root <dir>]\n".utf8))
+    exit(2)
+}
+let petrol = URL(fileURLWithPath: arguments[0])
+let output = URL(fileURLWithPath: arguments[1])
+try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+var results: [(Bool, String)] = []
+@MainActor func check(_ ok: Bool, _ name: String, _ detail: @autoclosure () -> String = "") {
+    let line = ok ? "PASS \(name)" : "FAIL \(name)\(detail().isEmpty ? "" : ": \(detail())")"
+    print(line)
+    results.append((ok, line))
+}
+
+// MARK: Library with two documents on one style
+
+let sources = try StyleProjectSources(
+    resolver: Data(contentsOf: petrol.appendingPathComponent("petrol.resolver.json")),
+    resources: Data(contentsOf: petrol.appendingPathComponent("petrol.resources.json")),
+    styles: Data(contentsOf: petrol.appendingPathComponent("petrol.styles.json")))
+let libraryURL = output.appendingPathComponent("library")
+try? FileManager.default.removeItem(at: libraryURL)
+let library = try StyleLibrary.create(at: libraryURL)
+try library.add("petrol", sources: sources)
+try library.assign("report", to: "petrol")
+try library.assign("letter", to: "petrol")
+
+var studio: FontStudio?
+if let fontRoot,
+   let data = try? Data(contentsOf: fontRoot.appendingPathComponent(FontCatalogProjection.file)),
+   let projection = try? FontCatalogProjection(data: data) {
+    studio = FontStudio(projection: projection, revision: fontRevision)
+}
+
+// MARK: App and windows
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+
+@MainActor
+func open(_ document: String, fonts: FontSessionModel, at origin: NSPoint) throws -> (StyleStudioModel, NSWindow) {
+    let model = try StyleStudioModel(library: library, document: document)
+    let controller = NSHostingController(rootView: StyleStudioView(model: model, fonts: fonts)
+        .frame(minWidth: 1100, minHeight: 700))
+    controller.sceneBridgingOptions = [.toolbars, .title]
+    let window = NSWindow(contentViewController: controller)
+    window.styleMask = [.titled, .closable, .resizable, .miniaturizable]
+    window.setFrame(NSRect(origin: origin, size: NSSize(width: 1180, height: 760)), display: true)
+    window.identifier = NSUserInterfaceItemIdentifier("style-studio.\(document)")
+    window.makeKeyAndOrderFront(nil)
+    return (model, window)
+}
+
+@MainActor
+func pause(_ milliseconds: Int = 400) async {
+    try? await Task.sleep(for: .milliseconds(milliseconds))
+}
+
+@MainActor
+func key(_ characters: String, code: UInt16, _ flags: NSEvent.ModifierFlags = [], in window: NSWindow) async {
+    window.makeKeyAndOrderFront(nil)
+    await pause(150)
+    for type in [NSEvent.EventType.keyDown, .keyUp] {
+        guard let event = NSEvent.keyEvent(
+            with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, characters: characters,
+            charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) else { continue }
+        app.sendEvent(event)
+    }
+    await pause()
+}
+
+// MARK: Accessibility tree, read in process through the NSAccessibility protocol
+
+struct Node {
+    var role: String
+    var label: String
+    var identifier: String
+}
+
+@MainActor
+func attribute(_ object: NSObject, _ selector: String) -> Any? {
+    let name = NSSelectorFromString(selector)
+    guard object.responds(to: name) else { return nil }
+    return object.perform(name)?.takeUnretainedValue()
+}
+
+@MainActor
+func walk(_ object: NSObject, depth: Int = 0, into nodes: inout [Node], seen: inout Set<ObjectIdentifier>) {
+    guard depth < 80, seen.insert(ObjectIdentifier(object)).inserted else { return }
+    let role = attribute(object, "accessibilityRole") as? String ?? ""
+    let label = [attribute(object, "accessibilityLabel"), attribute(object, "accessibilityTitle")]
+        .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
+    let identifier = attribute(object, "accessibilityIdentifier") as? String ?? ""
+    if !role.isEmpty { nodes.append(Node(role: role, label: label, identifier: identifier)) }
+    for child in attribute(object, "accessibilityChildren") as? [Any] ?? [] {
+        if let child = child as? NSObject { walk(child, depth: depth + 1, into: &nodes, seen: &seen) }
+    }
+}
+
+@MainActor
+func tree(_ window: NSWindow) -> [Node] {
+    var nodes: [Node] = []
+    var seen = Set<ObjectIdentifier>()
+    walk(window, into: &nodes, seen: &seen)
+    return nodes
+}
+
+let controlRoles: Set<String> = ["AXButton", "AXCheckBox", "AXPopUpButton", "AXTextField", "AXIncrementor",
+                                 "AXSlider", "AXRadioButton", "AXColorWell", "AXMenuButton", "AXComboBox"]
+
+@MainActor
+func snapshot(_ window: NSWindow, _ name: String) {
+    guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: output.appendingPathComponent("\(name).png"))
+}
+
+// MARK: Scenario
+
+Task { @MainActor in
+    do {
+        let fonts = FontSessionModel(studio: studio, fontRoot: fontRoot)
+        let (report, reportWindow) = try open("report", fonts: fonts, at: NSPoint(x: 40, y: 80))
+        let (letter, letterWindow) = try open("letter", fonts: fonts, at: NSPoint(x: 120, y: 40))
+        app.activate()
+        await pause(1200)
+
+        // Two windows, two drafts.
+        check(app.windows.filter { $0.isVisible }.count >= 2, "two windows are open")
+        check(report !== letter && report.session.project == letter.session.project,
+              "each window has its own session on the shared style")
+        report.edit { try $0.setColor("color.pattern", mode: .dark, hex: "#335C62") }
+        await pause()
+        check(report.hasChanges && !letter.hasChanges, "an edit in one window leaves the other window's draft alone")
+        check(report.hex("color.pattern", .dark) == "#335C62" && letter.hex("color.pattern", .dark) == "#3A6268",
+              "each window previews its own draft",
+              "\(report.hex("color.pattern", .dark) ?? "-") / \(letter.hex("color.pattern", .dark) ?? "-")")
+        snapshot(reportWindow, "report-colors")
+
+        // Keyboard: undo, apply for all uses, apply only here.
+        await key("z", code: 6, .command, in: reportWindow)
+        check(!report.hasChanges, "Command-Z undoes in the key window", report.message ?? "draft still changed")
+        report.edit { try $0.setColor("color.pattern", mode: .dark, hex: "#335C62") }
+        await key("s", code: 1, .command, in: reportWindow)
+        check(report.lastResult?.revision == 1 && !report.hasChanges, "Command-S applies to all uses",
+              report.message ?? "result \(String(describing: report.lastResult))")
+        letter.edit { try $0.setDimension("space.paragraph", mode: .light, value: 12) }
+        await key("s", code: 1, .command, in: letterWindow)
+        check(letter.hasChanges && (letter.message ?? "").contains("Another window saved"),
+              "the second window cannot overwrite the first", letter.message ?? "no message")
+        await key("s", code: 1, [.command, .option], in: letterWindow)
+        check(letter.lastResult?.project == "petrol-letter" && (try? library.project(for: "report")) == "petrol",
+              "Option-Command-S applies only here", letter.message ?? "result \(String(describing: letter.lastResult))")
+        report.edit { try $0.setColor("color.ink", mode: .light, hex: "#123456") }
+        await key("\u{1b}", code: 53, in: reportWindow)
+        await pause()
+        let dialogShown = reportWindow.attachedSheet != nil
+            || app.windows.contains { $0.isVisible && $0 !== reportWindow && $0 !== letterWindow }
+        check(report.hasChanges && dialogShown, "Escape asks before discarding the window's edits",
+              "changes \(report.hasChanges), dialog \(dialogShown)")
+        reportWindow.attachedSheet.map { reportWindow.endSheet($0) }
+        report.cancel()
+
+        // Focus moves with Tab.
+        report.section = .scale
+        await pause()
+        let before = reportWindow.firstResponder
+        await key("\t", code: 48, in: reportWindow)
+        await key("\t", code: 48, in: reportWindow)
+        check(reportWindow.firstResponder !== before, "Tab moves the keyboard focus",
+              "first responder \(String(describing: reportWindow.firstResponder))")
+
+        // Accessibility: every control in every section has a name.
+        var identifiers = Set<String>()
+        for section in StyleStudioSection.allCases {
+            report.section = section
+            await pause(600)
+            let nodes = tree(reportWindow)
+            identifiers.formUnion(nodes.map(\.identifier))
+            let controls = nodes.filter { controlRoles.contains($0.role) }
+            let unnamed = controls.filter { $0.label.trimmingCharacters(in: .whitespaces).isEmpty }
+            check(!controls.isEmpty, "\(section.title): the accessibility tree lists controls", "\(nodes.count) nodes")
+            check(unnamed.isEmpty, "\(section.title): every control has an accessible name",
+                  unnamed.map { "\($0.role) \($0.identifier)" }.joined(separator: ", "))
+            snapshot(reportWindow, "report-\(section.rawValue)")
+        }
+        for id in ["style-studio.apply-all", "style-studio.apply-only-here", "style-studio.undo", "style-studio.cancel",
+                   "font-studio.tab"] {
+            check(identifiers.contains(id), "\(id) is reachable for assistive technology")
+        }
+
+        // One font selection for every window.
+        if let face = fonts.verified.first {
+            fonts.add(face)
+            let inLetter = FontSelection(project: letter.sources, session: fonts.faces).entries
+            check(inLetter.contains { $0.face.sha256 == face.sha256 }, "a face added in one window is offered in the other")
+        } else {
+            check(studio == nil, "verified catalog faces", "\(fonts.refused.count) refused")
+        }
+        if let studio {
+            let counts = studio.stateCounts
+            print("font catalog: \(counts.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")), "
+                  + "\(fonts.verified.count) faces verified")
+        }
+    } catch {
+        check(false, "scenario", "\(error)")
+    }
+    let failed = results.filter { !$0.0 }
+    let summary = results.map(\.1).joined(separator: "\n") + "\n"
+    try? Data(summary.utf8).write(to: output.appendingPathComponent("summary.txt"))
+    print("\(results.count - failed.count) of \(results.count) checks passed")
+    exit(failed.isEmpty ? 0 : 1)
+}
+
+// Fail rather than hang when the window server never runs the scenario.
+DispatchQueue.main.asyncAfter(deadline: .now() + 180) {
+    print("FAIL timeout")
+    exit(1)
+}
+app.run()
+#else
+print("studio-ui-check needs macOS")
+#endif

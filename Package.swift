@@ -9,7 +9,11 @@ let appleProducts: [Product] = [
     .library(name: "FontLibraryUI", targets: ["FontLibraryUI"]),
 ]
 let appleTargets: [Target] = [
-    .target(name: "DocumentStylesUI", dependencies: ["DocumentStyles"]),
+    .target(name: "DocumentStylesUI", dependencies: [
+        "DocumentStyles", "DocumentStyleTokens", "DesignTokensCore",
+        .product(name: "ColorKit", package: "Swift-Color"),
+        .product(name: "Paint", package: "Swift-Color"),
+    ]),
     .target(name: "FontLibraryUI", dependencies: ["FontLibrary"]),
 ]
 #else

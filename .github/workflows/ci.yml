@@ -116,6 +116,17 @@ jobs:
         run: |
           swift run --package-path Clients/5-Petrol petrol-styles Examples/Petrol "$RUNNER_TEMP/petrol" --font-root ../Swift-Fonts
           python3 Scripts/check-native.py "$RUNNER_TEMP/petrol"
+      - name: Studio windows (two windows, keyboard, accessibility)
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol "$RUNNER_TEMP/studio-ui" \
+            --font-root ../Swift-Fonts --font-revision 3bc747f0b513def3c78845c85d8a02a4706b5929
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-ui-macos
+          path: ${{ runner.temp }}/studio-ui
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:

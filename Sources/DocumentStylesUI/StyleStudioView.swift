@@ -1,0 +1,207 @@
+#if canImport(SwiftUI)
+import DesignTokensCore
+import DocumentStyleTokens
+import DocumentStyles
+import SwiftUI
+
+/// A Style Studio window: one document's style with its uses, colors, scale, surfaces and fonts.
+///
+/// The sidebar picks the part to edit, the inspector shows light and dark side by side with the
+/// diagnostics. Apply writes either for this document only or for every document that uses the
+/// style; Cancel drops the window's edits. Open one view per window, each with its own model.
+public struct StyleStudioView: View {
+    @Bindable private var model: StyleStudioModel
+    private let fonts: FontSessionModel
+    @State private var showInspector = true
+    @State private var confirmCancel = false
+
+    public init(model: StyleStudioModel, fonts: FontSessionModel) {
+        self.model = model
+        self.fonts = fonts
+    }
+
+    public var body: some View {
+        NavigationSplitView {
+            List(StyleStudioSection.allCases, selection: sectionBinding) { section in
+                Label(section.title, systemImage: section.systemImage)
+                    .tag(section)
+                    .accessibilityIdentifier("style-studio.section.\(section.rawValue)")
+            }
+            .navigationTitle(model.session.project)
+            #if os(macOS)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 190, max: 240)
+            #endif
+        } detail: {
+            VStack(spacing: 0) {
+                if let message = model.message {
+                    StyleStudioBanner(text: message)
+                }
+                detail
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .navigationTitle("\(model.session.project) — \(model.document)")
+        }
+        .inspector(isPresented: $showInspector) {
+            StyleStudioPreviewPane(model: model)
+                .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+        }
+        .toolbar { toolbar }
+        .confirmationDialog("Discard the edits of this window?", isPresented: $confirmCancel) {
+            Button("Discard Changes", role: .destructive) { model.cancel() }
+            Button("Continue Editing", role: .cancel) {}
+        } message: {
+            Text("The saved style stays as it is.")
+        }
+    }
+
+    private var sectionBinding: Binding<StyleStudioSection?> {
+        Binding(get: { model.section }, set: { if let value = $0 { model.section = value } })
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch model.section {
+        case .usages: StyleStudioUsagesPane(model: model)
+        case .colors: ColorStudioPane(model: model)
+        case .scale: ScaleStudioPane(model: model)
+        case .surfaces: SurfaceStudioPane(model: model)
+        case .fonts: FontStudioView(fonts: fonts, style: model)
+        }
+    }
+
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            Button("Undo", systemImage: "arrow.uturn.backward") { model.undo() }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!model.canUndo)
+                .help("Undo the last edit of this window")
+                .accessibilityIdentifier("style-studio.undo")
+        }
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { if model.hasChanges { confirmCancel = true } }
+                .keyboardShortcut(.cancelAction)
+                .disabled(!model.hasChanges)
+                .help("Drop the edits of this window")
+                .accessibilityIdentifier("style-studio.cancel")
+        }
+        ToolbarItemGroup(placement: .confirmationAction) {
+            Picker("Preview Mode", selection: $model.previewMode) {
+                Text("Light").tag(ThemeMode.light)
+                Text("Dark").tag(ThemeMode.dark)
+            }
+            .pickerStyle(.segmented)
+            .help("The mode the color editors start with")
+            .accessibilityIdentifier("style-studio.mode")
+            Button("Only Here") { model.apply(.onlyHere) }
+                .keyboardShortcut("s", modifiers: [.command, .option])
+                .disabled(!model.canApply)
+                .help(model.otherUsages.isEmpty
+                      ? "Apply to this document"
+                      : "Apply to \(model.document) only; the other uses keep the saved style")
+                .accessibilityIdentifier("style-studio.apply-only-here")
+            Button("All Uses") { model.apply(.allUsages) }
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(!model.canApply)
+                .help("Apply to every document that uses \(model.session.project): \(model.session.usages.joined(separator: ", "))")
+                .accessibilityIdentifier("style-studio.apply-all")
+            Button("Preview", systemImage: "sidebar.right") { showInspector.toggle() }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+                .help("Show or hide the preview of both modes")
+                .accessibilityIdentifier("style-studio.toggle-preview")
+        }
+    }
+}
+
+struct StyleStudioBanner: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.callout)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(.yellow.opacity(0.18))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("style-studio.message")
+    }
+}
+
+/// Where the style is used and what each apply would change.
+struct StyleStudioUsagesPane: View {
+    let model: StyleStudioModel
+
+    var body: some View {
+        Form {
+            Section("This Window") {
+                LabeledContent("Document", value: model.document)
+                LabeledContent("Style", value: model.session.project)
+                LabeledContent("Opened at revision", value: "\(model.session.draft.baseRevision)")
+            }
+            Section("Uses") {
+                ForEach(model.session.usages, id: \.self) { document in
+                    Label(document, systemImage: document == model.document ? "doc.fill" : "doc")
+                        .accessibilityLabel(document == model.document ? "\(document), this document" : document)
+                }
+            }
+            Section("Apply") {
+                Text(model.otherUsages.isEmpty
+                     ? "Only this document uses the style. Both choices save it in place."
+                     : "Only Here gives \(model.document) its own copy. All Uses changes \(model.session.usages.count) documents.")
+                    .foregroundStyle(.secondary)
+                if let result = model.lastResult {
+                    LabeledContent("Last applied", value: "\(result.project) revision \(result.revision)")
+                        .accessibilityIdentifier("style-studio.last-result")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Light and dark at once, with the diagnostics that block apply.
+struct StyleStudioPreviewPane: View {
+    let model: StyleStudioModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let compiled = model.preview.compiled {
+                ForEach(ThemeMode.allCases, id: \.self) { mode in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(mode == .light ? "Light" : "Dark").font(.caption.weight(.semibold))
+                        ThemePreview(theme: compiled.theme, mode: mode)
+                            .frame(minHeight: 180)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .accessibilityElement(children: .contain)
+                            .accessibilityLabel(mode == .light ? "Light preview" : "Dark preview")
+                    }
+                }
+            } else {
+                ContentUnavailableView("No Preview", systemImage: "eye.slash",
+                                       description: Text("Fix the errors below to see both modes."))
+            }
+            StyleStudioDiagnosticsList(diagnostics: model.preview.diagnostics)
+        }
+        .padding(10)
+    }
+}
+
+struct StyleStudioDiagnosticsList: View {
+    let diagnostics: [StyleDiagnostic]
+
+    var body: some View {
+        let shown = diagnostics.filter { $0.severity != .note }
+        if shown.isEmpty {
+            Label("Ready to apply", systemImage: "checkmark.circle")
+                .foregroundStyle(.green)
+                .accessibilityIdentifier("style-studio.diagnostics")
+        } else {
+            List(shown, id: \.self) { diagnostic in
+                Label(diagnostic.detail, systemImage: diagnostic.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
+                    .help(diagnostic.description)
+                    .accessibilityLabel("\(diagnostic.severity == .error ? "Error" : "Warning"): \(diagnostic.subject), \(diagnostic.detail)")
+            }
+            .frame(minHeight: 80, maxHeight: 200)
+            .accessibilityIdentifier("style-studio.diagnostics")
+        }
+    }
+}
+#endif
