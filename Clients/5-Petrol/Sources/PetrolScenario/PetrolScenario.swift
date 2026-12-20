@@ -226,6 +226,7 @@ public enum PetrolScenario {
         try compiled.protocolJSON(availability: availability, purpose: purpose, renderer: renderer)
             .write(to: dir.appendingPathComponent("protocol.json"))
         try save("diagnostics.txt", diagnostics.map(\.description).joined(separator: "\n") + "\n")
+        try writeNative(compiled, dir: dir, output: output, availability: availability)
 
         // A strict export stops before writing when a required face, the paint identity, a refused tile
         // fallback or an unverified Typst family name is not settled.
@@ -240,6 +241,27 @@ public enum PetrolScenario {
         }
         summary.lines.append("STEP \(step) style \(compiled.resolved.styleIdentity.prefix(12)) strict=\(keys["light.strict"]!)")
         return keys
+    }
+
+    /// Native text on Apple platforms: Core Text lays out the heading and paragraphs with the verified
+    /// font files. Skipped without verified faces or without Core Text.
+    static func writeNative(_ compiled: CompiledStyleProject, dir: URL, output: URL, availability: FontAvailabilitySnapshot) throws {
+        #if canImport(CoreText) && canImport(ImageIO)
+        guard !availability.faces.isEmpty else { return }
+        var files: [String: URL] = [:]
+        for (_, binding) in compiled.boundFaces {
+            files[binding.faceID] = output.appendingPathComponent("fonts").appendingPathComponent(
+                URL(fileURLWithPath: binding.file).lastPathComponent)
+        }
+        let blocks: [(role: DocumentStyleRole, text: String)] = [(.h1, "Petrol draft")] + paragraphs.map { (.paragraph, $0) }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        for mode in ThemeMode.allCases {
+            let layout = try compiled.nativeText(mode: mode, blocks: blocks, fontFiles: files)
+            try layout.png().write(to: dir.appendingPathComponent("native-\(mode.rawValue.lowercased()).png"))
+            try encoder.encode(layout.report).write(to: dir.appendingPathComponent("native-\(mode.rawValue.lowercased()).json"))
+        }
+        #endif
     }
 
     /// The sample marks strong text as `**…**`; each target writes its own markup.

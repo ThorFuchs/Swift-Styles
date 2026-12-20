@@ -105,3 +105,20 @@ jobs:
       - name: Petrol client
         working-directory: Swift-Styles
         run: swift test --package-path Clients/5-Petrol
+      - name: Font provider at the bound revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Fonts
+          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
+          path: Swift-Fonts
+      - name: Native Core Text output of Petrol
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/5-Petrol petrol-styles Examples/Petrol "$RUNNER_TEMP/petrol" --font-root ../Swift-Fonts
+          python3 Scripts/check-native.py "$RUNNER_TEMP/petrol"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petrol-macos
+          path: ${{ runner.temp }}/petrol
+          if-no-files-found: ignore
