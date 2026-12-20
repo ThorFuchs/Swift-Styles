@@ -151,9 +151,9 @@ extension CompiledStyleProject {
                     + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) rotated */\n"
             } else {
                 let encoded = try Self.tileCellSVG(use, mode: mode).addingPercentEncoding(withAllowedCharacters: allowed)!
-                let size = TypstNumber.format(fill.cellWidth)
+                let w = TypstNumber.format(fill.cellWidth), h = TypstNumber.format(fill.cellHeight)
                 css += "\(scope) \(selector) { background-image: url(\"data:image/svg+xml,\(encoded)\"); "
-                    + "background-size: \(size)px \(size)px; background-position: 0 0; } "
+                    + "background-size: \(w)px \(h)px; background-position: 0 0; } "
                     + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) */\n"
             }
         }
@@ -198,8 +198,14 @@ extension CompiledStyleProject {
             "#let paints = (",
         ]
         for mode in ThemeMode.allCases {
+            let drawn = tiles.filter { $0.role == .tableHeaderRow && Self.drawsTile($0, target: "typst") }
+            // An empty dictionary is `(:)` in Typst; `()` would be an empty array.
+            guard !drawn.isEmpty else {
+                lines.append("  \(mode == .light ? "light" : "dark"): (:),")
+                continue
+            }
             lines.append("  \(mode == .light ? "light" : "dark"): (")
-            for use in tiles where use.role == .tableHeaderRow && Self.drawsTile(use, target: "typst") {
+            for use in drawn {
                 let fill = use.fills[mode]!
                 let w = TypstNumber.format(fill.cellWidth * ptPerPx), h = TypstNumber.format(fill.cellHeight * ptPerPx)
                 let svg = try Self.tileCellSVG(use, mode: mode).replacingOccurrences(of: "\"", with: "\\\"")

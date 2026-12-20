@@ -599,6 +599,12 @@ private struct Compiler {
         let names = ["background", "primary", "secondary", "tertiary"]
         guard let cell = modeInvariant(paint.cell, { if case .dimension(let v) = $0 { v } else { nil } }, kind: "dimension"),
               cell > 0 else { return nil }
+        var height = cell
+        if let path = paint.cellHeight {
+            guard let value = modeInvariant(path, { if case .dimension(let v) = $0 { v } else { nil } }, kind: "dimension"),
+                  value > 0 else { return nil }
+            height = value
+        }
         var fills: [ThemeMode: TileFill] = [:]
         for mode in ThemeMode.allCases {
             var colors: [TileChannel: Color] = [:]
@@ -622,7 +628,7 @@ private struct Compiler {
                     .note, "tile-channel-unused", subject: name, "\(pattern.id) does not use channel \(extra)"))
             }
             fills[mode] = TileFill(
-                pattern: pattern.id, colors: colors, cellWidth: cell, anchorX: paint.anchorX ?? 0,
+                pattern: pattern.id, colors: colors, cellWidth: cell, cellHeight: height, anchorX: paint.anchorX ?? 0,
                 anchorY: paint.anchorY ?? 0, phaseX: paint.phaseX ?? 0, phaseY: paint.phaseY ?? 0,
                 rotation: paint.rotation ?? 0)
         }

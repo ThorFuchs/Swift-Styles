@@ -52,8 +52,26 @@ for (const step of ['0-original', '1-edited', '2-tile', '3-surface']) {
       return ['Top', 'Right', 'Bottom', 'Left'].map(side => s[`border${side}Style`] === 'none' ? 'none'
         : `${s[`border${side}Width`]} ${s[`border${side}Style`]} ${s[`border${side}Color`]}`);
     }));
+    // The header tile on a 48 px square and Typst's SVG swatch, both at device scale 2.
+    await page.evaluate(() => {
+      const head = getComputedStyle(document.querySelector('main thead tr'));
+      const swatch = document.createElement('div');
+      swatch.id = 'swatch';
+      Object.assign(swatch.style, { width: '48px', height: '48px', position: 'fixed', left: '0', top: '0',
+        backgroundColor: head.backgroundColor, backgroundImage: head.backgroundImage, backgroundSize: head.backgroundSize,
+        backgroundRepeat: head.backgroundRepeat, backgroundPosition: '0 0', zIndex: '10' });
+      document.body.appendChild(swatch);
+    });
+    await page.locator('#swatch').screenshot({ path: join(out, step, `swatch-${mode}-css.png`) });
+    await page.evaluate(() => document.getElementById('swatch').remove());
     await cdp.detach();
     await page.screenshot({ path: join(out, step, `${mode}-chromium.png`) });
+  }
+}
+for (const step of ['0-original', '1-edited', '2-tile', '3-surface']) {
+  for (const mode of ['light', 'dark']) {
+    await page.goto('file://' + join(out, step, `swatch-${mode}.svg`));
+    await page.locator('svg').first().screenshot({ path: join(out, step, `swatch-${mode}-svg.png`) });
   }
 }
 await browser.close();

@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 135 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 143 tests (108 before)
+swift test                                                     # 139 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 147 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -48,7 +48,7 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 35 checks, and [`samples/compare.txt`](samples/compare.txt) lists 144 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 35 checks, and [`samples/compare.txt`](samples/compare.txt) lists 170 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
@@ -116,6 +116,8 @@ The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unveri
 - **Pattern switch.** A switch keeps all channel bindings. A channel the new pattern needs and nothing binds is `missing`, and the compile names it (`tile-channel-missing`). A bound channel the pattern does not use stays as `unused` for a switch back. The tests remove each required channel of every pattern in turn, 169 cases, and each names exactly that channel.
 - **Placement.** `anchorX`, `anchorY` (CSS px, relative to the filled box), `phaseX`, `phaseY` (cell fractions) and `rotation` (clockwise degrees) are stored in Paint's convention: the phase moves along the page axes, then the cell rotates. Zero values are removed from the file, so a reset leaves it as before. The protocol records the placement per paint.
 - **Import from Rhoe or GraphicsDesign.** These read the tile at `B⁻¹(x − A) + φ` with `B = R(θ)·diag(w, h)`, so their phase moves along the rotated cell axes. `TilePlacement.fromRhoe` folds it into the origin, `T = A − B·(frac φx, frac φy)`, with phase zero. A test samples both conventions at several points and angles; they agree up to whole cells. Non-finite values and empty cells are refused. Existing Paint data is read as it is.
+- **Cells, phase, transparency, shear.** `cellHeight` makes a rectangular cell (`setTileCell`); CSS, Typst and the paint key use both edges. A negative Paint phase is the same lattice one cell over; the donor conversion floors it, so −0.25 and 0.75 give the same origin. Tile channels must be opaque (`tile-channel-alpha`). A donor basis given as two cell edges converts when it is a rotated rectangle; a sheared basis is refused with its shear angle and a mirrored one as `mirrored`, because Paint draws no affine cells.
+- **Seams in every output.** The render draws a 36 pt / 48 px swatch of each tile as Typst raster, as Typst PDF rasterized by `pdftoppm`, as Typst SVG drawn by Chromium and as the CSS background in Chromium. Each must repeat exactly one cell over, show no larger step across a cell edge than inside a cell, and contain every channel color (the antialiased dot of `dots.fine` within 32/255). All 26 swatches pass; the rotated CSS tile is checked for its channels only.
 - **Targets.** CSS draws an axis-aligned tile as a repeating cell and a rotated one as a single SVG over the box, so the lattice stays continuous. Typst tilings are axis-aligned: a rotated tile there draws the allowed fallback (`tile-fallback-used`) or refuses strict export when the binding is `required`.
 
 ### Native output on Apple

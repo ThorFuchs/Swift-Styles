@@ -21,6 +21,18 @@ for step in 0-original 1-edited 2-tile 3-surface; do
       "$typst" compile --ignore-system-fonts --font-path ../fonts "sample-$mode.typ" "sample-$mode.pdf" &&
       "$typst" compile --ignore-system-fonts --font-path ../fonts --ppi 144 "sample-$mode.typ" "sample-$mode.png" &&
       "$typst" compile --ignore-system-fonts --font-path ../fonts "sample-$mode.typ" "sample-$mode.svg")
+    # A tile swatch, 36 pt square, from the same paints style.typ uses: raster, PDF and SVG.
+    cat > "$out/$step/swatch-$mode.typ" <<TYP
+#import "style.typ": paints
+#set page(width: auto, height: auto, margin: 0pt)
+#let tile = paints.at("$mode").at("header-row", default: none)
+#rect(width: 36pt, height: 36pt, stroke: none, fill: if tile == none { white } else { tile })
+TYP
+    (cd "$out/$step" &&
+      "$typst" compile --ignore-system-fonts --font-path ../fonts --ppi 144 "swatch-$mode.typ" "swatch-$mode-typst.png" &&
+      "$typst" compile --ignore-system-fonts --font-path ../fonts "swatch-$mode.typ" "swatch-$mode.pdf" &&
+      "$typst" compile --ignore-system-fonts --font-path ../fonts "swatch-$mode.typ" "swatch-$mode.svg" &&
+      pdftoppm -r 144 -png -singlefile "swatch-$mode.pdf" "swatch-$mode-pdf")
     echo "== $step/$mode" >> "$out/loaded-typst.txt"
     pdffonts "$out/$step/sample-$mode.pdf" >> "$out/loaded-typst.txt"
   done

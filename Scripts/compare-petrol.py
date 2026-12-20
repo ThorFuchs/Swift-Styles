@@ -7,6 +7,7 @@
 # Exits non-zero on any difference.
 import hashlib, json, re, subprocess, sys
 from pathlib import Path
+from PIL import Image
 
 out = Path(sys.argv[1])
 chromium = json.loads((out / "loaded-chromium.json").read_text())
@@ -31,6 +32,33 @@ def contrast(a, b):
 
 def hex_of(rgb_text):
     return "#" + "".join(f"{int(v):02X}" for v in re.findall(r"\d+", rgb_text)[:3])
+
+def swatch(path, period):
+    """Pixel facts of a tile swatch: largest difference to the pixel one cell over (0 = exact
+    repeat), largest step between neighbours across a cell edge and inside a cell, and the
+    closest pixel to each color."""
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    px = im.load()
+    def diff(a, b):
+        return max(abs(x - y) for x, y in zip(a, b))
+    repeat = max([diff(px[x, y], px[x + period, y]) for x in range(w - period) for y in range(h)]
+                 + [diff(px[x, y], px[x, y + period]) for x in range(w) for y in range(h - period)] or [0])
+    inner = edge = 0
+    for y in range(h):
+        for x in range(w):
+            for dx, dy in ((1, 0), (0, 1)):
+                if x + dx < w and y + dy < h:
+                    d = diff(px[x, y], px[x + dx, y + dy])
+                    if ((x + dx) % period == 0 and dx) or ((y + dy) % period == 0 and dy):
+                        edge = max(edge, d)
+                    else:
+                        inner = max(inner, d)
+    pixels = list(getattr(im, "get_flattened_data", im.getdata)())
+    def nearest(hex_):
+        c = tuple(int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+        return min(diff(p, c) for p in set(pixels))
+    return repeat, edge, inner, nearest
 
 for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
     protocol = json.loads((out / step / "protocol.json").read_text())
@@ -71,6 +99,22 @@ for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
         typst_target = paint["targets"]["typst"]
         check(f"{step}/{mode} typst header as the protocol says", typst_target == ("fallback" if rotated else "tile")
               and (("header-row: tiling" in style_typ) == (typst_target == "tile")), typst_target)
+        # The tile itself on a 36 pt / 48 px swatch, as Typst rasterizes it, as its PDF and SVG, and as
+        # Chromium draws the CSS: it repeats exactly, shows no seam at the cell edges and uses the channel colors.
+        # The small dot of dots.fine is antialiased, so its color is matched within 32 of 255.
+        renders = [("css", 2 * paint["cell"]["px"])]
+        if typst_target == "tile":
+            renders = [("typst", 2 * paint["cell"]["pt"]), ("pdf", 2 * paint["cell"]["pt"]), ("svg", 2 * paint["cell"]["px"])] + renders
+        for kind, period in renders:
+            repeat, edge, inner, nearest = swatch(out / step / f"swatch-{mode}-{kind}.png", int(round(period)))
+            far = {name: nearest(c["color"]) for name, c in paint["channels"].items()}
+            if rotated and kind == "css":
+                check(f"{step}/{mode} css rotated swatch draws every channel", all(v <= 32 for v in far.values()),
+                      ", ".join(f"{k} {v}" for k, v in sorted(far.items())))
+                continue
+            check(f"{step}/{mode} {kind} swatch repeats without seams",
+                  repeat <= 2 and edge <= inner and all(v <= 32 for v in far.values()),
+                  f"repeat {repeat}, edge step {edge} ≤ inner {inner}, channels " + ", ".join(f"{k} {v}" for k, v in sorted(far.items())))
         # Header contrast, from the text color Chromium computed and the channel colors both targets draw.
         text = hex_of(page["headerCellColor"])
         channels = {name: c["color"].upper() for name, c in paint["channels"].items()}

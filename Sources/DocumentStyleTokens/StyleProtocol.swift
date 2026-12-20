@@ -113,7 +113,11 @@ extension CompiledStyleProject {
                     "cell": .object([
                         "px": .number(fill.cellWidth), "pt": .number(fill.cellWidth * sheet.targets.typst.ptPerPx),
                         "source": .string(use.paint.cell.description),
-                    ]),
+                    ].merging(use.paint.cellHeight.map { path in [
+                        "heightPx": JSONValue.number(fill.cellHeight),
+                        "heightPt": .number(fill.cellHeight * sheet.targets.typst.ptPerPx),
+                        "heightSource": .string(path.description),
+                    ] } ?? [:]) { a, _ in a }),
                     "channels": .object(Dictionary(uniqueKeysWithValues: use.pattern.channels.map { channel in
                         (names[channel.rawValue], JSONValue.object([
                             "token": .string(use.paint.channels[names[channel.rawValue]]?.description ?? ""),

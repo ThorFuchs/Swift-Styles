@@ -154,3 +154,64 @@ private let channelTokens: [String: TokenPath] = [
         try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, cellWidth: 0, cellHeight: 1, rotation: 0)
     }
 }
+
+@Test func rectangularCellsReachEveryTarget() throws {
+    var draft = StyleProjectDraft(sources: try Petrol.sources())
+    try draft.setTileCell("surface.header", width: "pattern.cell", height: "space.paragraph")
+    let compiled = try draft.sources.compile()
+    let fill = try #require(compiled.tiles.first?.fills[.light])
+    #expect(fill.cellWidth == 12 && fill.cellHeight == 8)
+    #expect(try compiled.css(mode: .light).source.contains("background-size: 12px 8px"))
+    #expect(try compiled.typst(availableFamilies: []).style.source.contains("tiling(size: (9pt, 6pt)"))
+    #expect(compiled.paintCanonicalText(mode: .light).contains("cell=12.0x8.0"))
+    try draft.setTileCell("surface.header", width: "pattern.cell", height: nil)
+    try draft.undo()
+    try draft.undo()
+    #expect(draft.sources == (try Petrol.sources()))
+}
+
+@Test func negativePhaseIsTheSameLatticeOneCellOver() throws {
+    var negative = StyleProjectDraft(sources: try Petrol.sources())
+    try negative.setTilePlacement("surface.header", TilePlacement(phaseX: -0.25))
+    var positive = StyleProjectDraft(sources: try Petrol.sources())
+    try positive.setTilePlacement("surface.header", TilePlacement(anchorX: -12, phaseX: 0.75))
+    let a = try #require(try negative.sources.compile().tiles.first?.fills[.light])
+    let b = try #require(try positive.sources.compile().tiles.first?.fills[.light])
+    // Paint's origin: anchor + frac(phase) × cell, with the sign of the phase.
+    #expect(a.anchorX + a.phaseX.truncatingRemainder(dividingBy: 1) * 12 == b.anchorX + b.phaseX * 12)
+    // The donor convention floors negative phases: −0.25 and 0.75 give the same origin.
+    let fromNegative = try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: -0.25, phaseY: -1.5,
+                                                  cellWidth: 12, cellHeight: 8, rotation: 23)
+    let fromPositive = try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0.75, phaseY: 0.5,
+                                                  cellWidth: 12, cellHeight: 8, rotation: 23)
+    #expect(abs(fromNegative.anchorX - fromPositive.anchorX) < 1e-12 && abs(fromNegative.anchorY - fromPositive.anchorY) < 1e-12)
+}
+
+@Test func transparentChannelsAreRefused() throws {
+    var draft = StyleProjectDraft(sources: try Petrol.sources())
+    try draft.setToken("color.pattern", context: ("mode", "light"), value: .object([
+        "colorSpace": .string("srgb"), "components": .array([0.5, 0.5, 0.5].map(JSONValue.number)), "alpha": .number(0.5),
+    ]))
+    #expect(errors(draft.sources).map(\.code) == ["tile-channel-alpha"])
+}
+
+@Test func aShearedOrMirroredBasisIsRefused() throws {
+    let deg = 23.0 * .pi / 180
+    let rotated = try TilePlacement.fromRhoe(
+        anchorX: 5, anchorY: -3, phaseX: -0.4, phaseY: 1.7,
+        basis: (19 * cos(deg), 19 * sin(deg)), (-12 * sin(deg), 12 * cos(deg)))
+    let direct = try TilePlacement.fromRhoe(anchorX: 5, anchorY: -3, phaseX: -0.4, phaseY: 1.7,
+                                            cellWidth: 19, cellHeight: 12, rotation: 23)
+    #expect(abs(rotated.cellWidth - 19) < 1e-9 && abs(rotated.cellHeight - 12) < 1e-9)
+    #expect(abs(rotated.placement.rotation - 23) < 1e-9 && abs(rotated.placement.anchorX - direct.anchorX) < 1e-9
+            && abs(rotated.placement.anchorY - direct.anchorY) < 1e-9)
+    do {
+        _ = try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, basis: (12, 0), (3, 12))
+        Issue.record("a sheared basis was accepted")
+    } catch .shear(let degrees) {
+        #expect(abs(degrees - atan(3.0 / 12) * 180 / .pi) < 1e-9)
+    }
+    #expect(throws: TilePlacement.Invalid.mirrored) {
+        try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, basis: (12, 0), (0, -12))
+    }
+}

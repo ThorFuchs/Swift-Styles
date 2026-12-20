@@ -21,7 +21,7 @@ jobs:
       - name: System packages
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 curl xz-utils ca-certificates
+          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 python3-pil curl xz-utils ca-certificates
       - name: Toolchain and manifest
         working-directory: Swift-Styles
         run: |

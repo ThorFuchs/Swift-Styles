@@ -218,6 +218,14 @@ public struct StyleProjectDraft: Sendable {
         try sources.resources.set(["fonts"][...], to: .object(fonts))
     }
 
+    /// Sets the cell size tokens. Without `height` the cell is square.
+    public mutating func setTileCell(_ binding: String, width: TokenPath, height: TokenPath?) throws {
+        try editPaint(binding) { paint in
+            paint["cell"] = .string(width.description)
+            paint["cellHeight"] = height.map { .string($0.description) }
+        }
+    }
+
     private mutating func editPaint(_ binding: String, _ change: (inout [String: JSONValue]) -> Void) throws {
         guard case .object(var paint)? = sources.resources["paints"]?[binding] else {
             throw StyleProjectError.paintNotFound(binding)

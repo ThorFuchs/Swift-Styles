@@ -29,6 +29,10 @@ public struct TilePlacement: Equatable, Sendable {
     public enum Invalid: Error, Equatable, Sendable {
         case notFinite(String)
         case invalidCell
+        /// The basis shears the cell: Paint draws only rotated rectangles. An affine target would be needed.
+        case shear(degrees: Double)
+        /// The basis mirrors the cell.
+        case mirrored
     }
 
     /// Converts an offset from Rhoe or GraphicsDesign. Both read the tile at `B⁻¹(x − A) + φ` with
@@ -51,6 +55,31 @@ public struct TilePlacement: Equatable, Sendable {
             anchorX: anchorX - c * cellWidth * u + s * cellHeight * v,
             anchorY: anchorY - s * cellWidth * u - c * cellHeight * v,
             phaseX: 0, phaseY: 0, rotation: rotation)
+    }
+}
+
+extension TilePlacement {
+    /// Converts a Rhoe or GraphicsDesign offset given with its full cell basis `B = (b1 | b2)`, the two
+    /// cell edges as columns. A rotated rectangle becomes cell size, rotation and Paint origin; a
+    /// sheared or mirrored basis is refused instead of being approximated.
+    public static func fromRhoe(
+        anchorX: Double, anchorY: Double, phaseX: Double, phaseY: Double,
+        basis b1: (x: Double, y: Double), _ b2: (x: Double, y: Double)
+    ) throws(Invalid) -> (placement: TilePlacement, cellWidth: Double, cellHeight: Double) {
+        for (name, value) in [("b1.x", b1.x), ("b1.y", b1.y), ("b2.x", b2.x), ("b2.y", b2.y)] where !value.isFinite {
+            throw .notFinite(name)
+        }
+        let w = (b1.x * b1.x + b1.y * b1.y).squareRoot(), h = (b2.x * b2.x + b2.y * b2.y).squareRoot()
+        guard w > 0, h > 0 else { throw .invalidCell }
+        let determinant = b1.x * b2.y - b1.y * b2.x
+        guard determinant > 0 else { throw determinant == 0 ? .invalidCell : .mirrored }
+        let cosine = (b1.x * b2.x + b1.y * b2.y) / (w * h)
+        let shear = 90 - acos(max(-1, min(1, cosine))) * 180 / .pi
+        guard abs(shear) < 1e-9 else { throw .shear(degrees: shear) }
+        let rotation = atan2(b1.y, b1.x) * 180 / .pi
+        let placement = try fromRhoe(anchorX: anchorX, anchorY: anchorY, phaseX: phaseX, phaseY: phaseY,
+                                     cellWidth: w, cellHeight: h, rotation: rotation)
+        return (placement, w, h)
     }
 }
 

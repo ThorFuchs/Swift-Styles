@@ -2,10 +2,8 @@
 #import "theme.typ": theme
 
 #let paints = (
-  light: (
-  ),
-  dark: (
-  ),
+  light: (:),
+  dark: (:),
 )
 
 #let document-style(mode: "light", body) = {

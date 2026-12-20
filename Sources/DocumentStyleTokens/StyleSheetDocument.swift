@@ -190,8 +190,10 @@ public struct PaintBinding: Codable, Equatable, Sendable {
     public var catalogSHA256: String?
     public var pattern: String
     public var key: String
-    /// A DTCG `dimension` token for the cell edge.
+    /// A DTCG `dimension` token for the cell width, and the height when `cellHeight` is absent.
     public var cell: TokenPath
+    /// A DTCG `dimension` token for the height of a rectangular cell.
+    public var cellHeight: TokenPath?
     /// Channel name (`background`, `primary`, …) → DTCG `color` token.
     public var channels: [String: TokenPath]
     /// Clockwise degrees in y-down space. CSS draws it; Typst tilings are axis-aligned, so a rotated
