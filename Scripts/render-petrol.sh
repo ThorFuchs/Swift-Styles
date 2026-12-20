@@ -19,7 +19,8 @@ for step in 0-original 1-edited 2-tile; do
   for mode in light dark; do
     (cd "$out/$step" &&
       "$typst" compile --ignore-system-fonts --font-path ../fonts "sample-$mode.typ" "sample-$mode.pdf" &&
-      "$typst" compile --ignore-system-fonts --font-path ../fonts --ppi 144 "sample-$mode.typ" "sample-$mode.png")
+      "$typst" compile --ignore-system-fonts --font-path ../fonts --ppi 144 "sample-$mode.typ" "sample-$mode.png" &&
+      "$typst" compile --ignore-system-fonts --font-path ../fonts "sample-$mode.typ" "sample-$mode.svg")
     echo "== $step/$mode" >> "$out/loaded-typst.txt"
     pdffonts "$out/$step/sample-$mode.pdf" >> "$out/loaded-typst.txt"
   done

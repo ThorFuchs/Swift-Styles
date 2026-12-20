@@ -46,6 +46,12 @@ for (const step of ['0-original', '1-edited', '2-tile']) {
     }
     result[`${step}/${mode}`].platformFonts = used;
     result[`${step}/${mode}`].headerCellColor = await page.evaluate(() => getComputedStyle(document.querySelector('main thead th')).color);
+    // Every cell's drawn borders: [top, right, bottom, left] as "width style color", "none" when absent.
+    result[`${step}/${mode}`].tableBorders = await page.evaluate(() => [...document.querySelectorAll('main th, main td')].map(cell => {
+      const s = getComputedStyle(cell);
+      return ['Top', 'Right', 'Bottom', 'Left'].map(side => s[`border${side}Style`] === 'none' ? 'none'
+        : `${s[`border${side}Width`]} ${s[`border${side}Style`]} ${s[`border${side}Color`]}`);
+    }));
     await cdp.detach();
     await page.screenshot({ path: join(out, step, `${mode}-chromium.png`) });
   }

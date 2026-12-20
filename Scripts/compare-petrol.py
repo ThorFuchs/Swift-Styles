@@ -81,6 +81,24 @@ for step in ["0-original", "1-edited", "2-tile"]:
         extra = (second[0] - first[-1]) - (first[1] - first[0])
         want = roles["paragraph"]["spaceAfter"]["px"] * 0.75
         check(f"{step}/{mode} typst paragraph space", abs(extra - want) < 0.05, f"{extra:.2f} pt beyond the line pitch, want {want:g} pt")
+        # Table rules as drawn: one line below each row, none vertical, in the protocol's width and color.
+        rule = record["tableRule"]
+        # Chromium snaps a border below one device pixel up to one pixel (0.5 pt is 0.667 CSS px).
+        rule_px = float(rule["width"].rstrip("pt")) / 0.75
+        drawn_px = max(1, int(rule_px))
+        borders = page["tableBorders"]
+        want_cell = ["none", "none", f"{drawn_px}px solid {rgb(rule['color'])}", "none"]
+        bad = [b for b in borders if b != want_cell]
+        check(f"{step}/{mode} chromium table rules below each row only", len(borders) == 9 and not bad,
+              f"{len(borders)} cells, {borders[0][2]} for {rule['width']}" + (f", differs: {bad[0]}" if bad else ""))
+        svg = (out / step / f"sample-{mode}.svg").read_text()
+        strokes = re.findall(r'<path fill="none" stroke="([^"]+)" stroke-width="([^"]+)"[^>]*d="M 0 0([vh])', svg)
+        vertical = [s for s in strokes if s[2] == "v"]
+        horizontal = [s for s in strokes if s[2] == "h"]
+        width = float(rule["width"].rstrip("pt"))
+        check(f"{step}/{mode} typst table rules below each row only",
+              not vertical and len(horizontal) == 3 and all(c.upper() == rule["color"] and float(w) == width for c, w, _ in horizontal),
+              f"{len(horizontal)} horizontal, {len(vertical)} vertical, {sorted({c.upper() for c, _, _ in strokes})}")
         # Loaded in Typst: only bound faces, and the ones the sample uses.
         section = typst.split(f"== {step}/{mode}\n")[1].split("==")[0]
         embedded = sorted({re.sub(r"^[A-Z]{6}\+", "", l.split()[0]).replace("-Identity-H", "") for l in section.splitlines()[2:] if l.strip()})

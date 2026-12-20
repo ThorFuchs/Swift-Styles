@@ -1000,7 +1000,11 @@
             "surfacePaint" : "TIL-0007 stripes.diagonal"
           }
         }
-      ]
+      ],
+      "tableRule" : {
+        "color" : "#CFE7E9",
+        "width" : "0.5pt"
+      }
     },
     "light" : {
       "exportFindings" : {
@@ -1998,7 +2002,11 @@
             "surfacePaint" : "TIL-0007 stripes.diagonal"
           }
         }
-      ]
+      ],
+      "tableRule" : {
+        "color" : "#0B3C44",
+        "width" : "0.5pt"
+      }
     }
   },
   "name" : "Petrol draft",

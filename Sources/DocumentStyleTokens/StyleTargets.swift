@@ -116,6 +116,10 @@ extension CompiledStyleProject {
                 + "font-weight: \(binding.weight); font-style: \(binding.style == "italic" ? "italic" : "normal"); }\n"
         }
         css += CSSThemeProjector.stylesheet(for: resolved, mode: mode, scope: scope)
+        // DocumentStyles' CSS colors the rules and leaves their geometry to the host; this profile
+        // draws the same rules as style.typ: one 0.5 pt line below each table row.
+        css += "\(scope) table { border-collapse: collapse; }\n"
+        css += "\(scope) th, \(scope) td { border: 0; border-bottom: \(Self.tableRule) solid var(--theme-rule); }\n"
         for use in tiles {
             guard let selector = Self.tileSelectors[use.role] else { continue }
             let fill = use.fills[mode]!
@@ -126,7 +130,23 @@ extension CompiledStyleProject {
                 + "background-size: \(size)px \(size)px; background-position: 0 0; } "
                 + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) */\n"
         }
-        return StyleTargetOutput(source: css, diagnostics: tileDiagnostics(target: "css"))
+        return StyleTargetOutput(source: css, diagnostics: tileDiagnostics(target: "css") + tableRuleNote(target: "css"))
+    }
+
+    /// The table rule of the document profile, in both targets.
+    static let tableRule = "0.5pt"
+
+    /// The color of the table rules: the table's foreground, else the theme's rule color.
+    public func tableRuleColor(mode: ThemeMode) -> String {
+        let chosen = mode == .light ? resolved.light : resolved.dark
+        return (chosen.style(for: .table).foreground ?? chosen.rule).hex
+    }
+
+    func tableRuleNote(target: String) -> [StyleDiagnostic] {
+        [StyleDiagnostic(
+            .note, "table-rules-profile", subject: "table", target: target,
+            "\(Self.tableRule) rule below each row in \(tableRuleColor(mode: .light)) / \(tableRuleColor(mode: .dark)); "
+                + "no vertical rules and none above the header")]
     }
 
     /// A Typst theme module (`theme.typ`) from DocumentStyles and a wrapper (`style.typ`) that
@@ -172,12 +192,14 @@ extension CompiledStyleProject {
         let afterPt = (after.unit == .rem ? after.value * sheet.targets.css.pxPerRem : after.value) * ptPerPx
         let gap = "\(TypstNumber.format(leadingEm))em + \(TypstNumber.format(afterPt))pt"
         lines.append("  show table: set block(above: \(gap))")
+        let rules = "(light: rgb(\"\(tableRuleColor(mode: .light))\"), dark: rgb(\"\(tableRuleColor(mode: .dark))\"))"
+        lines.append("  set table(stroke: (x, y) => (bottom: \(Self.tableRule) + \(rules).at(mode)))")
         if tiles.contains(where: { $0.role == .tableHeaderRow }) {
             lines.append("  set table(fill: (_, y) => if y == 0 { paints.at(mode).header-row })")
         }
         lines.append("  body")
         lines.append("}")
-        var styleDiagnostics = tileDiagnostics(target: "typst")
+        var styleDiagnostics = tileDiagnostics(target: "typst") + tableRuleNote(target: "typst")
         if tiles.contains(where: { $0.role == .tableHeaderRow }), resolved.light.style(for: .tableBodyRow).surface != nil {
             styleDiagnostics.append(StyleDiagnostic(
                 .warning, "table-fill-replaced", subject: "table.body-row", target: "typst",

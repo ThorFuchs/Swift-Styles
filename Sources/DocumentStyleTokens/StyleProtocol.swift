@@ -129,6 +129,7 @@ extension CompiledStyleProject {
             let keys = outputKey(mode: mode, renderer: renderer, availability: availability, purpose: purpose)
             modes[mode == .light ? "light" : "dark"] = .object([
                 "paper": .string(resolvedMode.paper.hex),
+                "tableRule": .object(["width": .string(Self.tableRule), "color": .string(tableRuleColor(mode: mode))]),
                 "roles": .array(roleEntries),
                 "fonts": .array(fontEntries),
                 "paints": .array(paintEntries),

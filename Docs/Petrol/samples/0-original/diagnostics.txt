@@ -1,3 +1,5 @@
+note table-rules-profile [table @css]: 0.5pt rule below each row in #0B3C44 / #F5F9F9; no vertical rules and none above the header
+note table-rules-profile [table @css]: 0.5pt rule below each row in #0B3C44 / #F5F9F9; no vertical rules and none above the header
 warning lowContrast [alert.note @typst]: Note Alert has a contrast below 4.5:1 in Dark.
 warning lowContrast [alert.important @typst]: Important Alert has a contrast below 4.5:1 in Dark.
 warning lowContrast [alert.caution @typst]: Caution Alert has a contrast below 4.5:1 in Dark.
@@ -6,3 +8,4 @@ warning fontFallback [code-block @typst]: Menlo isn’t available; monospace is 
 warning fontFallback [inline-code @typst]: Menlo isn’t available; monospace is used.
 warning fontFallback [inline-code @typst]: Menlo isn’t available; monospace is used.
 warning font-family-unavailable [Menlo @typst]: not among the verified families; Typst uses its fallback
+note table-rules-profile [table @typst]: 0.5pt rule below each row in #0B3C44 / #F5F9F9; no vertical rules and none above the header

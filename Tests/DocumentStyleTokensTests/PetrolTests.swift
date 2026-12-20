@@ -72,6 +72,11 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     #expect(typst.style.source.contains("tiling(size: (9pt, 9pt), relative: \"parent\")"))
     #expect(typst.theme.source.contains("set par(leading: 0.8em, spacing: 0.8em + 6pt)"))
     #expect(typst.style.source.contains("show table: set block(above: 0.8em + 6pt)"))
+    // Both targets draw one 0.5 pt rule below each row, in the table rule color.
+    #expect(css.contains("main th, main td { border: 0; border-bottom: 0.5pt solid var(--theme-rule); }"))
+    #expect(typst.style.source.contains(
+        "set table(stroke: (x, y) => (bottom: 0.5pt + (light: rgb(\"#0B3C44\"), dark: rgb(\"#F5F9F9\")).at(mode)))"))
+    #expect(compiled.tableRuleColor(mode: .dark) == "#F5F9F9")
 
     // 18 px → 1.125 rem → 13.5 pt.
     var sources = try Petrol.sources()

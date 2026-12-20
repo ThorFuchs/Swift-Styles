@@ -13,6 +13,7 @@
 #let document-style(mode: "light", body) = {
   show: theme.with(mode: mode)
   show table: set block(above: 0.8em + 6pt)
+  set table(stroke: (x, y) => (bottom: 0.5pt + (light: rgb("#0B3C44"), dark: rgb("#F5F9F9")).at(mode)))
   set table(fill: (_, y) => if y == 0 { paints.at(mode).header-row })
   body
 }

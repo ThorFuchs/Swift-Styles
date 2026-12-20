@@ -69,7 +69,63 @@
         }
       ]
     },
-    "headerCellColor": "rgb(11, 60, 68)"
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
   },
   "0-original/dark": {
     "faces": [
@@ -141,7 +197,63 @@
         }
       ]
     },
-    "headerCellColor": "rgb(245, 249, 249)"
+    "headerCellColor": "rgb(245, 249, 249)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ]
+    ]
   },
   "1-edited/light": {
     "faces": [
@@ -213,7 +325,63 @@
         }
       ]
     },
-    "headerCellColor": "rgb(11, 60, 68)"
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
   },
   "1-edited/dark": {
     "faces": [
@@ -285,7 +453,63 @@
         }
       ]
     },
-    "headerCellColor": "rgb(207, 231, 233)"
+    "headerCellColor": "rgb(207, 231, 233)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ]
+    ]
   },
   "2-tile/light": {
     "faces": [
@@ -357,7 +581,63 @@
         }
       ]
     },
-    "headerCellColor": "rgb(11, 60, 68)"
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
   },
   "2-tile/dark": {
     "faces": [
@@ -429,6 +709,62 @@
         }
       ]
     },
-    "headerCellColor": "rgb(207, 231, 233)"
+    "headerCellColor": "rgb(207, 231, 233)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ]
+    ]
   }
 }

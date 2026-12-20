@@ -48,7 +48,7 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 90 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 102 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
@@ -97,7 +97,8 @@ These come from the real output, not from synthetic cases. Each step has a `diag
 2. **Weights without a face (fixed).** With only Regular bound, the 700 roles were synthesized in Chromium and set in Regular by Typst. Bold and Italic are now bound; the missing-Bold case stays as a test with `face-weight-missing` and a strict-export refusal.
 3. **Text over a tile (fixed).** The tile's primary channel used `color.ink`, so header text reached 1:1 on the dots. The pattern now uses `color.pattern`. The lowest header-text ratio over any channel is 7.84:1 light and 6.33:1 dark, 5.20:1 dark after the ink edit, and the same after the tile swap; the render checks these colors in the CSS and in `style.typ`. Binding `primary` to `color.ink` stays as a negative fixture that must report `tile-low-contrast` in both modes (`inkOnThePatternIsANegativeFixture`).
 4. **Code font.** DocumentStyles defaults code to Menlo, which is not verified here, so Typst falls back (`fontFallback`, `font-family-unavailable`).
-5. **Table rules.** Typst draws cell strokes and the CSS projector draws only row borders. This parity gap is in DocumentStyles and has no diagnostic yet.
+5. **Table rules (fixed in the profile).** Typst drew a 0.5 pt grid, while the CSS projector only colored borders whose geometry it leaves to the host, so the page showed none. Both targets now draw one 0.5 pt rule below each row in the table rule color, with no vertical rules (`table-rules-profile`). The render counts the strokes in Typst's SVG (3 horizontal, 0 vertical, color from the protocol) and reads every cell's borders in Chromium. Chromium draws 0.5 pt (0.667 CSS px) as one device pixel at scale 1.
+7. **Cell box and heading gap.** Chromium centers `th` and sets cells without inset. Typst aligns header cells left with its default inset. Typst also sets heading 1 with `below: 0pt`, so the first paragraph sits closer to the heading than in Chromium. There are no diagnostics for these yet.
 6. **Tile limits.** Rotation is reported as unsupported for both targets (`tile-rotation-unsupported`). Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the explicit fallback color where the profile allows it (`tile-fallback-used`); otherwise a preview shows the background color and strict export refuses. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.
 
 ## Not checked
@@ -122,4 +123,4 @@ All additions are new files plus four small source changes:
 - `DocumentStyleTokens` depends on Paint and ColorKit.
 - `Package.swift` declares that dependency.
 
-Existing APIs, stored themes, `styleIdentity` and the 120 golden lines are unchanged. Reverting the commit restores the bootstrap state. No consumer, tag or pin was changed.
+Existing APIs, stored themes, `styleIdentity` and the 120 golden lines are unchanged. One shared output changed on purpose: `TypstThemeProjector` now writes `par.spacing` as leading plus margin. Reverting the commit restores the bootstrap state. No consumer, tag or pin was changed.
