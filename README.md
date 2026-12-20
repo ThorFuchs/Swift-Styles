@@ -37,6 +37,7 @@ swift test --package-path Clients/2-TokenReader --disable-dependency-cache
 swift test --package-path Clients/3-FontResolution --disable-dependency-cache
 PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
 swift test --package-path Clients/5-Petrol --disable-dependency-cache
+swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 ```
@@ -53,6 +54,8 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 Regular, Bold and Italic files and compares them with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
 
 - On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Command-S and Option-Command-S undo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
+
+- Client 7 shapes “B O office” in Source Sans 3 Regular through Swift-Typography (98e9ccc, HarfBuzz and FreeType) and fills the line with the Petrol header surface through `GlyphSurface`. It checks nine glyphs for ten characters with UTF-8 clusters 0–5 and 7–9 (the ff ligature), three contours for B, two for O, a space with an advance and no contour, one fill for the line, the stroke after the fill and the text kept in the SVG. The package keeps its own Typography pin at `65d86b5`; only the client uses the newer revision. Color emoji and band geometry are not covered.
 
 ## Before adoption
 
