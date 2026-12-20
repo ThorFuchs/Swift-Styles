@@ -89,7 +89,8 @@ jobs:
 
   apple:
     name: macOS · Apple products
-    runs-on: macos-15
+    # swift-crypto 5.x (via Swift-Typography) needs tools 6.2; macos-15 defaults to Xcode 16.4 / Swift 6.1.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:
@@ -97,6 +98,7 @@ jobs:
       - name: Build including DocumentStylesUI and FontLibraryUI
         working-directory: Swift-Styles
         run: |
+          xcodebuild -version
           swift --version
           swift build
           swift test
