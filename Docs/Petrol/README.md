@@ -11,9 +11,9 @@ The project keeps four parts apart.
 | Part | File | Content |
 |---|---|---|
 | a) DTCG source and modes | `petrol.resolver.json` | DTCG 2025.10 resolver document (`"version": "2025.10"`). Base set: `font.body` (Source Sans 3, 400, 16 px, line height 1.5), `font.heading.1` (24 px, 1.25), `space.paragraph` 8 px, `pattern.cell` 12 px. Modifier `mode` with `light` and `dark` contexts that swap `color.paper` and `color.ink` and set `color.pattern` (`#C6D3D5` light, `#3A6268` dark, about 20 % ink over paper). |
-| b) Resource bindings | `petrol.resources.json` | `sans.source` → Swift-Fonts `3bc747f`, `source-sans-3/regular` (400), face index 0, SHA-256 `08df2664…3ab6`, OFL-1.1, with alternates `sans.source.bold` → `source-sans-3/bold` (700, `SourceSans3-Bold`, `7776ddb9…98c9`) and `sans.source.italic` → `source-sans-3/italic` (400 italic, `430b9f0e…1462`). A role gets the face whose weight and style match it. `surface.header` → Swift-Color Paint 0.1.1 `TIL-0001` (`dots.fine`), catalog geometry digest `cf120456…67b9`, cell `pattern.cell`, `background` → `color.paper`, `primary` → `color.pattern`. Header text and pattern dots have separate colors. |
+| b) Resource bindings | `petrol.resources.json` | `sans.source` → Swift-Fonts `3bc747f`, `source-sans-3/regular` (400), face index 0, SHA-256 `08df2664…3ab6`, OFL-1.1, with alternates `sans.source.bold` → `source-sans-3/bold` (700, `SourceSans3-Bold`, `7776ddb9…98c9`) and `sans.source.italic` → `source-sans-3/italic` (400 italic, `430b9f0e…1462`). A role gets the face whose weight and style match it. `surface.header` → Swift-Color Paint 0.1.1 `TIL-0001` (`dots.fine`), catalog geometry digest `cf120456…67b9`, cell `pattern.cell`, `background` → `color.paper`, `primary` → `color.pattern`. Header text and pattern dots have separate colors. `catalogSHA256` `ac2f0f4f…` pins the exact catalog file bytes; `fallback` → `color.paper` is the explicit substitute color. |
 | c) Reusable styles | `petrol.styles.json` `styles` | `reading` (typography, font, ink), `prose` (inherits `reading`, adds `space.paragraph` after), `headline` (inherits `reading`, `font.heading.1`), `headerBand` (surface). |
-| d) Assignments and targets | `petrol.styles.json` `assignments`, `targets` | `body` → `reading`, `paragraph` → `prose`, `heading.1` → `headline`, `table.header-row` → `headerBand`. CSS 16 px per rem, Typst 0.75 pt per px. |
+| d) Assignments and targets | `petrol.styles.json` `assignments`, `targets` | `body` → `reading`, `paragraph` → `prose`, `heading.1` → `headline`, `table.header-row` → `headerBand`. CSS 16 px per rem, Typst 0.75 pt per px. `paintFallback: allowed` lets a target without tile support draw the fallback, with a diagnostic. |
 
 Theme resource IDs come from the explicit `resourceNames` table (`color.ink` → `color/ink`). No code derives them by replacing dots. Missing properties inherit, `null` removes, and a zero token is a value.
 
@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 112 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 120 tests (108 before)
+swift test                                                     # 115 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 123 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -79,6 +79,16 @@ A family name alone is not evidence. A face with the right name and other bytes 
 | 1 dark | ![](samples/1-edited/sample-dark.png) | ![](samples/1-edited/dark-chromium.png) |
 | 2 light | ![](samples/2-tile/sample-light.png) | ![](samples/2-tile/light-chromium.png) |
 
+### Strict export of paints and family names
+
+`exportFindings(target:)` lists what stops a strict CSS or Typst export before anything is written. Fonts are checked separately through `ResourceEvidence`. The client marks a step `strict: allowed` only when both are clear, and every Petrol step is.
+
+- **Paint identity.** Two digests are kept. `catalogDigest` (`tile-catalog-geometry/1`) is the geometry and feeds the paint key. `catalogSHA256` must match the catalog file the program ships, which is found next to the program without any download. A changed, missing or unrecorded file digest, or changed geometry, gives `paint-identity-unverified`. Reformatting the file changes provenance but not the paint key.
+- **Fallback.** A target that cannot draw a tile on a role may draw the binding's `fallback` color only when the profile sets `paintFallback: allowed`. It then reports `tile-fallback-used`. Otherwise it refuses with `tile-required-unsupported` (the binding sets `required`), `tile-fallback-missing` or `tile-fallback-not-allowed`. A refused file starts with a `PREVIEW, not a strict export` line.
+- **Typst family names.** Typst selects faces by nameID 1. That equals the family name for Regular, Bold and their italics. Other weights such as Light or Semibold give `typst-family-name-unverified` until the font provider supplies the verified name per face. Swift-Styles parses no font files.
+
+The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unverifiable`, `unbound`), the fallback and whether each target draws the tile, the fallback or refuses. It also has `exportFindings` per target.
+
 ## Diagnostics found by rendering
 
 These come from the real output, not from synthetic cases. Each step has a `diagnostics.txt`.
@@ -88,7 +98,7 @@ These come from the real output, not from synthetic cases. Each step has a `diag
 3. **Text over a tile (fixed).** The tile's primary channel used `color.ink`, so header text reached 1:1 on the dots. The pattern now uses `color.pattern`. The lowest header-text ratio over any channel is 7.84:1 light and 6.33:1 dark, 5.20:1 dark after the ink edit, and the same after the tile swap; the render checks these colors in the CSS and in `style.typ`. Binding `primary` to `color.ink` stays as a negative fixture that must report `tile-low-contrast` in both modes (`inkOnThePatternIsANegativeFixture`).
 4. **Code font.** DocumentStyles defaults code to Menlo, which is not verified here, so Typst falls back (`fontFallback`, `font-family-unavailable`).
 5. **Table rules.** Typst draws cell strokes and the CSS projector draws only row borders. This parity gap is in DocumentStyles and has no diagnostic yet.
-6. **Tile limits.** Rotation is reported as unsupported for both targets (`tile-rotation-unsupported`). Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the background color and a diagnostic. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.
+6. **Tile limits.** Rotation is reported as unsupported for both targets (`tile-rotation-unsupported`). Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the explicit fallback color where the profile allows it (`tile-fallback-used`); otherwise a preview shows the background color and strict export refuses. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.
 
 ## Not checked
 

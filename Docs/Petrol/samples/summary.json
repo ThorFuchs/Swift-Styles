@@ -40,6 +40,7 @@
       "light.paint" : "8d227df4320689570cbf5b88c7d098dc3c336c3e5f39055f413ca21cb814cb2e",
       "light.strict" : "allowed",
       "light.text" : "8613dc2d268869cd6f34abcd704b26de2d3ff79670f61b846eecf31f068c254c",
+      "paint.strict" : "allowed",
       "styleIdentity" : "a39dc1fa81e55b3cb95551d590639302575bc15a7a243277b55673b8ccb23ba0"
     },
     "1-edited" : {
@@ -51,6 +52,7 @@
       "light.paint" : "8d227df4320689570cbf5b88c7d098dc3c336c3e5f39055f413ca21cb814cb2e",
       "light.strict" : "allowed",
       "light.text" : "ce27a86ed2e1b30996af82cbb51ee75e222320df7fb074d1ad788eeeedb24c19",
+      "paint.strict" : "allowed",
       "styleIdentity" : "edadcae949536c91e42192d7290e9c6874a73920ca9c5e8b3542cdc474899599"
     },
     "2-tile" : {
@@ -62,6 +64,7 @@
       "light.paint" : "016129716b03c8b915d4e6b531368a2de1151d0847b2f37d120957317eb8d73d",
       "light.strict" : "allowed",
       "light.text" : "e9ac8952d8d64599c04e61c40bcc36c752dfb533a2996db3dadd8e15db1983e0",
+      "paint.strict" : "allowed",
       "styleIdentity" : "28c26eac91415052d721eb2d1f6c178edcf7d13e03b3a0eec152a20a363a0a9f"
     }
   }

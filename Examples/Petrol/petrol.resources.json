@@ -55,6 +55,8 @@
     "surface.header": {
       "catalog": "swift-color/paint",
       "catalogDigest": "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+      "catalogSHA256": "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1",
+      "fallback": "color.paper",
       "catalogVersion": "0.1.1",
       "cell": "pattern.cell",
       "channels": {

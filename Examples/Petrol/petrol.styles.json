@@ -40,6 +40,7 @@
   },
   "targets": {
     "css": { "pxPerRem": 16 },
-    "typst": { "ptPerPx": 0.75 }
+    "typst": { "ptPerPx": 0.75 },
+    "paintFallback": "allowed"
   }
 }

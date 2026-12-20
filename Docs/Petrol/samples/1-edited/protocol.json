@@ -5,6 +5,14 @@
   "format" : "swift-styles.protocol/1",
   "modes" : {
     "dark" : {
+      "exportFindings" : {
+        "css" : [
+
+        ],
+        "typst" : [
+
+        ]
+      },
       "fontDiagnostics" : [
 
       ],
@@ -830,6 +838,8 @@
           "binding" : "surface.header",
           "catalog" : "swift-color/paint@0.1.1",
           "catalogDigest" : "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+          "catalogFile" : "exact",
+          "catalogSHA256" : "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1",
           "cell" : {
             "pt" : 9,
             "px" : 12,
@@ -845,8 +855,17 @@
               "token" : "color.pattern"
             }
           },
+          "fallback" : {
+            "allowed" : true,
+            "color" : "#0B3C44",
+            "token" : "color.paper"
+          },
           "key" : "dots.fine",
           "pattern" : "TIL-0001",
+          "targets" : {
+            "css" : "tile",
+            "typst" : "tile"
+          },
           "textContrast" : {
             "lowestChannel" : "primary",
             "ratio" : 5.2,
@@ -984,6 +1003,14 @@
       ]
     },
     "light" : {
+      "exportFindings" : {
+        "css" : [
+
+        ],
+        "typst" : [
+
+        ]
+      },
       "fontDiagnostics" : [
 
       ],
@@ -1809,6 +1836,8 @@
           "binding" : "surface.header",
           "catalog" : "swift-color/paint@0.1.1",
           "catalogDigest" : "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+          "catalogFile" : "exact",
+          "catalogSHA256" : "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1",
           "cell" : {
             "pt" : 9,
             "px" : 12,
@@ -1824,8 +1853,17 @@
               "token" : "color.pattern"
             }
           },
+          "fallback" : {
+            "allowed" : true,
+            "color" : "#F5F9F9",
+            "token" : "color.paper"
+          },
           "key" : "dots.fine",
           "pattern" : "TIL-0001",
+          "targets" : {
+            "css" : "tile",
+            "typst" : "tile"
+          },
           "textContrast" : {
             "lowestChannel" : "primary",
             "ratio" : 7.84,

@@ -300,3 +300,70 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     try Data("{}".utf8).write(to: folder.appendingPathComponent("A/styles.json"))
     #expect(throws: StyleProjectError.damaged("styles.json")) { try store.open() }
 }
+
+@Test func paintIdentityHasFileAndGeometryDigests() throws {
+    // The catalog file and the geometry are both checked; a strict export needs both.
+    let file = "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1"
+    let sources = try Petrol.sources()
+    let exact = try sources.compile(catalogFileSHA256: file)
+    #expect(exact.tiles[0].catalogFile == "exact" && exact.tiles[0].geometryMatches)
+    #expect(exact.exportFindings(target: "css").isEmpty && exact.exportFindings(target: "typst").isEmpty)
+    // The program ships the catalog next to it; when found, it is the bound file.
+    if let shipped = PaintCatalogFile.bundledSHA256() { #expect(shipped == file) }
+
+    let other = try sources.compile(catalogFileSHA256: String(repeating: "0", count: 64))
+    #expect(other.tiles[0].catalogFile == "changed")
+    #expect(other.diagnostics.contains { $0.code == "catalog-file-changed" })
+    #expect(other.exportFindings(target: "css").map(\.code) == ["paint-identity-unverified"])
+    #expect(try other.css(mode: .light).source.contains("PREVIEW, not a strict export: paint-identity-unverified"))
+    let missing = try sources.compile(catalogFileSHA256: nil)
+    #expect(missing.tiles[0].catalogFile == "unverifiable")
+    #expect(missing.exportFindings(target: "typst").map(\.code) == ["paint-identity-unverified"])
+    // A reformatted file changes provenance but not the geometry or the paint key.
+    let availability = FontAvailabilitySnapshot(faces: Petrol.verifiedFaces)
+    #expect(other.outputKey(mode: .light, renderer: "r", availability: availability, purpose: .preview).paint
+        == exact.outputKey(mode: .light, renderer: "r", availability: availability, purpose: .preview).paint)
+}
+
+@Test func fallbackIsExplicitAndAllowedByTheProfile() throws {
+    let file = "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1"
+    // Code blocks get the header band: CSS draws the tile on `pre`, this Typst profile cannot.
+    let code = DocumentStyleRole.code.rawValue
+    var sources = try Petrol.sources()
+    try sources.styles.set(["assignments", code], to: .string("headerBand"))
+    let allowed = try sources.compile(catalogFileSHA256: file)
+    #expect(allowed.exportFindings(target: "css").isEmpty && allowed.exportFindings(target: "typst").isEmpty)
+    #expect(try allowed.typst(availableFamilies: ["Source Sans 3"]).style.diagnostics
+        .contains { $0.code == "tile-fallback-used" && $0.subject == code })
+    #expect(allowed.resolved.dark.style(for: .code).surface == .solid(ThemeColorValue(hex: "#0B3C44")!))
+
+    func findings(_ edit: (inout StyleProjectSources) throws -> Void) throws -> [String] {
+        var changed = sources
+        try edit(&changed)
+        return try changed.compile(catalogFileSHA256: file).exportFindings(target: "typst").map(\.code)
+    }
+    #expect(try findings { try $0.styles.set(["targets", "paintFallback"], to: .null) } == ["tile-fallback-not-allowed"])
+    #expect(try findings {
+        var paint = $0.resources["paints"]!["surface.header"]!.objectValue!
+        paint["fallback"] = nil
+        try $0.resources.set(["paints", "surface.header"], to: .object(paint))
+    } == ["tile-fallback-missing"])
+    #expect(try findings { try $0.resources.set(["paints", "surface.header", "required"], to: .bool(true)) }
+        == ["tile-required-unsupported"])
+    // The CSS output is a strict export; the Typst output is labelled a preview when the fallback is refused.
+    var forbidden = sources
+    try forbidden.styles.set(["targets", "paintFallback"], to: .null)
+    let refused = try forbidden.compile(catalogFileSHA256: file)
+    #expect(try refused.typst(availableFamilies: []).style.source.contains("// PREVIEW, not a strict export: tile-fallback-not-allowed"))
+    #expect(try !refused.css(mode: .light).source.contains("PREVIEW"))
+}
+
+@Test func weightsOutsideRegularAndBoldAreUnverifiedForTypst() throws {
+    // Typst selects by nameID 1, which differs from the family name for Light or Semibold.
+    var sources = try Petrol.sources()
+    try sources.resources.set(["fonts", "sans.source.bold", "weight"], to: .number(600))
+    try sources.resolver.set(["sets", "base", "sources"], to: sources.resolver["sets"]!["base"]!["sources"]!)
+    let compiled = try sources.compile(catalogFileSHA256: "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1")
+    #expect(compiled.exportFindings(target: "typst").map(\.code).contains("typst-family-name-unverified"))
+    #expect(!compiled.exportFindings(target: "css").map(\.code).contains("typst-family-name-unverified"))
+}

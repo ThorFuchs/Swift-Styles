@@ -93,6 +93,17 @@ extension CompiledStyleProject {
                     "pattern": .string(use.pattern.id), "key": .string(use.pattern.key),
                     "catalog": .string("\(use.paint.catalog)@\(use.paint.catalogVersion)"),
                     "catalogDigest": .string(use.paint.catalogDigest),
+                    "catalogSHA256": use.paint.catalogSHA256.map(JSONValue.string) ?? .null,
+                    "catalogFile": .string(use.catalogFile),
+                    "fallback": use.paint.fallback.map { path in .object([
+                        "token": .string(path.description),
+                        "color": .string(use.fallbackColors?[mode] ?? ""),
+                        "allowed": .bool(sheet.targets.paintFallback == "allowed" && use.paint.required != true),
+                    ]) } ?? .null,
+                    "targets": .object(Dictionary(uniqueKeysWithValues: ["css", "typst"].map { target in
+                        (target, JSONValue.string(Self.drawsTile(use, target: target) ? "tile"
+                            : exportFindings(target: target).contains { $0.subject == use.role.rawValue } ? "refused" : "fallback"))
+                    })),
                     "cell": .object([
                         "px": .number(fill.cellWidth), "pt": .number(fill.cellWidth * sheet.targets.typst.ptPerPx),
                         "source": .string(use.paint.cell.description),
@@ -123,6 +134,9 @@ extension CompiledStyleProject {
                 "paints": .array(paintEntries),
                 "keys": .object(["text": .string(keys.text), "paint": .string(keys.paint), "output": .string(keys.output)]),
                 "fontDiagnostics": .array(evidence.diagnostics.map(JSONValue.string)),
+                "exportFindings": .object(Dictionary(uniqueKeysWithValues: ["css", "typst"].map { target in
+                    (target, JSONValue.array(exportFindings(target: target).map { .string($0.description) }))
+                })),
             ])
         }
         let root: JSONValue = .object([

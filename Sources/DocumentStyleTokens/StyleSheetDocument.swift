@@ -121,6 +121,9 @@ public struct StyleSheetDocument: Codable, Equatable, Sendable {
         }
         public var css: CSS
         public var typst: Typst
+        /// `"allowed"` lets a target without tile support draw a paint binding's `fallback` color, with a
+        /// diagnostic. Absent or anything else forbids it, and strict export stops.
+        public var paintFallback: String?
     }
 
     public var format: String
@@ -161,8 +164,11 @@ public struct PaintBinding: Codable, Equatable, Sendable {
     public var kind: String
     public var catalog: String
     public var catalogVersion: String
-    /// ``TileCatalogDigest`` of the catalog the binding was made with.
+    /// ``TileCatalogDigest`` of the catalog the binding was made with: the geometry identity.
     public var catalogDigest: String
+    /// SHA-256 of the exact catalog file bytes (`tile-catalog.rhoe-v2.json`): the provenance identity.
+    /// A strict export needs it to match the file the program ships.
+    public var catalogSHA256: String?
     public var pattern: String
     public var key: String
     /// A DTCG `dimension` token for the cell edge.
@@ -174,6 +180,10 @@ public struct PaintBinding: Codable, Equatable, Sendable {
     /// Phase in cell fractions.
     public var phaseX: Double?
     public var phaseY: Double?
+    /// An opaque DTCG `color` token a target may draw instead of the tile, if the profile allows it.
+    public var fallback: TokenPath?
+    /// `true` when no substitute is acceptable: a target that cannot draw the tile refuses strict export.
+    public var required: Bool?
 }
 
 /// Concrete resources a style project uses.

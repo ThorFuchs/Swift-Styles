@@ -30,14 +30,17 @@ public struct StyleProjectSources: Equatable, Sendable {
     }
 
     /// Decodes the typed documents and compiles them.
-    public func compile(overrides: DocumentStyleOverrides = .init(), revision: Int = 0) throws -> CompiledStyleProject {
+    public func compile(
+        overrides: DocumentStyleOverrides = .init(), revision: Int = 0,
+        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256()
+    ) throws -> CompiledStyleProject {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
         let resources = try decoder.decode(StyleResourceBindings.self, from: encoder.encode(self.resources))
         let sheet = try decoder.decode(StyleSheetDocument.self, from: encoder.encode(styles))
         return try CompiledStyleProject.compile(
             resolver: DTCGResolver(document: resolver), resources: resources, sheet: sheet, overrides: overrides,
-            revision: revision)
+            revision: revision, catalogFileSHA256: catalogFileSHA256)
     }
 
     static func encoded(_ value: JSONValue) throws -> Data {

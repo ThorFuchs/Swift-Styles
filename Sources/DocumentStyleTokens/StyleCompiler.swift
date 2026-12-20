@@ -113,6 +113,34 @@ public struct TileUse: Equatable, Sendable {
     public var pattern: TilePattern
     /// The fill per mode, in CSS pixels.
     public var fills: [ThemeMode: TileFill]
+    /// The binding's fallback color per mode, as `#RRGGBB`.
+    public var fallbackColors: [ThemeMode: String]?
+    /// Whether the loaded geometry has the binding's ``PaintBinding/catalogDigest``.
+    public var geometryMatches: Bool
+    /// The catalog file check: `exact`, `changed`, `unverifiable` (file not found) or `unbound` (no digest).
+    public var catalogFile: String
+}
+
+/// The tile catalog file Swift-Color ships, located next to the running program.
+public enum PaintCatalogFile {
+    public static let name = "tile-catalog.rhoe-v2.json"
+
+    /// SHA-256 of the bundled catalog file, or `nil` when the resource bundle is not found.
+    /// Reads only local files; there is no fallback to a download.
+    public static func bundledSHA256() -> String? {
+        var directories: [URL] = [Bundle.main.bundleURL]
+        if let resources = Bundle.main.resourceURL { directories.append(resources) }
+        if let executable = Bundle.main.executableURL { directories.append(executable.deletingLastPathComponent()) }
+        directories += Bundle.allBundles.map { $0.bundleURL.deletingLastPathComponent() }
+        for directory in directories {
+            for bundle in ["Swift-Color_Paint.bundle", "Swift-Color_Paint.bundle/Contents/Resources",
+                           "Swift-Color_Paint.resources"] {
+                let url = directory.appendingPathComponent(bundle).appendingPathComponent("Patterns/\(name)")
+                if let data = try? Data(contentsOf: url) { return SHA256Digest.hex(of: data) }
+            }
+        }
+        return nil
+    }
 }
 
 /// A compiled style project.
@@ -142,13 +170,15 @@ extension CompiledStyleProject {
     /// the role assignments, in DocumentStyles' own override rules.
     public static func compile(
         resolver: DTCGResolver, resources: StyleResourceBindings, sheet: StyleSheetDocument,
-        overrides: DocumentStyleOverrides = .init(), revision: Int = 0, catalog: TileCatalog? = nil
+        overrides: DocumentStyleOverrides = .init(), revision: Int = 0, catalog: TileCatalog? = nil,
+        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256()
     ) throws -> CompiledStyleProject {
         guard sheet.format == StyleSheetDocument.format else { throw StyleCompileError.invalidFormat(sheet.format) }
         guard resources.format == StyleResourceBindings.format else {
             throw StyleCompileError.invalidFormat(resources.format)
         }
         var compiler = Compiler(sheet: sheet, resources: resources)
+        compiler.catalogFileSHA256 = catalogFileSHA256
         try compiler.resolveModes(resolver)
         try compiler.build(catalog: catalog ?? TileCatalog.bundled())
         let diagnostics = compiler.diagnostics
@@ -261,6 +291,7 @@ private struct Compiler {
     var colors: [String: ThemeColor] = [:]
     var scales: [String: ThemeScale] = [:]
     var surfaces: [String: ThemeSurface] = [:]
+    var catalogFileSHA256: String?
     var styles: [ThemeRoleStyle] = []
     var roles: [RoleResolution] = []
     var fontUses: [FontUse] = []
@@ -503,8 +534,10 @@ private struct Compiler {
                 if let paint = resources.paints[name] {
                     if let use = tile(role: role, name: name, paint: paint, catalog: catalog, digest: catalogDigest),
                        let id = resourceID(name, prefix: "surface") {
-                        // The theme model holds the tile's background; targets that draw tiles add the paint.
-                        let bg = use.fills.mapValues { (try? $0.colors[.background]?.hex()) ?? nil }
+                        // The theme model holds the fallback color, or else the tile's background; targets that
+                        // draw tiles add the paint.
+                        let bg = use.fallbackColors?.mapValues { Optional($0) }
+                            ?? use.fills.mapValues { (try? $0.colors[.background]?.hex()) ?? nil }
                         if let light = bg[.light] ?? nil, let dark = bg[.dark] ?? nil {
                             surfaces[id] = ThemeSurface(id: id, label: name, light: light, dark: dark)
                             out.surfaceRef = id
@@ -531,6 +564,18 @@ private struct Compiler {
         guard paint.kind == "tile", paint.catalog == "swift-color/paint" else {
             error("paint-kind", name, "only swift-color/paint tiles are supported in this profile")
             return nil
+        }
+        let catalogFile: String
+        switch (paint.catalogSHA256, catalogFileSHA256) {
+        case (nil, _): catalogFile = "unbound"
+        case (_, nil): catalogFile = "unverifiable"
+        case (let bound?, let loaded?):
+            catalogFile = bound.lowercased() == loaded ? "exact" : "changed"
+            if catalogFile == "changed" {
+                diagnostics.append(StyleDiagnostic(
+                    .warning, "catalog-file-changed", subject: name,
+                    "bound to catalog file \(bound.prefix(12)), the program ships \(loaded.prefix(12))"))
+            }
         }
         if paint.catalogDigest != digest {
             diagnostics.append(StyleDiagnostic(
@@ -573,7 +618,21 @@ private struct Compiler {
                 pattern: pattern.id, colors: colors, cellWidth: cell, phaseX: paint.phaseX ?? 0, phaseY: paint.phaseY ?? 0,
                 rotation: paint.rotation ?? 0)
         }
-        return TileUse(role: role, binding: name, paint: paint, pattern: pattern, fills: fills)
+        var fallbackColors: [ThemeMode: String]?
+        if let path = paint.fallback {
+            var colors: [ThemeMode: String] = [:]
+            for mode in ThemeMode.allCases {
+                guard let color = tokens[mode]?.color(path), color.alpha == 1 else {
+                    error("tile-fallback-invalid", path.description, "a fallback must be an opaque color token")
+                    return nil
+                }
+                colors[mode] = Self.hex(color)
+            }
+            fallbackColors = colors
+        }
+        return TileUse(role: role, binding: name, paint: paint, pattern: pattern, fills: fills,
+                       fallbackColors: fallbackColors, geometryMatches: paint.catalogDigest == digest,
+                       catalogFile: catalogFile)
     }
 
     func theme() -> StyleTheme {

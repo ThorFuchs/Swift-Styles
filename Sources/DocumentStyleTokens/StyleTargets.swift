@@ -32,13 +32,25 @@ extension CompiledStyleProject {
             + "<defs>\(pattern)</defs><rect width=\"\(w)\" height=\"\(h)\" fill=\"url(#cell)\"/></svg>"
     }
 
+    /// Whether a target draws the tile itself on the use's role in this profile.
+    static func drawsTile(_ use: TileUse, target: String) -> Bool {
+        target == "typst" ? use.role == .tableHeaderRow : tileSelectors[use.role] != nil
+    }
+
     func tileDiagnostics(target: String) -> [StyleDiagnostic] {
         var result: [StyleDiagnostic] = []
         for use in tiles {
-            if Self.tileSelectors[use.role] == nil || (target == "typst" && use.role != .tableHeaderRow) {
-                result.append(StyleDiagnostic(
-                    .warning, "tile-role-unsupported", subject: use.role.rawValue, target: target,
-                    "\(target) draws tiles only on the table header row in this profile; the background color is used"))
+            if !Self.drawsTile(use, target: target) {
+                if let colors = use.fallbackColors, sheet.targets.paintFallback == "allowed", use.paint.required != true {
+                    result.append(StyleDiagnostic(
+                        .warning, "tile-fallback-used", subject: use.role.rawValue, target: target,
+                        "\(target) draws no tile on \(use.role.rawValue); the profile allows the fallback "
+                            + "\(use.paint.fallback!.description) (light \(colors[.light]!), dark \(colors[.dark]!))"))
+                } else {
+                    result.append(StyleDiagnostic(
+                        .warning, "tile-role-unsupported", subject: use.role.rawValue, target: target,
+                        "\(target) draws no tile on \(use.role.rawValue); this preview shows the background color"))
+                }
             }
             if let rotation = use.paint.rotation, rotation != 0 {
                 result.append(StyleDiagnostic(
@@ -49,10 +61,55 @@ extension CompiledStyleProject {
         return result
     }
 
+    /// What stops a strict export to `target` (`css` or `typst`) before anything is written. Font faces are
+    /// checked separately with ``ResourceEvidence``. Empty means the paints and family names are verified.
+    public func exportFindings(target: String) -> [StyleDiagnostic] {
+        var result: [StyleDiagnostic] = []
+        func refuse(_ code: String, _ subject: String, _ detail: String) {
+            result.append(StyleDiagnostic(.error, code, subject: subject, target: target, detail))
+        }
+        for use in tiles {
+            switch use.catalogFile {
+            case "exact": break
+            case "changed": refuse("paint-identity-unverified", use.binding, "the catalog file bytes differ from the binding")
+            case "unverifiable": refuse("paint-identity-unverified", use.binding, "the catalog file was not found to check")
+            default: refuse("paint-identity-unverified", use.binding, "the binding records no catalogSHA256")
+            }
+            if !use.geometryMatches {
+                refuse("paint-identity-unverified", use.binding, "the catalog geometry differs from catalogDigest")
+            }
+            guard !Self.drawsTile(use, target: target) else { continue }
+            if use.paint.required == true {
+                refuse("tile-required-unsupported", use.role.rawValue, "\(use.binding) is required and \(target) cannot draw it here")
+            } else if use.fallbackColors == nil {
+                refuse("tile-fallback-missing", use.role.rawValue, "\(target) cannot draw \(use.binding) and it names no fallback")
+            } else if sheet.targets.paintFallback != "allowed" {
+                refuse("tile-fallback-not-allowed", use.role.rawValue, "the profile does not allow the fallback of \(use.binding)")
+            }
+        }
+        if target == "typst" {
+            // Typst selects by nameID 1. For Regular, Bold and their italics that is the family name; other
+            // weights carry their own name, which the provider has not verified yet.
+            for (selector, binding) in boundFaces where ![400, 700].contains(binding.weight) {
+                refuse("typst-family-name-unverified", selector,
+                       "\(binding.faceID) has weight \(binding.weight); its Typst family name is not verified")
+            }
+        }
+        return result
+    }
+
+    /// The first line of a target file that a strict export would refuse.
+    func previewLabel(target: String, comment: String) -> String {
+        let findings = exportFindings(target: target)
+        guard !findings.isEmpty else { return "" }
+        return "\(comment) PREVIEW, not a strict export: \(Set(findings.map(\.code)).sorted().joined(separator: ", "))\n"
+    }
+
     /// A style sheet for one mode: DocumentStyles' rules, `@font-face` rules for the bound faces
     /// and tile backgrounds. `fontBaseURL` is where the host serves the verified font files.
     public func css(mode: ThemeMode, scope: String = "main", fontBaseURL: String = "fonts") throws -> StyleTargetOutput {
         var css = "/* \(name) · \(profile) · css · \(mode.rawValue) · style \(resolved.styleIdentity.prefix(16)) */\n"
+        css += previewLabel(target: "css", comment: "/*").replacingOccurrences(of: "\n", with: " */\n")
         for binding in boundFaces.map(\.binding) {
             let file = binding.file.split(separator: "/").last.map(String.init) ?? binding.file
             css += "@font-face { font-family: '\(binding.familyName)'; src: url('\(fontBaseURL)/\(file)') format('opentype'); "
@@ -88,6 +145,7 @@ extension CompiledStyleProject {
         let ptPerPx = sheet.targets.typst.ptPerPx
         var lines = [
             "// \(name) · \(profile) · typst · style \(resolved.styleIdentity.prefix(16))",
+        ] + previewLabel(target: "typst", comment: "//").split(separator: "\n").map(String.init) + [
             "#import \"theme.typ\": theme",
             "",
             "#let paints = (",

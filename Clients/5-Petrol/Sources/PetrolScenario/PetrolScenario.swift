@@ -227,13 +227,16 @@ public enum PetrolScenario {
             .write(to: dir.appendingPathComponent("protocol.json"))
         try save("diagnostics.txt", diagnostics.map(\.description).joined(separator: "\n") + "\n")
 
-        // A strict export stops before writing when a required face is not verified.
+        // A strict export stops before writing when a required face, the paint identity, a refused tile
+        // fallback or an unverified Typst family name is not settled.
+        let targetFindings = compiled.exportFindings(target: "css") + compiled.exportFindings(target: "typst")
+        keys["paint.strict"] = targetFindings.isEmpty ? "allowed" : "refused"
         for mode in ThemeMode.allCases {
             let evidence = ResourceEvidence(
                 theme: compiled.resolved, mode: mode, profileVersion: compiled.profile, rendererVersion: renderer,
                 requests: compiled.fontRequests(mode: mode), availability: availability, purpose: .strictExport)
             let verified = (try? evidence.requireStrictExport()) != nil
-            keys["\(mode == .light ? "light" : "dark").strict"] = verified ? "allowed" : "refused"
+            keys["\(mode == .light ? "light" : "dark").strict"] = verified && targetFindings.isEmpty ? "allowed" : "refused"
         }
         summary.lines.append("STEP \(step) style \(compiled.resolved.styleIdentity.prefix(12)) strict=\(keys["light.strict"]!)")
         return keys
