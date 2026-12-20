@@ -164,15 +164,13 @@ extension CompiledStyleProject {
         lines.append("")
         lines.append("#let document-style(mode: \"light\", body) = {")
         lines.append("  show: theme.with(mode: mode)")
-        // CSS adds a paragraph's margin to its line box; Typst's `par.spacing` replaces the
-        // leading between the last and first lines. The same visible gap needs leading + margin.
-        // The table follows the same gap, as CSS collapses its zero top margin into it.
+        // theme.typ sets the paragraph gap as leading + margin. The table follows the same gap,
+        // as CSS collapses its zero top margin into it, and keeps its rule off the descenders.
         let paragraph = resolved.light.style(for: .paragraph)
         let leadingEm = max((paragraph.layout.leading ?? resolved.light.leading) - 0.7, 0.1)
         let after = paragraph.layout.after ?? resolved.light.paragraphSpacing
         let afterPt = (after.unit == .rem ? after.value * sheet.targets.css.pxPerRem : after.value) * ptPerPx
         let gap = "\(TypstNumber.format(leadingEm))em + \(TypstNumber.format(afterPt))pt"
-        lines.append("  set par(spacing: \(gap))")
         lines.append("  show table: set block(above: \(gap))")
         if tiles.contains(where: { $0.role == .tableHeaderRow }) {
             lines.append("  set table(fill: (_, y) => if y == 0 { paints.at(mode).header-row })")
@@ -180,9 +178,6 @@ extension CompiledStyleProject {
         lines.append("  body")
         lines.append("}")
         var styleDiagnostics = tileDiagnostics(target: "typst")
-        styleDiagnostics.append(StyleDiagnostic(
-            .note, "paragraph-gap-corrected", subject: "paragraph", target: "typst",
-            "theme.typ sets par.spacing to the CSS margin alone, which renders without a visible gap; style.typ uses leading + margin"))
         if tiles.contains(where: { $0.role == .tableHeaderRow }), resolved.light.style(for: .tableBodyRow).surface != nil {
             styleDiagnostics.append(StyleDiagnostic(
                 .warning, "table-fill-replaced", subject: "table.body-row", target: "typst",

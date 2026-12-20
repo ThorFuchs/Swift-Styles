@@ -48,7 +48,7 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 84 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 90 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
@@ -93,7 +93,7 @@ The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unveri
 
 These come from the real output, not from synthetic cases. Each step has a `diagnostics.txt`.
 
-1. **Typst paragraph gap.** `TypstThemeProjector` writes the CSS margin as `par.spacing`. In Typst that value replaces the leading, so paragraphs had no visible gap. Tables had `above: 0pt`, which let the table rule cross the descenders. `style.typ` now sets `leading + margin` (`0.8em + 6pt`), and the run emits the note `paragraph-gap-corrected`. The shared projector is unchanged because its output feeds existing consumers. Fix it there separately.
+1. **Typst paragraph gap (fixed in the shared projector).** `TypstThemeProjector` wrote the CSS margin alone as `par.spacing`. In Typst that value replaces the leading, so paragraphs had no visible gap. The projector now writes `spacing: <leading> + <margin>` (`0.8em + 6pt`), which changes `theme.typ` for every consumer of this package. The render measures the gap in the PDF: the space between the paragraphs exceeds the line pitch by exactly the margin (6 pt, 9 pt after the edit). `style.typ` still sets the table's `above` to the same gap, because the table rule otherwise crosses the descenders.
 2. **Weights without a face (fixed).** With only Regular bound, the 700 roles were synthesized in Chromium and set in Regular by Typst. Bold and Italic are now bound; the missing-Bold case stays as a test with `face-weight-missing` and a strict-export refusal.
 3. **Text over a tile (fixed).** The tile's primary channel used `color.ink`, so header text reached 1:1 on the dots. The pattern now uses `color.pattern`. The lowest header-text ratio over any channel is 7.84:1 light and 6.33:1 dark, 5.20:1 dark after the ink edit, and the same after the tile swap; the render checks these colors in the CSS and in `style.typ`. Binding `primary` to `color.ink` stays as a negative fixture that must report `tile-low-contrast` in both modes (`inkOnThePatternIsANegativeFixture`).
 4. **Code font.** DocumentStyles defaults code to Menlo, which is not verified here, so Typst falls back (`fontFallback`, `font-family-unavailable`).

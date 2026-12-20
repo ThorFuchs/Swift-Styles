@@ -6,4 +6,3 @@ warning fontFallback [code-block @typst]: Menlo isn’t available; monospace is 
 warning fontFallback [inline-code @typst]: Menlo isn’t available; monospace is used.
 warning fontFallback [inline-code @typst]: Menlo isn’t available; monospace is used.
 warning font-family-unavailable [Menlo @typst]: not among the verified families; Typst uses its fallback
-note paragraph-gap-corrected [paragraph @typst]: theme.typ sets par.spacing to the CSS margin alone, which renders without a visible gap; style.typ uses leading + margin

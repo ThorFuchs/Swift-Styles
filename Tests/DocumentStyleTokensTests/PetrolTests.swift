@@ -70,8 +70,8 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     let typst = try compiled.typst(availableFamilies: ["Source Sans 3"])
     #expect(typst.theme.source.contains("set text(font: (\"Source Sans 3\", \"Libertinus Serif\"), size: 12pt"))
     #expect(typst.style.source.contains("tiling(size: (9pt, 9pt), relative: \"parent\")"))
-    #expect(typst.style.source.contains("set par(spacing: 0.8em + 6pt)"))
-    #expect(typst.style.diagnostics.contains { $0.code == "paragraph-gap-corrected" })
+    #expect(typst.theme.source.contains("set par(leading: 0.8em, spacing: 0.8em + 6pt)"))
+    #expect(typst.style.source.contains("show table: set block(above: 0.8em + 6pt)"))
 
     // 18 px → 1.125 rem → 13.5 pt.
     var sources = try Petrol.sources()

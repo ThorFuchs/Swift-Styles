@@ -12,7 +12,6 @@
 
 #let document-style(mode: "light", body) = {
   show: theme.with(mode: mode)
-  set par(spacing: 0.8em + 6pt)
   show table: set block(above: 0.8em + 6pt)
   set table(fill: (_, y) => if y == 0 { paints.at(mode).header-row })
   body

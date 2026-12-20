@@ -117,8 +117,12 @@ public enum TypstThemeProjector {
             bodyText.append("fill: c.body")
             lines.append("  set text(\(bodyText.joined(separator: ", ")))")
             let paragraph = light.style(for: .paragraph)
-            var par = ["leading: \(em(leading(paragraph.layout.leading ?? light.leading)))"]
-            par.append("spacing: \(pt(paragraph.layout.after ?? light.paragraphSpacing))")
+            let lineGap = em(leading(paragraph.layout.leading ?? light.leading))
+            var par = ["leading: \(lineGap)"]
+            // CSS adds the paragraph margin to the line box. Typst's `spacing` replaces the leading
+            // between the last line of one paragraph and the first of the next, so the same visible
+            // gap is the leading plus the margin.
+            par.append("spacing: \(lineGap) + \(pt(paragraph.layout.after ?? light.paragraphSpacing))")
             if paragraph.layout.alignment == .justify { par.append("justify: true") }
             if let indent = paragraph.layout.firstLineIndent { par.append("first-line-indent: \(pt(indent))") }
             lines.append("  set par(\(par.joined(separator: ", ")))")

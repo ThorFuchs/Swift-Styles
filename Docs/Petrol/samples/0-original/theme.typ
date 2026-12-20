@@ -71,7 +71,7 @@
   let c = theme-colors.at(mode)
   set page(fill: c.paper)
   set text(font: ("Source Sans 3", "Libertinus Serif"), size: 12pt, weight: "regular", fill: c.body)
-  set par(leading: 0.8em, spacing: 6pt)
+  set par(leading: 0.8em, spacing: 0.8em + 6pt)
   show par: set text(font: ("Source Sans 3", "Libertinus Serif"), size: 12pt, weight: "regular", fill: c.paragraph)
   show heading.where(level: 1): set text(font: ("Source Sans 3", "Libertinus Serif"), size: 18pt, weight: "regular", fill: c.heading-1)
   show heading.where(level: 1): set par(leading: 0.55em)

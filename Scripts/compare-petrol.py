@@ -5,7 +5,7 @@
 #   resolved   the bound face (provider revision, face, index, SHA-256)
 #   loaded     what Chromium reports for the page and what Typst embedded in the PDF
 # Exits non-zero on any difference.
-import hashlib, json, re, sys
+import hashlib, json, re, subprocess, sys
 from pathlib import Path
 
 out = Path(sys.argv[1])
@@ -72,6 +72,15 @@ for step in ["0-original", "1-edited", "2-tile"]:
         worst = min(contrast(text, c) for c in channels.values())
         check(f"{step}/{mode} header text contrast ≥ 4.5:1 on every channel", worst >= 4.5 and in_css and in_typst,
               f"{text} lowest {worst:.2f}:1, channels {', '.join(f'{k} {v}' for k, v in sorted(channels.items()))}")
+        # Laid out by Typst: the extra space between the two paragraphs, beyond the line pitch, is the margin.
+        layout = subprocess.run(["pdftotext", "-bbox-layout", str(out / step / f"sample-{mode}.pdf"), "-"],
+                                capture_output=True, text=True, check=True).stdout
+        blocks = [[float(y) for y in re.findall(r'<line xMin="[^"]*" yMin="([^"]*)"', b)]
+                  for b in layout.split("<block")[1:]]
+        first, second = blocks[1], blocks[2]  # heading, then the two sample paragraphs
+        extra = (second[0] - first[-1]) - (first[1] - first[0])
+        want = roles["paragraph"]["spaceAfter"]["px"] * 0.75
+        check(f"{step}/{mode} typst paragraph space", abs(extra - want) < 0.05, f"{extra:.2f} pt beyond the line pitch, want {want:g} pt")
         # Loaded in Typst: only bound faces, and the ones the sample uses.
         section = typst.split(f"== {step}/{mode}\n")[1].split("==")[0]
         embedded = sorted({re.sub(r"^[A-Z]{6}\+", "", l.split()[0]).replace("-Identity-H", "") for l in section.splitlines()[2:] if l.strip()})

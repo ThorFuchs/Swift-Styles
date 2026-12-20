@@ -215,7 +215,7 @@ struct ProjectorTests {
         #expect(source.contains("paper: rgb(\"#101010\"),"))
         #expect(source.contains("set page(fill: c.paper)"))
         #expect(source.contains("set text(font: (\"Literata\", \"Libertinus Serif\"), size: 12pt, fill: c.body)"))
-        #expect(source.contains("set par(leading: 0.9em, spacing: 9pt, justify: true)"))
+        #expect(source.contains("set par(leading: 0.9em, spacing: 0.9em + 9pt, justify: true)"))
         #expect(
             source.contains(
                 "show heading.where(level: 1): set text(size: 24pt, weight: \"bold\", fill: c.heading-1)"))
