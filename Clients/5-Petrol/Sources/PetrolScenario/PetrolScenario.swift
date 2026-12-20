@@ -132,6 +132,33 @@ public enum PetrolScenario {
             summary.check("stale save refused", expected == 1 && found == 2, "draft at \(expected), stored \(found)")
         }
 
+        // Surface Studio: a rotated placement imported from a Rhoe offset. Paint moves the phase along
+        // the page axes, so the import folds it into the origin; the file stores Paint's convention.
+        var surfaceDraft = try storeA.open()
+        let placement = try TilePlacement.fromRhoe(
+            anchorX: 0, anchorY: 0, phaseX: 0.25, phaseY: 0, cellWidth: 12, cellHeight: 12, rotation: 23)
+        try surfaceDraft.setTilePlacement("surface.header", placement)
+        let revision3 = try storeA.save(surfaceDraft)
+        let compiledSurface = try storeA.open().sources.compile(revision: revision3)
+        let step3 = try write(compiledSurface, step: "3-surface", output: output, availability: availability,
+                              purpose: purpose, summary: &summary)
+        let surfaceUse = compiledSurface.tiles.first
+        summary.check("rhoe offset becomes a Paint origin with phase zero",
+                      surfaceUse.map { $0.paint.phaseX == nil && $0.paint.rotation == 23 } == true,
+                      String(format: "anchor %.4f, %.4f", placement.anchorX, placement.anchorY))
+        summary.check("placement changes only the paint key",
+                      step3["light.paint"] != step2["light.paint"] && compiledSurface.resolved.light == compiledTile.resolved.light)
+        let surfaceCSS = try compiledSurface.css(mode: .light)
+        let surfaceTypst = try compiledSurface.typst(availableFamilies: [])
+        summary.check("css draws the rotation, typst takes the allowed fallback",
+                      !surfaceCSS.diagnostics.contains { $0.code.hasPrefix("tile-") }
+                      && surfaceCSS.source.contains("rotate(23)")
+                      && surfaceTypst.style.diagnostics.contains { $0.code == "tile-fallback-used" }
+                      && !surfaceTypst.style.source.contains("header-row: tiling"))
+        let studio = try SurfaceStudio()
+        summary.check("surface studio lists 14 families and 58 patterns",
+                      studio.families.count == 14 && studio.families.reduce(0) { $0 + $1.patterns.count } == 58)
+
         // Undo every edit: the original output again.
         var undo = draft
         try undo.setTile("surface.header", pattern: "TIL-0007")
@@ -160,7 +187,7 @@ public enum PetrolScenario {
         let after = try sourceFiles.map { ResourceDigest.sha256(try Data(contentsOf: $0)) }
         summary.check("source files unchanged", after == sourceDigests)
 
-        summary.steps = ["0-original": step0, "1-edited": step1, "2-tile": step2]
+        summary.steps = ["0-original": step0, "1-edited": step1, "2-tile": step2, "3-surface": step3]
         let report: [String: Any] = [
             "renderer": renderer, "purpose": purpose.rawValue, "steps": summary.steps,
             "checks": summary.lines, "failures": summary.failures,

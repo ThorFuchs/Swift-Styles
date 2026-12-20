@@ -862,6 +862,18 @@
           },
           "key" : "stripes.diagonal",
           "pattern" : "TIL-0007",
+          "placement" : {
+            "anchorPx" : [
+              0,
+              0
+            ],
+            "convention" : "paint",
+            "phase" : [
+              0,
+              0
+            ],
+            "rotationDegrees" : 0
+          },
           "targets" : {
             "css" : "tile",
             "typst" : "tile"
@@ -1864,6 +1876,18 @@
           },
           "key" : "stripes.diagonal",
           "pattern" : "TIL-0007",
+          "placement" : {
+            "anchorPx" : [
+              0,
+              0
+            ],
+            "convention" : "paint",
+            "phase" : [
+              0,
+              0
+            ],
+            "rotationDegrees" : 0
+          },
           "targets" : {
             "css" : "tile",
             "typst" : "tile"

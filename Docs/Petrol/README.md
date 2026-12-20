@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 116 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 124 tests (108 before)
+swift test                                                     # 122 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 130 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -48,13 +48,14 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 27 checks, and [`samples/compare.txt`](samples/compare.txt) lists 102 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 33 checks, and [`samples/compare.txt`](samples/compare.txt) lists 144 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
 | `0-original` | none | Body 1 rem = 16 px = 12 pt, heading 1 1.5 rem = 24 px = 18 pt, paragraph space 0.5 rem = 8 px = 6 pt |
 | `1-edited` | `font.heading.1` 24 → 28 px, dark `color.ink` → `#CFE7E9`, `space.paragraph` 8 → 12 px | Heading 1.75 rem = 28 px = 21 pt; paragraph space 0.75 rem = 12 px = 9 pt; dark text is `#CFE7E9`, the tile's primary channel keeps `color.pattern`; the paint keys are unchanged |
 | `2-tile` | `surface.header` → `TIL-0007` `stripes.diagonal` | The resolved roles and the text key stay the same, and both paint keys change |
+| `3-surface` | Placement from a Rhoe offset: cell 12 px, phase X 0.25, 23° | Stored as Paint origin (−2.7615, −1.1722) with phase zero. CSS draws the rotated lattice; Typst draws the allowed fallback `color.paper`. Only the paint keys change |
 
 After both saves the client reopens project A from disk with no network and gets the same output. It also checks these cases:
 
@@ -67,7 +68,7 @@ After both saves the client reopens project A from disk with no network and gets
 
 - **Requested:** the protocol's `fonts[].requested`, which is the selector, family name and size in pt.
 - **Resolved:** `fonts[].bound`, which is the provider revision, face, index, file and SHA-256. The client hashes the provider file before using it. `verified.state` is `exact` only when the bytes match. With wrong bytes or no provider checkout, a strict export is refused before anything is written (`Clients/5-Petrol` tests).
-- **Loaded:** Chromium reports the `Source Sans 3` faces as `loaded`, and its computed sizes, spacing, colors and header background match the protocol. Per element, the DevTools protocol (`CSS.getPlatformFontsForNode`) names the face Chromium drew with: `SourceSans3-Regular` for the paragraph and heading 1, `SourceSans3-Bold` for the `strong` span and the real `th` header cells, so no bold is synthesized ([`loaded-chromium.json`](samples/loaded-chromium.json)). Typst embedded exactly `SourceSans3-Regular` and `SourceSans3-Bold` in all six PDFs ([`loaded-typst.txt`](samples/loaded-typst.txt)). Italic is bound for `emphasis` but the sample has no emphasis, so no italic face is loaded.
+- **Loaded:** Chromium reports the `Source Sans 3` faces as `loaded`, and its computed sizes, spacing, colors and header background match the protocol. Per element, the DevTools protocol (`CSS.getPlatformFontsForNode`) names the face Chromium drew with: `SourceSans3-Regular` for the paragraph and heading 1, `SourceSans3-Bold` for the `strong` span and the real `th` header cells, so no bold is synthesized ([`loaded-chromium.json`](samples/loaded-chromium.json)). Typst embedded exactly `SourceSans3-Regular` and `SourceSans3-Bold` in all eight PDFs ([`loaded-typst.txt`](samples/loaded-typst.txt)). Italic is bound for `emphasis` but the sample has no emphasis, so no italic face is loaded.
 
 A family name alone is not evidence. A face with the right name and other bytes leaves the request unverifiable (`familyNameAloneProvesNoFace`). Without the Bold binding, the project reports `face-weight-missing` for `strong`, `table.header-cell` and headings 2–6, and strict export refuses exactly those uses (`missingBoldIsDiagnosedAndRefusedForStrictExport`).
 
@@ -78,6 +79,7 @@ A family name alone is not evidence. A face with the right name and other bytes 
 | 0 light | ![](samples/0-original/sample-light.png) | ![](samples/0-original/light-chromium.png) |
 | 1 dark | ![](samples/1-edited/sample-dark.png) | ![](samples/1-edited/dark-chromium.png) |
 | 2 light | ![](samples/2-tile/sample-light.png) | ![](samples/2-tile/light-chromium.png) |
+| 3 light | ![](samples/3-surface/sample-light.png) | ![](samples/3-surface/light-chromium.png) |
 
 ### Strict export of paints and family names
 
@@ -88,6 +90,15 @@ A family name alone is not evidence. A face with the right name and other bytes 
 - **Typst family names.** Typst selects faces by nameID 1. That equals the family name for Regular, Bold and their italics. Other weights such as Light or Semibold give `typst-family-name-unverified` until the font provider supplies the verified name per face. Swift-Styles parses no font files.
 
 The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unverifiable`, `unbound`), the fallback and whether each target draws the tile, the fallback or refuses. It also has `exportFindings` per target.
+
+### Surface Studio
+
+`SurfaceStudio` is the model a Surface Studio view shows. It lists the bundled catalog by family (14 families, 58 patterns) and, for one paint binding, each channel as `bound`, `missing` or `unused`, plus the placement. Edits go through the draft and can be undone: `setTile`, `setTileChannel` and `setTilePlacement`.
+
+- **Pattern switch.** A switch keeps all channel bindings. A channel the new pattern needs and nothing binds is `missing`, and the compile names it (`tile-channel-missing`). A bound channel the pattern does not use stays as `unused` for a switch back. The tests remove each required channel of every pattern in turn, 169 cases, and each names exactly that channel.
+- **Placement.** `anchorX`, `anchorY` (CSS px, relative to the filled box), `phaseX`, `phaseY` (cell fractions) and `rotation` (clockwise degrees) are stored in Paint's convention: the phase moves along the page axes, then the cell rotates. Zero values are removed from the file, so a reset leaves it as before. The protocol records the placement per paint.
+- **Import from Rhoe or GraphicsDesign.** These read the tile at `B⁻¹(x − A) + φ` with `B = R(θ)·diag(w, h)`, so their phase moves along the rotated cell axes. `TilePlacement.fromRhoe` folds it into the origin, `T = A − B·(frac φx, frac φy)`, with phase zero. A test samples both conventions at several points and angles; they agree up to whole cells. Non-finite values and empty cells are refused. Existing Paint data is read as it is.
+- **Targets.** CSS draws an axis-aligned tile as a repeating cell and a rotated one as a single SVG over the box, so the lattice stays continuous. Typst tilings are axis-aligned: a rotated tile there draws the allowed fallback (`tile-fallback-used`) or refuses strict export when the binding is `required`.
 
 ### Native output on Apple
 
@@ -107,24 +118,23 @@ These come from the real output, not from synthetic cases. Each step has a `diag
 4. **Code font.** DocumentStyles defaults code to Menlo, which is not verified here, so Typst falls back (`fontFallback`, `font-family-unavailable`).
 5. **Table rules (fixed in the profile).** Typst drew a 0.5 pt grid, while the CSS projector only colored borders whose geometry it leaves to the host, so the page showed none. Both targets now draw one 0.5 pt rule below each row in the table rule color, with no vertical rules (`table-rules-profile`). The render counts the strokes in Typst's SVG (3 horizontal, 0 vertical, color from the protocol) and reads every cell's borders in Chromium. Chromium draws 0.5 pt (0.667 CSS px) as one device pixel at scale 1.
 7. **Cell box and heading gap.** Chromium centers `th` and sets cells without inset. Typst aligns header cells left with its default inset. Typst also sets heading 1 with `below: 0pt`, so the first paragraph sits closer to the heading than in Chromium. There are no diagnostics for these yet.
-6. **Tile limits.** Rotation is reported as unsupported for both targets (`tile-rotation-unsupported`). Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the explicit fallback color where the profile allows it (`tile-fallback-used`); otherwise a preview shows the background color and strict export refuses. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.
+6. **Tile limits.** CSS draws a rotated tile as one SVG over the box. Typst tilings are axis-aligned, so a rotated tile there takes the fallback path with the reason in the diagnostic; `tile-rotation-unsupported` is gone. Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the explicit fallback color where the profile allows it (`tile-fallback-used`); otherwise a preview shows the background color and strict export refuses. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.
 
 ## Not checked
 
 - **Native output on Apple.** Core Text output of text roles is checked on macOS only. Tables, tiles, a SwiftUI or TextKit view, iOS and visionOS destinations and an Xcode project are not checked yet.
 - **DTCG schema.** The official schema could not be fetched from this environment. The `dtcg-schema` CI job validates the Petrol resolver document against `designtokens.org/schemas/2025.10/resolver.json`. Source-only token files and the legacy profile are not schema-checked yet.
 - **Not covered yet:**
-  - The private Atlas example (`docs/styles/beispiel`) was not reachable.
   - The TypstDocs mapping (`TypstDesignTokens.swift`) was not available as a reference.
   - Mesh, gradients and 20/44-role migration were not exercised.
   - The Petrol-v3 personal case was not exercised.
-  - Studios, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work.
+  - A Surface Studio view, Style and Font Studio, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work. Surface Studio has its model only.
 - **Save is not fully atomic.** It writes a complete new folder, moves the old one aside and moves the new one in. A crash between the two moves leaves the previous version under a `.previous-…` name next to the project.
 - **Key order is not preserved.** JSON edits keep unknown fields and metadata, but saving sorts keys.
 
 ## Rollback
 
-All additions are new files plus four small source changes:
+All additions are new files plus four small source changes. Surface Studio adds optional `anchorX`/`anchorY` to `PaintBinding`, so older readers ignore them:
 
 - `DTCGResolver` accepts `$description`, `$extensions`, `$deprecated` and the optional color `hex`, and adds `profile()` and `resolveStrict`.
 - `SHA256Digest` is `package`-visible.

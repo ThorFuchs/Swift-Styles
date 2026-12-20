@@ -615,7 +615,8 @@ private struct Compiler {
                     .note, "tile-channel-unused", subject: name, "\(pattern.id) does not use channel \(extra)"))
             }
             fills[mode] = TileFill(
-                pattern: pattern.id, colors: colors, cellWidth: cell, phaseX: paint.phaseX ?? 0, phaseY: paint.phaseY ?? 0,
+                pattern: pattern.id, colors: colors, cellWidth: cell, anchorX: paint.anchorX ?? 0,
+                anchorY: paint.anchorY ?? 0, phaseX: paint.phaseX ?? 0, phaseY: paint.phaseY ?? 0,
                 rotation: paint.rotation ?? 0)
         }
         var fallbackColors: [ThemeMode: String]?

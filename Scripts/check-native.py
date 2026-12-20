@@ -16,7 +16,7 @@ def check(name, ok, detail=""):
 
 faces = {"heading.1": "SourceSans3-Regular", "paragraph": "SourceSans3-Regular", "strong": "SourceSans3-Bold"}
 pages = 0
-for step in ["0-original", "1-edited", "2-tile"]:
+for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
     protocol = json.loads((out / step / "protocol.json").read_text())
     for mode in ["light", "dark"]:
         native_file = out / step / f"native-{mode}.json"
@@ -48,7 +48,7 @@ for step in ["0-original", "1-edited", "2-tile"]:
         check(f"{step}/{mode} paragraph space", abs(extra - want) < 0.01, f"{extra:g} pt beyond the pitch, want {want:g}")
         check(f"{step}/{mode} gaps reported", native["notDrawn"] == ["table", "tile surfaces"], ", ".join(native["notDrawn"]))
 
-check("native pages written", pages == 6, f"{pages} pages")
+check("native pages written", pages == 8, f"{pages} pages")
 print("\n".join(lines))
 (out / "native-compare.txt").write_text("\n".join(lines) + "\n")
 sys.exit(1 if failures else 0)

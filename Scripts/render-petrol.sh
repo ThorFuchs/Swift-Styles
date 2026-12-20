@@ -15,7 +15,7 @@ typst="${TYPST:-typst}"
 swift run -q --package-path "$root/Clients/5-Petrol" petrol-styles "$root/Examples/Petrol" "$out" --font-root "$fonts"
 
 : > "$out/loaded-typst.txt"
-for step in 0-original 1-edited 2-tile; do
+for step in 0-original 1-edited 2-tile 3-surface; do
   for mode in light dark; do
     (cd "$out/$step" &&
       "$typst" compile --ignore-system-fonts --font-path ../fonts "sample-$mode.typ" "sample-$mode.pdf" &&

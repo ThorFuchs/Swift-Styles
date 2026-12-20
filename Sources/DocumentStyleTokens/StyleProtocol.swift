@@ -104,6 +104,12 @@ extension CompiledStyleProject {
                         (target, JSONValue.string(Self.drawsTile(use, target: target) ? "tile"
                             : exportFindings(target: target).contains { $0.subject == use.role.rawValue } ? "refused" : "fallback"))
                     })),
+                    "placement": .object([
+                        "anchorPx": .array([.number(fill.anchorX), .number(fill.anchorY)]),
+                        "phase": .array([.number(fill.phaseX), .number(fill.phaseY)]),
+                        "rotationDegrees": .number(fill.rotation),
+                        "convention": .string("paint"),
+                    ]),
                     "cell": .object([
                         "px": .number(fill.cellWidth), "pt": .number(fill.cellWidth * sheet.targets.typst.ptPerPx),
                         "source": .string(use.paint.cell.description),

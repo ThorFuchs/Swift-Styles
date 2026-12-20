@@ -24,6 +24,12 @@
     "PASS tile is TIL-0007 stripes.diagonal",
     "PASS reopened project gives the saved output",
     "PASS stale save refused — draft at 1, stored 2",
+    "PASS 3-surface legacy theme keeps the style identity — 7 properties listed as lost",
+    "STEP 3-surface style db63c07f41c5 strict=allowed",
+    "PASS rhoe offset becomes a Paint origin with phase zero — anchor -2.7615, -1.1722",
+    "PASS placement changes only the paint key",
+    "PASS css draws the rotation, typst takes the allowed fallback",
+    "PASS surface studio lists 14 families and 58 patterns",
     "PASS undo restores the original — 4 edits taken back",
     "PASS second document unchanged",
     "PASS source files unchanged"
@@ -69,6 +75,18 @@
       "light.text" : "e9ac8952d8d64599c04e61c40bcc36c752dfb533a2996db3dadd8e15db1983e0",
       "paint.strict" : "allowed",
       "styleIdentity" : "28c26eac91415052d721eb2d1f6c178edcf7d13e03b3a0eec152a20a363a0a9f"
+    },
+    "3-surface" : {
+      "dark.output" : "77e2b782e8f97b69d7dfd74491f62cc624ba3f5b9dfcb91a4a1beac9c3f30963",
+      "dark.paint" : "36d3714b00678076f4752bd81875c7fbffa53c9f53af66513f8b93ecbd80ac49",
+      "dark.strict" : "allowed",
+      "dark.text" : "4d48ff4a76f66633b677b2f9cf981c7ac220794f947cdffc8c9ed63ca4654ba6",
+      "light.output" : "35489fa6220cd79025fbe422917573a31a8f66098a62dbb54d9a545cc4668a77",
+      "light.paint" : "04116d47659d9af513a130c4cd8379099f88a2551444cb9b8208db459168688b",
+      "light.strict" : "allowed",
+      "light.text" : "2e0eda16dbb1bde112af951e66edc71bc0dddac58b6f9a9221832014490f68a6",
+      "paint.strict" : "allowed",
+      "styleIdentity" : "db63c07f41c5ef31da06b3c6ef5f815230c1589a194f165ac90f31671cffbf1f"
     }
   }
 }

@@ -34,28 +34,48 @@ extension CompiledStyleProject {
 
     /// Whether a target draws the tile itself on the use's role in this profile.
     static func drawsTile(_ use: TileUse, target: String) -> Bool {
-        target == "typst" ? use.role == .tableHeaderRow : tileSelectors[use.role] != nil
+        unsupportedReason(use, target: target) == nil
+    }
+
+    /// Why a target cannot draw the tile on its role, or `nil` when it can.
+    static func unsupportedReason(_ use: TileUse, target: String) -> String? {
+        if target == "typst" {
+            guard use.role == .tableHeaderRow else { return "\(target) draws no tile on \(use.role.rawValue)" }
+            if let rotation = use.paint.rotation, rotation.truncatingRemainder(dividingBy: 360) != 0 {
+                return "Typst tilings are axis-aligned and cannot draw the rotation \(TypstNumber.format(rotation))°"
+            }
+            return nil
+        }
+        return tileSelectors[use.role] == nil ? "\(target) draws no tile on \(use.role.rawValue)" : nil
+    }
+
+    /// Whether a tile needs the whole-area SVG in CSS: a rotated lattice does not repeat as an axis-aligned cell.
+    static func isRotated(_ use: TileUse) -> Bool {
+        (use.paint.rotation ?? 0).truncatingRemainder(dividingBy: 360) != 0
+    }
+
+    /// The tile over a whole box as one SVG without intrinsic size: the pattern keeps its own
+    /// translation and rotation, and the image stretches to the box without scaling the pattern.
+    public static func tileAreaSVG(_ use: TileUse, mode: ThemeMode) throws -> String {
+        let pattern = try use.pattern.svgPattern(id: "cell", fill: use.fills[mode]!)
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\">"
+            + "<defs>\(pattern)</defs><rect width=\"100%\" height=\"100%\" fill=\"url(#cell)\"/></svg>"
     }
 
     func tileDiagnostics(target: String) -> [StyleDiagnostic] {
         var result: [StyleDiagnostic] = []
         for use in tiles {
-            if !Self.drawsTile(use, target: target) {
+            if let reason = Self.unsupportedReason(use, target: target) {
                 if let colors = use.fallbackColors, sheet.targets.paintFallback == "allowed", use.paint.required != true {
                     result.append(StyleDiagnostic(
                         .warning, "tile-fallback-used", subject: use.role.rawValue, target: target,
-                        "\(target) draws no tile on \(use.role.rawValue); the profile allows the fallback "
+                        "\(reason); the profile allows the fallback "
                             + "\(use.paint.fallback!.description) (light \(colors[.light]!), dark \(colors[.dark]!))"))
                 } else {
                     result.append(StyleDiagnostic(
                         .warning, "tile-role-unsupported", subject: use.role.rawValue, target: target,
-                        "\(target) draws no tile on \(use.role.rawValue); this preview shows the background color"))
+                        "\(reason); this preview shows the background color"))
                 }
-            }
-            if let rotation = use.paint.rotation, rotation != 0 {
-                result.append(StyleDiagnostic(
-                    .warning, "tile-rotation-unsupported", subject: use.binding, target: target,
-                    "rotation \(rotation)° is not drawn; cell tiling repeats an axis-aligned cell"))
             }
         }
         return result
@@ -123,12 +143,19 @@ extension CompiledStyleProject {
         for use in tiles {
             guard let selector = Self.tileSelectors[use.role] else { continue }
             let fill = use.fills[mode]!
-            let svg = try Self.tileCellSVG(use, mode: mode)
-            let encoded = svg.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: " =:/.-_,()")))!
-            let size = TypstNumber.format(fill.cellWidth)
-            css += "\(scope) \(selector) { background-image: url(\"data:image/svg+xml,\(encoded)\"); "
-                + "background-size: \(size)px \(size)px; background-position: 0 0; } "
-                + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) */\n"
+            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " =:/.-_,()"))
+            if Self.isRotated(use) {
+                let encoded = try Self.tileAreaSVG(use, mode: mode).addingPercentEncoding(withAllowedCharacters: allowed)!
+                css += "\(scope) \(selector) { background-image: url(\"data:image/svg+xml,\(encoded)\"); "
+                    + "background-size: 100% 100%; background-repeat: no-repeat; background-position: 0 0; } "
+                    + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) rotated */\n"
+            } else {
+                let encoded = try Self.tileCellSVG(use, mode: mode).addingPercentEncoding(withAllowedCharacters: allowed)!
+                let size = TypstNumber.format(fill.cellWidth)
+                css += "\(scope) \(selector) { background-image: url(\"data:image/svg+xml,\(encoded)\"); "
+                    + "background-size: \(size)px \(size)px; background-position: 0 0; } "
+                    + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) */\n"
+            }
         }
         return StyleTargetOutput(source: css, diagnostics: tileDiagnostics(target: "css") + tableRuleNote(target: "css"))
     }
@@ -172,7 +199,7 @@ extension CompiledStyleProject {
         ]
         for mode in ThemeMode.allCases {
             lines.append("  \(mode == .light ? "light" : "dark"): (")
-            for use in tiles where use.role == .tableHeaderRow {
+            for use in tiles where use.role == .tableHeaderRow && Self.drawsTile(use, target: "typst") {
                 let fill = use.fills[mode]!
                 let w = TypstNumber.format(fill.cellWidth * ptPerPx), h = TypstNumber.format(fill.cellHeight * ptPerPx)
                 let svg = try Self.tileCellSVG(use, mode: mode).replacingOccurrences(of: "\"", with: "\\\"")
@@ -194,13 +221,14 @@ extension CompiledStyleProject {
         lines.append("  show table: set block(above: \(gap))")
         let rules = "(light: rgb(\"\(tableRuleColor(mode: .light))\"), dark: rgb(\"\(tableRuleColor(mode: .dark))\"))"
         lines.append("  set table(stroke: (x, y) => (bottom: \(Self.tableRule) + \(rules).at(mode)))")
-        if tiles.contains(where: { $0.role == .tableHeaderRow }) {
+        let headerTile = tiles.contains { $0.role == .tableHeaderRow && Self.drawsTile($0, target: "typst") }
+        if headerTile {
             lines.append("  set table(fill: (_, y) => if y == 0 { paints.at(mode).header-row })")
         }
         lines.append("  body")
         lines.append("}")
         var styleDiagnostics = tileDiagnostics(target: "typst") + tableRuleNote(target: "typst")
-        if tiles.contains(where: { $0.role == .tableHeaderRow }), resolved.light.style(for: .tableBodyRow).surface != nil {
+        if headerTile, resolved.light.style(for: .tableBodyRow).surface != nil {
             styleDiagnostics.append(StyleDiagnostic(
                 .warning, "table-fill-replaced", subject: "table.body-row", target: "typst",
                 "the header tile replaces Typst's table fill; the body row surface is not drawn"))
@@ -241,6 +269,7 @@ extension CompiledStyleProject {
             let fill = use.fills[mode]!
             let colors = use.pattern.channels.map { "\($0.rawValue)=\((try? fill.colors[$0]!.hex()) ?? "?")" }
             return "tile \(use.role.rawValue) \(use.pattern.id) \(use.paint.catalogDigest) cell=\(fill.cellWidth)x\(fill.cellHeight) "
+                + "\(fill.anchorX == 0 && fill.anchorY == 0 ? "" : "anchor=\(fill.anchorX),\(fill.anchorY) ")"
                 + "phase=\(fill.phaseX),\(fill.phaseY) rot=\(fill.rotation) \(colors.joined(separator: " "))"
         }.joined(separator: "\n")
     }

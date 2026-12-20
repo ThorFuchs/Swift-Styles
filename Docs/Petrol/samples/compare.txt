@@ -10,6 +10,7 @@ PASS 0-original/light paragraph space — 8 px
 PASS 0-original/light ink
 PASS 0-original/light paper
 PASS 0-original/light header tile drawn — TIL-0001 dots.fine
+PASS 0-original/light typst header as the protocol says — tile
 PASS 0-original/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
 PASS 0-original/light typst paragraph space — 6.00 pt beyond the line pitch, want 6 pt
 PASS 0-original/light chromium table rules below each row only — 9 cells, 1px solid rgb(11, 60, 68) for 0.5pt
@@ -27,6 +28,7 @@ PASS 0-original/dark paragraph space — 8 px
 PASS 0-original/dark ink
 PASS 0-original/dark paper
 PASS 0-original/dark header tile drawn — TIL-0001 dots.fine
+PASS 0-original/dark typst header as the protocol says — tile
 PASS 0-original/dark header text contrast ≥ 4.5:1 on every channel — #F5F9F9 lowest 6.33:1, channels background #0B3C44, primary #3A6268
 PASS 0-original/dark typst paragraph space — 6.00 pt beyond the line pitch, want 6 pt
 PASS 0-original/dark chromium table rules below each row only — 9 cells, 1px solid rgb(245, 249, 249) for 0.5pt
@@ -44,6 +46,7 @@ PASS 1-edited/light paragraph space — 12 px
 PASS 1-edited/light ink
 PASS 1-edited/light paper
 PASS 1-edited/light header tile drawn — TIL-0001 dots.fine
+PASS 1-edited/light typst header as the protocol says — tile
 PASS 1-edited/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
 PASS 1-edited/light typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
 PASS 1-edited/light chromium table rules below each row only — 9 cells, 1px solid rgb(11, 60, 68) for 0.5pt
@@ -61,6 +64,7 @@ PASS 1-edited/dark paragraph space — 12 px
 PASS 1-edited/dark ink
 PASS 1-edited/dark paper
 PASS 1-edited/dark header tile drawn — TIL-0001 dots.fine
+PASS 1-edited/dark typst header as the protocol says — tile
 PASS 1-edited/dark header text contrast ≥ 4.5:1 on every channel — #CFE7E9 lowest 5.20:1, channels background #0B3C44, primary #3A6268
 PASS 1-edited/dark typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
 PASS 1-edited/dark chromium table rules below each row only — 9 cells, 1px solid rgb(207, 231, 233) for 0.5pt
@@ -78,6 +82,7 @@ PASS 2-tile/light paragraph space — 12 px
 PASS 2-tile/light ink
 PASS 2-tile/light paper
 PASS 2-tile/light header tile drawn — TIL-0007 stripes.diagonal
+PASS 2-tile/light typst header as the protocol says — tile
 PASS 2-tile/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
 PASS 2-tile/light typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
 PASS 2-tile/light chromium table rules below each row only — 9 cells, 1px solid rgb(11, 60, 68) for 0.5pt
@@ -95,8 +100,45 @@ PASS 2-tile/dark paragraph space — 12 px
 PASS 2-tile/dark ink
 PASS 2-tile/dark paper
 PASS 2-tile/dark header tile drawn — TIL-0007 stripes.diagonal
+PASS 2-tile/dark typst header as the protocol says — tile
 PASS 2-tile/dark header text contrast ≥ 4.5:1 on every channel — #CFE7E9 lowest 5.20:1, channels background #0B3C44, primary #3A6268
 PASS 2-tile/dark typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
 PASS 2-tile/dark chromium table rules below each row only — 9 cells, 1px solid rgb(207, 231, 233) for 0.5pt
 PASS 2-tile/dark typst table rules below each row only — 3 horizontal, 0 vertical, ['#CFE7E9']
 PASS 2-tile/dark typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 3-surface/light every text role resolved exactly — 30 uses
+PASS 3-surface/light served font files match their bindings — 3 files
+PASS 3-surface/light chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 3-surface/light chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 3-surface/light chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 3-surface/light chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
+PASS 3-surface/light body size — 16 px
+PASS 3-surface/light heading.1 size — 28 px
+PASS 3-surface/light paragraph space — 12 px
+PASS 3-surface/light ink
+PASS 3-surface/light paper
+PASS 3-surface/light header tile drawn — TIL-0007 stripes.diagonal rotated 23°
+PASS 3-surface/light typst header as the protocol says — fallback
+PASS 3-surface/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
+PASS 3-surface/light typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
+PASS 3-surface/light chromium table rules below each row only — 9 cells, 1px solid rgb(11, 60, 68) for 0.5pt
+PASS 3-surface/light typst table rules below each row only — 3 horizontal, 0 vertical, ['#0B3C44']
+PASS 3-surface/light typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 3-surface/dark every text role resolved exactly — 30 uses
+PASS 3-surface/dark served font files match their bindings — 3 files
+PASS 3-surface/dark chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 3-surface/dark chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 3-surface/dark chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 3-surface/dark chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
+PASS 3-surface/dark body size — 16 px
+PASS 3-surface/dark heading.1 size — 28 px
+PASS 3-surface/dark paragraph space — 12 px
+PASS 3-surface/dark ink
+PASS 3-surface/dark paper
+PASS 3-surface/dark header tile drawn — TIL-0007 stripes.diagonal rotated 23°
+PASS 3-surface/dark typst header as the protocol says — fallback
+PASS 3-surface/dark header text contrast ≥ 4.5:1 on every channel — #CFE7E9 lowest 5.20:1, channels background #0B3C44, primary #3A6268
+PASS 3-surface/dark typst paragraph space — 9.00 pt beyond the line pitch, want 9 pt
+PASS 3-surface/dark chromium table rules below each row only — 9 cells, 1px solid rgb(207, 231, 233) for 0.5pt
+PASS 3-surface/dark typst table rules below each row only — 3 horizontal, 0 vertical, ['#CFE7E9']
+PASS 3-surface/dark typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular

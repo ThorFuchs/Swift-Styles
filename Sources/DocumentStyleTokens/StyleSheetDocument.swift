@@ -175,9 +175,15 @@ public struct PaintBinding: Codable, Equatable, Sendable {
     public var cell: TokenPath
     /// Channel name (`background`, `primary`, …) → DTCG `color` token.
     public var channels: [String: TokenPath]
-    /// Clockwise degrees. Neither target of the first profile supports it yet.
+    /// Clockwise degrees in y-down space. CSS draws it; Typst tilings are axis-aligned, so a rotated
+    /// tile there takes the fallback path.
     public var rotation: Double?
-    /// Phase in cell fractions.
+    /// Pattern origin in CSS pixels, relative to the filled box. Paint convention: the phase adds to it
+    /// along the page axes, before the rotation. Use ``TilePlacement/fromRhoe(anchorX:anchorY:phaseX:phaseY:cellWidth:cellHeight:rotation:)``
+    /// for offsets from Rhoe or GraphicsDesign.
+    public var anchorX: Double?
+    public var anchorY: Double?
+    /// Phase in cell fractions, Paint convention.
     public var phaseX: Double?
     public var phaseY: Double?
     /// An opaque DTCG `color` token a target may draw instead of the tile, if the profile allows it.

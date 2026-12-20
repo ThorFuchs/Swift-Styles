@@ -32,7 +32,7 @@ def contrast(a, b):
 def hex_of(rgb_text):
     return "#" + "".join(f"{int(v):02X}" for v in re.findall(r"\d+", rgb_text)[:3])
 
-for step in ["0-original", "1-edited", "2-tile"]:
+for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
     protocol = json.loads((out / step / "protocol.json").read_text())
     css = {m: (out / step / f"{m}.css").read_text() for m in ["light", "dark"]}
     style_typ = (out / step / "style.typ").read_text().lower()
@@ -61,14 +61,21 @@ for step in ["0-original", "1-edited", "2-tile"]:
         check(f"{step}/{mode} ink", page["body"]["color"] == rgb(roles["body"]["foreground"]))
         check(f"{step}/{mode} paper", page["paper"] == rgb(record["paper"]))
         paint = record["paints"][0]
+        # An axis-aligned tile repeats one cell; a rotated one is a single SVG over the whole row.
+        rotated = paint["placement"]["rotationDegrees"] % 360 != 0
+        cell = f"{paint['cell']['px']:g}px {paint['cell']['px']:g}px"
         check(f"{step}/{mode} header tile drawn", page["headerRow"]["backgroundImage"].startswith('url("data:image/svg+xml')
-              and page["headerRow"]["backgroundSize"] == f"{paint['cell']['px']:g}px {paint['cell']['px']:g}px",
-              f"{paint['pattern']} {paint['key']}")
+              and page["headerRow"]["backgroundSize"] == ("100% 100%" if rotated else cell),
+              f"{paint['pattern']} {paint['key']}" + (f" rotated {paint['placement']['rotationDegrees']:g}°" if rotated else ""))
+        # Typst draws the tile, or the fallback color where the profile allows it.
+        typst_target = paint["targets"]["typst"]
+        check(f"{step}/{mode} typst header as the protocol says", typst_target == ("fallback" if rotated else "tile")
+              and (("header-row: tiling" in style_typ) == (typst_target == "tile")), typst_target)
         # Header contrast, from the text color Chromium computed and the channel colors both targets draw.
         text = hex_of(page["headerCellColor"])
         channels = {name: c["color"].upper() for name, c in paint["channels"].items()}
         in_css = all(f"%23{c[1:].lower()}" in css[mode].lower() or f"%23{c[1:]}" in css[mode] for c in channels.values())
-        in_typst = all(c.lower() in style_typ for c in channels.values())
+        in_typst = typst_target != "tile" or all(c.lower() in style_typ for c in channels.values())
         worst = min(contrast(text, c) for c in channels.values())
         check(f"{step}/{mode} header text contrast ≥ 4.5:1 on every channel", worst >= 4.5 and in_css and in_typst,
               f"{text} lowest {worst:.2f}:1, channels {', '.join(f'{k} {v}' for k, v in sorted(channels.items()))}")

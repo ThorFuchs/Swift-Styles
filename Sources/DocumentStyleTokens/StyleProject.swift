@@ -186,6 +186,37 @@ public struct StyleProjectDraft: Sendable {
         try sources.resources.set(["paints", binding, "key"][...], to: .string(pattern.key))
     }
 
+    /// Binds one channel of a tile to a color token, or removes the binding with `nil`. The compile
+    /// checks the token; a channel the pattern does not use is kept and reported as unused.
+    public mutating func setTileChannel(_ binding: String, channel: String, token: TokenPath?) throws {
+        guard SurfaceStudio.channelNames.contains(channel) else { throw StyleProjectError.tokenNotFound(channel) }
+        try editPaint(binding) { paint in
+            var channels = paint["channels"]?.objectValue ?? [:]
+            channels[channel] = token.map { .string($0.description) }
+            paint["channels"] = .object(channels)
+        }
+    }
+
+    /// Sets anchor, phase and rotation in Paint's convention. Zero values are removed, so a reset
+    /// leaves the file as it was before the first placement.
+    public mutating func setTilePlacement(_ binding: String, _ placement: TilePlacement) throws {
+        let values = [("anchorX", placement.anchorX), ("anchorY", placement.anchorY), ("phaseX", placement.phaseX),
+                      ("phaseY", placement.phaseY), ("rotation", placement.rotation)]
+        for (name, value) in values where !value.isFinite { throw TilePlacement.Invalid.notFinite(name) }
+        try editPaint(binding) { paint in
+            for (name, value) in values { paint[name] = value == 0 ? nil : .number(value) }
+        }
+    }
+
+    private mutating func editPaint(_ binding: String, _ change: (inout [String: JSONValue]) -> Void) throws {
+        guard case .object(var paint)? = sources.resources["paints"]?[binding] else {
+            throw StyleProjectError.paintNotFound(binding)
+        }
+        history.append(sources)
+        change(&paint)
+        try sources.resources.set(["paints", binding][...], to: .object(paint))
+    }
+
     /// Takes back the last edit.
     public mutating func undo() throws {
         guard let previous = history.popLast() else { throw StyleProjectError.nothingToUndo }

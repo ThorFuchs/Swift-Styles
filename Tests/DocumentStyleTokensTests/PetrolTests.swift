@@ -214,7 +214,9 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     paint["rotation"] = .number(23)
     try rotated.resources.set(["paints", "surface.header"], to: .object(paint))
     let compiled = try rotated.compile()
-    #expect(try compiled.css(mode: .light).diagnostics.contains { $0.code == "tile-rotation-unsupported" })
+    // CSS draws the rotation; Typst tilings are axis-aligned, so Typst takes the allowed fallback.
+    #expect(try !compiled.css(mode: .light).diagnostics.contains { $0.code.hasPrefix("tile-") })
+    #expect(try compiled.typst(availableFamilies: []).style.diagnostics.contains { $0.code == "tile-fallback-used" })
     #expect(TileCatalogDigest.digest(try TileCatalog.bundled()) == compiled.tiles[0].paint.catalogDigest)
 }
 

@@ -12,7 +12,7 @@ const out = resolve(process.argv[2]);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 640, height: 420 }, deviceScaleFactor: 2 });
 const result = {};
-for (const step of ['0-original', '1-edited', '2-tile']) {
+for (const step of ['0-original', '1-edited', '2-tile', '3-surface']) {
   for (const mode of ['light', 'dark']) {
     await page.goto('file://' + join(out, step, `${mode}.html`));
     await page.evaluate(() => document.fonts.ready);

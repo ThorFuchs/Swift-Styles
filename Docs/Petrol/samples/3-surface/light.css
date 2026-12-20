@@ -1,0 +1,53 @@
+/* Petrol draft · document/1 · css · Light · style db63c07f41c5ef31 */
+@font-face { font-family: 'Source Sans 3'; src: url('../fonts/SourceSans3-Regular.otf') format('opentype'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Source Sans 3'; src: url('../fonts/SourceSans3-Bold.otf') format('opentype'); font-weight: 700; font-style: normal; }
+@font-face { font-family: 'Source Sans 3'; src: url('../fonts/SourceSans3-It.otf') format('opentype'); font-weight: 400; font-style: italic; }
+/* Theme “Petrol draft”. */
+:root { color-scheme: light; background-color: #F5F9F9; color: #0B3C44; --theme-accent: #0B3C44; --theme-muted: #0B3C44; --theme-rule: #0B3C44; --theme-code: #F5F9F9; --theme-palette-1: #0B3C44; --theme-palette-2: #E69F00; --theme-palette-3: #56B4E9; --theme-palette-4: #009E73; --theme-palette-5: #F0E442; --theme-palette-6: #0072B2; --theme-palette-7: #D55E00; --theme-palette-8: #CC79A7; }
+main { max-width: 720px; line-height: 1.5; font-family: 'Source Sans 3', sans-serif; font-size: 1rem; font-weight: 400; color: #0B3C44; }
+main h1 { font-family: 'Source Sans 3', sans-serif; font-size: 1.75rem; font-weight: 400; color: #0B3C44; line-height: 1.25; }
+main h2 { font-size: 1.471rem; font-weight: 700; line-height: 1.2; }
+main h3 { font-size: 1.235rem; font-weight: 700; line-height: 1.2; }
+main h4 { font-size: 1.235rem; font-weight: 700; line-height: 1.2; }
+main h5 { font-size: 1.235rem; font-weight: 700; line-height: 1.2; }
+main h6 { font-size: 1rem; font-weight: 700; line-height: 1.2; }
+main a { color: #0B3C44; text-decoration-line: underline; }
+main pre { font-family: 'Menlo', monospace; }
+main p { font-family: 'Source Sans 3', sans-serif; font-size: 1rem; font-weight: 400; color: #0B3C44; margin-block-end: 0.75rem; line-height: 1.5; }
+main strong { font-weight: bolder; }
+main em { font-style: italic; }
+main ul { padding-inline-start: 24px; }
+main ol { padding-inline-start: 24px; }
+main li + li { margin-block-start: 4px; }
+main ul > li { list-style-type: disc; list-style-position: outside; }
+main ol > li { list-style-type: decimal; list-style-position: outside; }
+main del, main s { text-decoration-line: line-through; }
+main :not(pre) > code { font-family: 'Menlo', monospace; font-size: 0.88rem; background: #F5F9F9; }
+main hr { border-color: #0B3C44; margin-block-start: 16px; margin-block-end: 16px; }
+main .task-list-item-checkbox:checked { accent-color: #0B3C44; width: 0.941rem; height: 0.941rem; }
+main .task-list-item-checkbox:not(:checked) { accent-color: #0B3C44; width: 0.941rem; height: 0.941rem; }
+main table { border-color: #0B3C44; --theme-rule: #0B3C44; margin-block-start: 0px; margin-block-end: 16px; }
+main thead tr { background: #F5F9F9; }
+main p > img:only-child:not(.math), main figure img:not(.math) { margin-inline: auto; text-align: center; margin-block-start: 16px; margin-block-end: 16px; }
+main figcaption { font-size: 0.824rem; color: #0B3C44; text-align: center; }
+main .math.display { margin-inline: auto; text-align: center; margin-block-start: 16px; margin-block-end: 16px; }
+main .diagram { margin-inline: auto; --theme-palette-1: #0B3C44; --theme-palette-2: #E69F00; --theme-palette-3: #56B4E9; --theme-palette-4: #009E73; --theme-palette-5: #F0E442; --theme-palette-6: #0072B2; --theme-palette-7: #D55E00; --theme-palette-8: #CC79A7; text-align: center; margin-block-start: 16px; margin-block-end: 16px; }
+main .footnotes { font-size: 0.824rem; }
+main .renderer-diagnostic { color: #0B3C44; }
+main .unsupported-content { color: #0B3C44; }
+main .markdown-alert-note .markdown-alert-title { color: #0969DA; }
+main .markdown-alert-note { border-inline-start-color: #0969DA; margin-block-start: 16px; margin-block-end: 16px; }
+main .markdown-alert-tip .markdown-alert-title { color: #1A7F37; }
+main .markdown-alert-tip { border-inline-start-color: #1A7F37; margin-block-start: 16px; margin-block-end: 16px; }
+main .markdown-alert-important .markdown-alert-title { color: #8250DF; }
+main .markdown-alert-important { border-inline-start-color: #8250DF; margin-block-start: 16px; margin-block-end: 16px; }
+main .markdown-alert-warning .markdown-alert-title { color: #9A6700; }
+main .markdown-alert-warning { border-inline-start-color: #9A6700; margin-block-start: 16px; margin-block-end: 16px; }
+main .markdown-alert-caution .markdown-alert-title { color: #D1242F; }
+main .markdown-alert-caution { border-inline-start-color: #D1242F; margin-block-start: 16px; margin-block-end: 16px; }
+main pre code { font: inherit; color: inherit; background: transparent; padding: 0; }
+main blockquote { border-inline-start-color: #0B3C44; }
+main th, main td { border-bottom-color: var(--theme-rule); }
+main table { border-collapse: collapse; }
+main th, main td { border: 0; border-bottom: 0.5pt solid var(--theme-rule); }
+main thead tr { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%25%22 height=%22100%25%22%3E%3Cdefs%3E%3Cpattern id=%22cell%22 patternUnits=%22userSpaceOnUse%22 width=%2212%22 height=%2212%22 patternTransform=%22translate(-2.761515 -1.172193) rotate(23)%22%3E%3Crect width=%2212%22 height=%2212%22 fill=%22%23f5f9f9%22/%3E%3Cpolygon points=%22-13.2,-14.52 1.2,-0.12 1.2,2.52 -13.2,-11.88%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%22-1.2,-14.52 13.2,-0.12 13.2,2.52 -1.2,-11.88%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%2210.8,-14.52 25.2,-0.12 25.2,2.52 10.8,-11.88%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%22-13.2,-2.52 1.2,11.88 1.2,14.52 -13.2,0.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%22-1.2,-2.52 13.2,11.88 13.2,14.52 -1.2,0.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%2210.8,-2.52 25.2,11.88 25.2,14.52 10.8,0.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%22-13.2,9.48 1.2,23.88 1.2,26.52 -13.2,12.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%22-1.2,9.48 13.2,23.88 13.2,26.52 -1.2,12.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3Cpolygon points=%2210.8,9.48 25.2,23.88 25.2,26.52 10.8,12.12%22 fill-rule=%22evenodd%22 fill=%22%23c6d3d5%22/%3E%3C/pattern%3E%3C/defs%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22url(%23cell)%22/%3E%3C/svg%3E"); background-size: 100% 100%; background-repeat: no-repeat; background-position: 0 0; } /* surface.header: TIL-0007 stripes.diagonal rotated */
