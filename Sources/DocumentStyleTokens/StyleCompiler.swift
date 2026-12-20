@@ -122,14 +122,21 @@ public struct TileUse: Equatable, Sendable {
 }
 
 /// The tile catalog file Swift-Color ships, located next to the running program.
+private final class BundleAnchor {}
+
 public enum PaintCatalogFile {
     public static let name = "tile-catalog.rhoe-v2.json"
 
     /// SHA-256 of the bundled catalog file, or `nil` when the resource bundle is not found.
     /// Reads only local files; there is no fallback to a download.
     public static func bundledSHA256() -> String? {
-        var directories: [URL] = [Bundle.main.bundleURL]
+        // The same places SwiftPM's resource accessor looks: next to the main bundle and next to the
+        // bundle holding this module's code (an `.xctest` bundle under XCTest on macOS). The loaded
+        // bundles come last; they change once Paint first opens its own resources.
+        let code = Bundle(for: BundleAnchor.self)
+        var directories: [URL] = [Bundle.main.bundleURL, code.bundleURL, code.bundleURL.deletingLastPathComponent()]
         if let resources = Bundle.main.resourceURL { directories.append(resources) }
+        if let resources = code.resourceURL { directories.append(resources) }
         if let executable = Bundle.main.executableURL { directories.append(executable.deletingLastPathComponent()) }
         directories += Bundle.allBundles.map { $0.bundleURL.deletingLastPathComponent() }
         for directory in directories {

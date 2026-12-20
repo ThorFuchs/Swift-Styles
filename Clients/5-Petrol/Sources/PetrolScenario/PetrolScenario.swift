@@ -168,20 +168,16 @@ public enum PetrolScenario {
             undoSteps += 1
         }
         let undone = try undo.sources.compile()
-        summary.check("undo restores the original",
-                      try undone.css(mode: .light).source == compiledOriginal.css(mode: .light).source
-                      && undone.css(mode: .dark).source == compiledOriginal.css(mode: .dark).source
-                      && undone.resolved.styleIdentity == compiledOriginal.resolved.styleIdentity && undo.sources == original.sources,
-                      "\(undoSteps) edits taken back")
+        let undoDiff = try differences(undone, compiledOriginal)
+            + (undo.sources == original.sources ? [] : ["sources"])
+        summary.check("undo restores the original", undoDiff.isEmpty,
+                      "\(undoSteps) edits taken back" + (undoDiff.isEmpty ? "" : "; differs: " + undoDiff.joined(separator: "; ")))
 
         // Document B was never edited.
         let second = try storeB.open().sources.compile()
         let secondRevision = try storeB.revision()
-        let secondCSS = try second.css(mode: .dark).source
-        let originalCSS = try compiledOriginal.css(mode: .dark).source
-        summary.check("second document unchanged",
-                      second.resolved.styleIdentity == compiledOriginal.resolved.styleIdentity && secondRevision == 0
-                      && secondCSS == originalCSS)
+        let secondDiff = try differences(second, compiledOriginal) + (secondRevision == 0 ? [] : ["revision \(secondRevision)"])
+        summary.check("second document unchanged", secondDiff.isEmpty, secondDiff.joined(separator: "; "))
 
         // The example files were read, never written.
         let after = try sourceFiles.map { ResourceDigest.sha256(try Data(contentsOf: $0)) }
@@ -309,6 +305,25 @@ public enum PetrolScenario {
                 inside.toggle()
             }
             result += part
+        }
+        return result
+    }
+
+    /// What differs between two compiled projects: the style identity and, per mode, the first
+    /// differing CSS line. Empty when both give the same output.
+    static func differences(_ a: CompiledStyleProject, _ b: CompiledStyleProject) throws -> [String] {
+        var result: [String] = []
+        if a.resolved.styleIdentity != b.resolved.styleIdentity {
+            result.append("style \(a.resolved.styleIdentity.prefix(12)) vs \(b.resolved.styleIdentity.prefix(12))")
+            if a.resolved.light != b.resolved.light { result.append("light roles") }
+            if a.resolved.dark != b.resolved.dark { result.append("dark roles") }
+        }
+        for mode in ThemeMode.allCases {
+            let x = try a.css(mode: mode).source.split(separator: "\n"), y = try b.css(mode: mode).source.split(separator: "\n")
+            if let line = (0..<min(x.count, y.count)).first(where: { x[$0] != y[$0] }) ?? (x.count == y.count ? nil : min(x.count, y.count)) {
+                let left = line < x.count ? String(x[line].prefix(160)) : "-", right = line < y.count ? String(y[line].prefix(160)) : "-"
+                result.append("\(mode.rawValue) css line \(line + 1): \(left) | \(right)")
+            }
         }
         return result
     }
