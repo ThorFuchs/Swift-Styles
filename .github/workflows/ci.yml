@@ -21,7 +21,7 @@ jobs:
       - name: System packages
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 curl xz-utils ca-certificates nodejs npm
+          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 curl xz-utils ca-certificates
       - name: Toolchain and manifest
         working-directory: Swift-Styles
         run: |
@@ -60,6 +60,9 @@ jobs:
           curl -sSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
             | tar xJ --strip-components=1 -C /usr/local/bin typst-x86_64-unknown-linux-musl/typst
           typst --version
+          # Playwright needs Node 20 or newer; Ubuntu 24.04 ships 18.
+          curl -sSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar xJ --strip-components=1 -C /usr/local
+          node --version
           mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1
           npx playwright install --with-deps chromium
       - name: Render and compare Petrol
