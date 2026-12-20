@@ -63,6 +63,7 @@ let package = Package(
         ]),
         .testTarget(name: "DocumentStyleTokensTests", dependencies: [
             "DocumentStyleTokens",
+            .product(name: "ColorKit", package: "Swift-Color"),
             .product(name: "Paint", package: "Swift-Color"),
         ]),
         .testTarget(name: "DesignTokensCompatibilityTests", dependencies: [
