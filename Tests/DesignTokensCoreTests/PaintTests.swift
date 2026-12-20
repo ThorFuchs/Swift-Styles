@@ -37,13 +37,11 @@ func tokenColorsTravelThroughTheWholePaintCatalog(_ theme: String) throws {
         for channel in pattern.channels {
             var broken = restored
             broken.colors[channel] = nil
-            do {
+            // Compared by equality: a nested `catch` pattern binding crashes the Swift 6.3.3 SIL verifier.
+            #expect(throws: TileSVGError.catalog(.missingChannel(channel))) {
                 _ = try pattern.svgPattern(id: "cell", fill: broken)
-                Issue.record("Missing channel accepted for \(pattern.id)")
-            } catch TileSVGError.catalog(.missingChannel(let missing)) {
-                #expect(missing == channel)
-                rejected += 1
             }
+            rejected += 1
         }
     }
     #expect(rejected == 169)
