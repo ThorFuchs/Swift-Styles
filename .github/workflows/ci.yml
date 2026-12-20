@@ -31,14 +31,16 @@ jobs:
         working-directory: Swift-Styles
         run: |
           swift package resolve
-          python3 Scripts/check-graph.py .
+          python3 Scripts/check-graph.py . default
           swift package show-dependencies
       - name: Default traits
         working-directory: Swift-Styles
         run: swift test
       - name: FontResolution (separate build directory)
         working-directory: Swift-Styles
-        run: swift test --traits FontResolution --scratch-path .build-fontresolution
+        run: |
+          swift test --traits FontResolution --scratch-path .build-fontresolution
+          python3 Scripts/check-graph.py . fontresolution .build-fontresolution
       - name: Clients
         working-directory: Swift-Styles
         run: |

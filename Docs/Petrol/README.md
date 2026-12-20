@@ -29,7 +29,7 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 | Typst | 0.15.1 (`9dfd3a08`) |
 | Chromium | Playwright's bundled Chromium |
 
-`DocumentStyleTokens` now depends on `ColorKit` and `Paint`. `DocumentStyles` still imports only Foundation. The Petrol client builds with default traits, so it compiles no Typography or font provider. The default graph still fetches Typography and Fonts. [`Scripts/check-graph.py`](../../Scripts/check-graph.py) compares a fresh `Package.resolved` with these pins and lists what was fetched.
+`DocumentStyleTokens` now depends on `ColorKit` and `Paint`. `DocumentStyles` still imports only Foundation. The Petrol client builds with default traits, so it compiles no Typography or font provider. In CI, a fresh default-trait resolution fetched only Swift-Color. Typography and Fonts are fetched only with `FontResolution`. A local `Package.resolved` left over from a trait build still lists them. [`Scripts/check-graph.py`](../../Scripts/check-graph.py) compares a fresh `Package.resolved` with these pins and lists what was fetched.
 
 ## Commands
 
