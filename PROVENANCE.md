@@ -7,3 +7,7 @@ Both upstream repositories distribute Swift sources under Apache 2.0. Their iden
 - `Sources/FontLibrary/Resources/UnicodeBlocks-18.0.0.txt` retains its original header. See the [Unicode license](UNICODE-LICENSE.txt) and [upstream terms](https://www.unicode.org/terms_of_use.html).
 
 Integration changes include a combined manifest, repository-relative client paths, self-contained files in place of upstream symlinks, destination-unit conversion in `DocumentStyleTokens.swift`, and new `StylePipelineTests.swift` and `PaintTests.swift`. The package excludes upstream workflows, build outputs, generated logs, fonts and unrelated products. Resolve external dependencies from their respective upstream repositories.
+
+## Petrol document profile
+
+`Examples/Petrol`, `Clients/5-Petrol`, `Scripts`, `Docs/Petrol` and the `Style*.swift` files in `Sources/DocumentStyleTokens` are new work in this repository under Apache 2.0. The example data is written for public tests. It names Source Sans 3 (Adobe, SIL Open Font License 1.1) by the file digest that [Swift-Fonts at 3bc747f](https://github.com/ThorFuchs/Swift-Fonts/tree/3bc747f0b513def3c78845c85d8a02a4706b5929/Sources/Fonts/Resources/Fonts/SourceSans3) records, and Swift-Color Paint tiles `TIL-0001` and `TIL-0007` by catalog ID. Neither the font file nor tile data is copied here. The rendered samples in `Docs/Petrol/samples` show text set in that font.

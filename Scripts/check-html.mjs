@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: Apache-2.0
+// Loads each generated HTML page in Chromium and records what the browser actually used:
+// font faces and their load state, computed sizes and spacing, and the header background.
+// Usage: node check-html.mjs <petrol-output-dir>
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const out = resolve(process.argv[2]);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 640, height: 420 }, deviceScaleFactor: 2 });
+const result = {};
+for (const step of ['0-original', '1-edited', '2-tile']) {
+  for (const mode of ['light', 'dark']) {
+    await page.goto('file://' + join(out, step, `${mode}.html`));
+    await page.evaluate(() => document.fonts.ready);
+    result[`${step}/${mode}`] = await page.evaluate(() => {
+      const px = (el, prop) => parseFloat(getComputedStyle(el)[prop]);
+      const p = document.querySelector('main p');
+      const h1 = document.querySelector('main h1');
+      const head = document.querySelector('main thead tr');
+      return {
+        faces: [...document.fonts].map(f => ({ family: f.family, weight: f.weight, status: f.status })),
+        sourceSansRendered: document.fonts.check('16px "Source Sans 3"'),
+        body: { fontFamily: getComputedStyle(p).fontFamily, fontSizePx: px(p, 'fontSize'),
+                lineHeightPx: px(p, 'lineHeight'), marginBottomPx: px(p, 'marginBottom'), color: getComputedStyle(p).color },
+        h1: { fontSizePx: px(h1, 'fontSize'), color: getComputedStyle(h1).color },
+        paper: getComputedStyle(document.documentElement).backgroundColor,
+        headerRow: { backgroundColor: getComputedStyle(head).backgroundColor,
+                     backgroundImage: getComputedStyle(head).backgroundImage.slice(0, 48),
+                     backgroundSize: getComputedStyle(head).backgroundSize },
+      };
+    });
+    await page.screenshot({ path: join(out, step, `${mode}-chromium.png`) });
+  }
+}
+await browser.close();
+writeFileSync(join(out, 'loaded-chromium.json'), JSON.stringify(result, null, 2) + '\n');
+console.log(`chromium: ${Object.keys(result).length} pages`);

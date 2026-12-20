@@ -1,0 +1,490 @@
+{
+  "diagnostics" : [
+    "warning face-weight-missing [Source Sans 3 700]: no bound face for heading.2, heading.3, heading.4, heading.5, heading.6, table.header-cell, strong; browsers synthesize the weight, Typst uses the nearest bound face",
+    "warning tile-low-contrast [surface.header]: Light: text #0B3C44 over dots.fine reaches 1.00:1 on one channel",
+    "warning tile-low-contrast [surface.header]: Dark: text #F5F9F9 over dots.fine reaches 1.00:1 on one channel"
+  ],
+  "format" : "swift-styles.protocol/1",
+  "modes" : {
+    "dark" : {
+      "fontDiagnostics" : [
+
+      ],
+      "fonts" : [
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 12
+          },
+          "use" : "body",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 18
+          },
+          "use" : "heading.1",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 12
+          },
+          "use" : "paragraph",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        }
+      ],
+      "keys" : {
+        "output" : "a25931c224094dfe1caad76acb1c46454c8c8d8650a7a02619c2f2139460a97a",
+        "paint" : "a27926b7b90715a8cc6cba836a847c1b8d73442e131f942fdc6e40e1e7798e91",
+        "text" : "71708558bd788d2b58838ea923af9deab6f657f9c97aaf259e4f87d630ed4a85"
+      },
+      "paints" : [
+        {
+          "binding" : "surface.header",
+          "catalog" : "swift-color/paint@0.1.1",
+          "catalogDigest" : "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+          "cell" : {
+            "pt" : 9,
+            "px" : 12,
+            "source" : "pattern.cell"
+          },
+          "channels" : {
+            "background" : {
+              "color" : "#0b3c44",
+              "token" : "color.paper"
+            },
+            "primary" : {
+              "color" : "#f5f9f9",
+              "token" : "color.ink"
+            }
+          },
+          "key" : "dots.fine",
+          "pattern" : "TIL-0001",
+          "use" : "table.header-row"
+        }
+      ],
+      "paper" : "#0B3C44",
+      "roles" : [
+        {
+          "role" : "body",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "typography" : {
+              "source" : "font.body",
+              "style" : "reading"
+            }
+          },
+          "styles" : [
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#F5F9F9",
+            "lineHeight" : 1.5,
+            "size" : {
+              "css" : "1rem",
+              "px" : 16,
+              "theme" : "1rem",
+              "typst" : "12pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "heading.1",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "typography" : {
+              "source" : "font.heading.1",
+              "style" : "headline"
+            }
+          },
+          "styles" : [
+            "headline",
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#F5F9F9",
+            "lineHeight" : 1.25,
+            "size" : {
+              "css" : "1.5rem",
+              "px" : 24,
+              "theme" : "1.5rem",
+              "typst" : "18pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "paragraph",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "spaceAfter" : {
+              "source" : "space.paragraph",
+              "style" : "prose"
+            },
+            "typography" : {
+              "source" : "font.body",
+              "style" : "reading"
+            }
+          },
+          "styles" : [
+            "prose",
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#F5F9F9",
+            "lineHeight" : 1.5,
+            "size" : {
+              "css" : "1rem",
+              "px" : 16,
+              "theme" : "1rem",
+              "typst" : "12pt"
+            },
+            "spaceAfter" : {
+              "css" : "0.5rem",
+              "px" : 8,
+              "theme" : "0.5rem",
+              "typst" : "6pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "table.header-row",
+          "sources" : {
+            "surface" : {
+              "source" : "surface.header",
+              "style" : "headerBand"
+            }
+          },
+          "styles" : [
+            "headerBand"
+          ],
+          "values" : {
+            "surfaceColor" : "#0B3C44",
+            "surfacePaint" : "TIL-0001 dots.fine"
+          }
+        }
+      ]
+    },
+    "light" : {
+      "fontDiagnostics" : [
+
+      ],
+      "fonts" : [
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 12
+          },
+          "use" : "body",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 18
+          },
+          "use" : "heading.1",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "familyName" : "Source Sans 3",
+            "selector" : "sans.source",
+            "sizePt" : 12
+          },
+          "use" : "paragraph",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        }
+      ],
+      "keys" : {
+        "output" : "624cbf79821f16c20bdad5cb330010332ec55315340bcad49b2b07eeda635ba0",
+        "paint" : "723c087056fb49e8009122db1cd67fc5192a73b587ee89dfcc6dc0a5df912316",
+        "text" : "db2b1a379c7f7426727a427cb739c801ad45eafd34d0b9da7f7d926c758a3773"
+      },
+      "paints" : [
+        {
+          "binding" : "surface.header",
+          "catalog" : "swift-color/paint@0.1.1",
+          "catalogDigest" : "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+          "cell" : {
+            "pt" : 9,
+            "px" : 12,
+            "source" : "pattern.cell"
+          },
+          "channels" : {
+            "background" : {
+              "color" : "#f5f9f9",
+              "token" : "color.paper"
+            },
+            "primary" : {
+              "color" : "#0b3c44",
+              "token" : "color.ink"
+            }
+          },
+          "key" : "dots.fine",
+          "pattern" : "TIL-0001",
+          "use" : "table.header-row"
+        }
+      ],
+      "paper" : "#F5F9F9",
+      "roles" : [
+        {
+          "role" : "body",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "typography" : {
+              "source" : "font.body",
+              "style" : "reading"
+            }
+          },
+          "styles" : [
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#0B3C44",
+            "lineHeight" : 1.5,
+            "size" : {
+              "css" : "1rem",
+              "px" : 16,
+              "theme" : "1rem",
+              "typst" : "12pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "heading.1",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "typography" : {
+              "source" : "font.heading.1",
+              "style" : "headline"
+            }
+          },
+          "styles" : [
+            "headline",
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#0B3C44",
+            "lineHeight" : 1.25,
+            "size" : {
+              "css" : "1.5rem",
+              "px" : 24,
+              "theme" : "1.5rem",
+              "typst" : "18pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "paragraph",
+          "sources" : {
+            "font" : {
+              "source" : "sans.source",
+              "style" : "reading"
+            },
+            "foreground" : {
+              "source" : "color.ink",
+              "style" : "reading"
+            },
+            "spaceAfter" : {
+              "source" : "space.paragraph",
+              "style" : "prose"
+            },
+            "typography" : {
+              "source" : "font.body",
+              "style" : "reading"
+            }
+          },
+          "styles" : [
+            "prose",
+            "reading"
+          ],
+          "values" : {
+            "fontFamily" : "Source Sans 3",
+            "foreground" : "#0B3C44",
+            "lineHeight" : 1.5,
+            "size" : {
+              "css" : "1rem",
+              "px" : 16,
+              "theme" : "1rem",
+              "typst" : "12pt"
+            },
+            "spaceAfter" : {
+              "css" : "0.5rem",
+              "px" : 8,
+              "theme" : "0.5rem",
+              "typst" : "6pt"
+            },
+            "weight" : "normal"
+          }
+        },
+        {
+          "role" : "table.header-row",
+          "sources" : {
+            "surface" : {
+              "source" : "surface.header",
+              "style" : "headerBand"
+            }
+          },
+          "styles" : [
+            "headerBand"
+          ],
+          "values" : {
+            "surfaceColor" : "#F5F9F9",
+            "surfacePaint" : "TIL-0001 dots.fine"
+          }
+        }
+      ]
+    }
+  },
+  "name" : "Petrol draft",
+  "profile" : "document/1",
+  "revision" : 0,
+  "styleIdentity" : "a39dc1fa81e55b3cb95551d590639302575bc15a7a243277b55673b8ccb23ba0",
+  "units" : {
+    "ptPerPx" : 0.75,
+    "pxPerRem" : 16
+  }
+}

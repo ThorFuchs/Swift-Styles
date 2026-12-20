@@ -111,15 +111,49 @@ public struct DTCGResolver: Sendable {
         return PortableTheme(name: chosen.joined(separator: ","), values: values)
     }
 
+    /// Members that describe a token or group without changing its value.
+    static let descriptiveMembers: Set<String> = ["$description", "$extensions"]
+
+    /// The profile a resolver document declares. DTCG 2025.10 resolver documents must state
+    /// `"version": "2025.10"`. The bundled X07B and older widget sources carry no version and
+    /// are read only in the explicit legacy profile.
+    public enum Profile: String, Sendable, Codable, Hashable {
+        case resolver2025_10 = "dtcg-resolver/2025.10"
+        case legacyUnversioned = "legacy-unversioned"
+    }
+
+    /// The declared profile, or an error for any other version.
+    public func profile() throws -> Profile {
+        switch document["version"] {
+        case nil: return .legacyUnversioned
+        case .string("2025.10")?: return .resolver2025_10
+        case let other?: throw DesignTokenError.unsupported("resolver version \(other.stringValue ?? "\(other)")")
+        }
+    }
+
+    /// Resolves a document that declares DTCG 2025.10. An unversioned legacy document is refused.
+    public func resolveStrict(context: [String: String] = [:]) throws -> PortableTheme {
+        guard try profile() == .resolver2025_10 else {
+            throw DesignTokenError.unsupported("resolver version missing; only the legacy profile reads it")
+        }
+        return try resolvePortable(context: context)
+    }
+
     private static func flatten(_ node: JSONValue, prefix: String) throws -> [(String, RawToken)] {
         guard let members = node.objectValue else { throw DesignTokenError.unsupported("token or group required at \(prefix)") }
         var out: [(String, RawToken)] = []
         for (name, value) in members.sorted(by: { $0.key < $1.key }) {
-            if name.hasPrefix("$") { throw DesignTokenError.unsupported("group metadata \(name) at \(prefix)") }
+            // Descriptive metadata is kept in the source document and ignored here. Group-level
+            // `$type` inheritance and other group properties stay unsupported.
+            if name.hasPrefix("$") {
+                if Self.descriptiveMembers.contains(name) { continue }
+                throw DesignTokenError.unsupported("group metadata \(name) at \(prefix)")
+            }
             let path = prefix.isEmpty ? name : "\(prefix).\(name)"
             guard let fields = value.objectValue else { throw DesignTokenError.unsupported("token or group required at \(path)") }
             if let tokenValue = fields["$value"] {
-                guard Set(fields.keys) == ["$type", "$value"], let type = fields["$type"]?.stringValue else {
+                guard Set(fields.keys).subtracting(Self.descriptiveMembers.union(["$deprecated"])) == ["$type", "$value"],
+                      let type = fields["$type"]?.stringValue else {
                     throw DesignTokenError.unsupported("token fields other than $type/$value at \(path)")
                 }
                 out.append((path, RawToken(type: type, value: tokenValue)))
@@ -203,7 +237,10 @@ private struct Resolution {
         func finite(_ v: JSONValue?) -> Double? { v?.numberValue.flatMap { $0.isFinite ? $0 : nil } }
         switch type {
         case "color":
-            guard let fields = value.objectValue, Set(fields.keys) == ["colorSpace", "components", "alpha"],
+            // DTCG 2025.10 allows an optional `hex` fallback next to the components; the
+            // components stay authoritative.
+            guard let fields = value.objectValue,
+                  Set(fields.keys).subtracting(["hex"]) == ["colorSpace", "components", "alpha"],
                   fields["colorSpace"]?.stringValue == "srgb",
                   let components = fields["components"]?.arrayValue?.compactMap({ finite($0) }), components.count == 3,
                   let alpha = finite(fields["alpha"]),

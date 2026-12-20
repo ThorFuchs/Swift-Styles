@@ -1,0 +1,263 @@
+// SPDX-License-Identifier: Apache-2.0
+// The first end-to-end path of the document profile on public test data:
+//
+//   0-original  two documents open the same Petrol draft
+//   1-edited    document A changes only heading.1, the dark ink and the paragraph space
+//   2-tile      document A then swaps only the header tile
+//   reopen      A is saved twice, reopened from disk without network, and compared
+//   undo        every edit taken back gives the original output again
+//   second      document B, never edited, still gives the original output
+//
+// Each step writes CSS and HTML per mode, Typst modules and samples, and a protocol of the
+// resolved roles and resources. Rendering the files is a separate step (Scripts/render-petrol.sh).
+import DesignTokensCore
+@_spi(ResourceEvidence) import DocumentStyles
+@_spi(ResourceEvidence) import DocumentStyleTokens
+import Foundation
+
+public struct ScenarioSummary: Sendable {
+    public var lines: [String] = []
+    public var failures: [String] = []
+    /// Step name → style identity, text key and paint key per mode.
+    public var steps: [String: [String: String]] = [:]
+
+    mutating func check(_ name: String, _ passed: Bool, _ detail: String = "") {
+        lines.append("\(passed ? "PASS" : "FAIL") \(name)\(detail.isEmpty ? "" : " — \(detail)")")
+        if !passed { failures.append(name) }
+    }
+}
+
+public enum PetrolScenario {
+    public static let renderer = "swift-styles/petrol-client/1"
+
+    /// The sample content every step renders.
+    static let paragraphs = [
+        "Petrol is a draft style for reading. Body text is Source Sans 3 at 16 px, which is 1 rem in CSS and 12 pt in Typst.",
+        "The space after each paragraph, the ink and the header tile come from tokens, so one edit reaches every target.",
+    ]
+    static let table = [["Token", "Light", "Dark"], ["color.ink", "dark petrol", "light"], ["color.paper", "light", "dark petrol"]]
+
+    public static func run(example: URL, output: URL, fontRoot: URL?) throws -> ScenarioSummary {
+        var summary = ScenarioSummary()
+        let manager = FileManager.default
+        try manager.createDirectory(at: output, withIntermediateDirectories: true)
+        let sourceFiles = ["petrol.resolver.json", "petrol.resources.json", "petrol.styles.json"].map {
+            example.appendingPathComponent($0)
+        }
+        let sourceDigests = try sourceFiles.map { ResourceDigest.sha256(try Data(contentsOf: $0)) }
+
+        // Two documents, each with its own copy of the style project.
+        let projects = output.appendingPathComponent("projects")
+        try? manager.removeItem(at: projects)
+        let storeA = try StyleProjectStore.create(
+            at: projects.appendingPathComponent("A"), resolver: sourceFiles[0], resources: sourceFiles[1], styles: sourceFiles[2])
+        let storeB = try StyleProjectStore.create(
+            at: projects.appendingPathComponent("B"), resolver: sourceFiles[0], resources: sourceFiles[1], styles: sourceFiles[2])
+
+        let original = try storeA.open()
+        let compiledOriginal = try original.sources.compile()
+        let (availability, purpose) = try verifyFonts(compiledOriginal, fontRoot: fontRoot, output: output, summary: &summary)
+
+        let step0 = try write(compiledOriginal, step: "0-original", output: output, availability: availability,
+                              purpose: purpose, summary: &summary)
+
+        // Only heading.1, the dark ink and the paragraph space.
+        var draft = original
+        try draft.setTypography("font.heading.1", "fontSize", value: .object(["value": .number(28), "unit": .string("px")]))
+        try draft.setToken("color.ink", context: ("mode", "dark"), value: .object([
+            "colorSpace": .string("srgb"), "components": .array([0.811765, 0.905882, 0.913725].map(JSONValue.number)),
+            "alpha": .number(1), "hex": .string("#CFE7E9"),
+        ]))
+        try draft.setToken("space.paragraph", value: .object(["value": .number(12), "unit": .string("px")]))
+        let revision1 = try storeA.save(draft)
+        let edited = try storeA.open()
+        let compiledEdited = try edited.sources.compile(revision: revision1)
+        let step1 = try write(compiledEdited, step: "1-edited", output: output, availability: availability,
+                              purpose: purpose, summary: &summary)
+
+        // What changed: heading 1 and paragraph space in both modes, the ink only in dark.
+        let h1 = (compiledOriginal.resolved.light.style(for: .h1).size, compiledEdited.resolved.light.style(for: .h1).size)
+        summary.check("heading.1 24 px → 28 px", h1.0 == ThemeLength(1.5, .rem) && h1.1 == ThemeLength(1.75, .rem),
+                      "\(h1.0.map { "\($0.value)\($0.unit)" } ?? "-") → \(h1.1.map { "\($0.value)\($0.unit)" } ?? "-")")
+        summary.check("body unchanged",
+                      compiledOriginal.resolved.light.style(for: .body) == compiledEdited.resolved.light.style(for: .body))
+        summary.check("paragraph space 0.5 rem → 0.75 rem",
+                      compiledEdited.resolved.light.style(for: .paragraph).layout.after == ThemeLength(0.75, .rem))
+        summary.check("light ink unchanged", compiledEdited.resolved.light.ink == compiledOriginal.resolved.light.ink)
+        summary.check("dark ink #F5F9F9 → #CFE7E9", compiledEdited.resolved.dark.ink.hex == "#CFE7E9")
+        summary.check("dark tile primary follows the ink", step1["dark.paint"] != step0["dark.paint"]
+                      && step1["light.paint"] == step0["light.paint"])
+
+        // Only the tile.
+        var tileDraft = edited
+        try tileDraft.setTile("surface.header", pattern: "TIL-0007")
+        let revision2 = try storeA.save(tileDraft)
+        let reopened = try storeA.open()
+        let compiledTile = try reopened.sources.compile(revision: revision2)
+        let step2 = try write(compiledTile, step: "2-tile", output: output, availability: availability,
+                              purpose: purpose, summary: &summary)
+        // The identity includes the revision; at the same revision the tile leaves it alone.
+        let sameRevision = try tileDraft.sources.compile(revision: revision1)
+        summary.check("tile swap keeps the style identity at the same revision",
+                      sameRevision.resolved.styleIdentity == compiledEdited.resolved.styleIdentity)
+        summary.check("tile swap changes only the paint key",
+                      step2["light.paint"] != step1["light.paint"] && step2["dark.paint"] != step1["dark.paint"]
+                      && step2["light.text"] != nil && compiledTile.resolved.light == compiledEdited.resolved.light)
+        summary.check("tile is TIL-0007 stripes.diagonal",
+                      compiledTile.tiles.first.map { "\($0.pattern.id) \($0.pattern.key)" } == "TIL-0007 stripes.diagonal")
+
+        // Reopen offline: the saved files give the same output.
+        let again = try StyleProjectStore(directory: projects.appendingPathComponent("A")).open()
+        let againCSS = try again.sources.compile(revision: revision2).css(mode: .dark).source
+        summary.check("reopened project gives the saved output",
+                      againCSS == (try compiledTile.css(mode: .dark).source) && again.baseRevision == 2)
+
+        // A stale draft cannot overwrite a newer save.
+        do {
+            _ = try storeA.save(edited)
+            summary.check("stale save refused", false)
+        } catch StyleProjectError.revisionConflict(let expected, let found) {
+            summary.check("stale save refused", expected == 1 && found == 2, "draft at \(expected), stored \(found)")
+        }
+
+        // Undo every edit: the original output again.
+        var undo = draft
+        try undo.setTile("surface.header", pattern: "TIL-0007")
+        var undoSteps = 0
+        while undo.canUndo {
+            try undo.undo()
+            undoSteps += 1
+        }
+        let undone = try undo.sources.compile()
+        summary.check("undo restores the original",
+                      try undone.css(mode: .light).source == compiledOriginal.css(mode: .light).source
+                      && undone.css(mode: .dark).source == compiledOriginal.css(mode: .dark).source
+                      && undone.resolved.styleIdentity == compiledOriginal.resolved.styleIdentity && undo.sources == original.sources,
+                      "\(undoSteps) edits taken back")
+
+        // Document B was never edited.
+        let second = try storeB.open().sources.compile()
+        let secondRevision = try storeB.revision()
+        let secondCSS = try second.css(mode: .dark).source
+        let originalCSS = try compiledOriginal.css(mode: .dark).source
+        summary.check("second document unchanged",
+                      second.resolved.styleIdentity == compiledOriginal.resolved.styleIdentity && secondRevision == 0
+                      && secondCSS == originalCSS)
+
+        // The example files were read, never written.
+        let after = try sourceFiles.map { ResourceDigest.sha256(try Data(contentsOf: $0)) }
+        summary.check("source files unchanged", after == sourceDigests)
+
+        summary.steps = ["0-original": step0, "1-edited": step1, "2-tile": step2]
+        let report: [String: Any] = [
+            "renderer": renderer, "purpose": purpose.rawValue, "steps": summary.steps,
+            "checks": summary.lines, "failures": summary.failures,
+        ]
+        try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+            .write(to: output.appendingPathComponent("summary.json"))
+        return summary
+    }
+
+    /// Hashes the bound font files in a provider checkout. Only matching bytes count as available;
+    /// a family name alone never does.
+    static func verifyFonts(_ compiled: CompiledStyleProject, fontRoot: URL?, output: URL, summary: inout ScenarioSummary)
+        throws -> (FontAvailabilitySnapshot, ResourceEvidencePurpose)
+    {
+        var faces: [FontFaceIdentity] = []
+        let fontsOut = output.appendingPathComponent("fonts")
+        var checked = Set<String>()
+        for use in compiled.fonts where checked.insert(use.binding.sha256).inserted {
+            guard let root = fontRoot else { continue }
+            let file = root.appendingPathComponent(use.binding.file)
+            guard let data = try? Data(contentsOf: file) else {
+                summary.check("font file \(use.binding.faceID) present", false, file.path)
+                continue
+            }
+            let digest = ResourceDigest.sha256(data)
+            summary.check("font file \(use.binding.faceID) digest", digest == use.binding.sha256, String(digest.prefix(16)))
+            guard digest == use.binding.sha256 else { continue }
+            try FileManager.default.createDirectory(at: fontsOut, withIntermediateDirectories: true)
+            try data.write(to: fontsOut.appendingPathComponent(file.lastPathComponent))
+            faces.append(FontFaceIdentity(
+                origin: .catalog, familyID: use.binding.familyID, familyName: use.binding.familyName,
+                faceID: use.binding.faceID, sha256: digest, faceIndex: use.binding.faceIndex))
+        }
+        let availability = FontAvailabilitySnapshot(catalogRevision: fontRoot == nil ? "" : "provider-checkout", faces: faces)
+        return (availability, faces.isEmpty ? .preview : .strictExport)
+    }
+
+    /// Writes all targets of one step and returns its keys.
+    static func write(_ compiled: CompiledStyleProject, step: String, output: URL, availability: FontAvailabilitySnapshot,
+                      purpose: ResourceEvidencePurpose, summary: inout ScenarioSummary) throws -> [String: String] {
+        let dir = output.appendingPathComponent(step)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        func save(_ name: String, _ text: String) throws { try Data(text.utf8).write(to: dir.appendingPathComponent(name)) }
+
+        var keys: [String: String] = ["styleIdentity": compiled.resolved.styleIdentity]
+        var diagnostics = compiled.diagnostics
+        for mode in ThemeMode.allCases {
+            let name = mode == .light ? "light" : "dark"
+            let css = try compiled.css(mode: mode, fontBaseURL: "../fonts")
+            diagnostics += css.diagnostics
+            try save("\(name).css", css.source)
+            try save("\(name).html", html(cssFile: "\(name).css"))
+            try save("sample-\(name).typ", typstSample(mode: name))
+            let key = compiled.outputKey(mode: mode, renderer: renderer, availability: availability, purpose: purpose)
+            keys["\(name).text"] = key.text
+            keys["\(name).paint"] = key.paint
+            keys["\(name).output"] = key.output
+        }
+        let typst = try compiled.typst(availableFamilies: Set(availability.faces.map(\.familyName)))
+        diagnostics += typst.theme.diagnostics + typst.style.diagnostics
+        try save("theme.typ", typst.theme.source)
+        try save("style.typ", typst.style.source)
+        try compiled.protocolJSON(availability: availability, purpose: purpose, renderer: renderer)
+            .write(to: dir.appendingPathComponent("protocol.json"))
+        try save("diagnostics.txt", diagnostics.map(\.description).joined(separator: "\n") + "\n")
+
+        // A strict export stops before writing when a required face is not verified.
+        for mode in ThemeMode.allCases {
+            let evidence = ResourceEvidence(
+                theme: compiled.resolved, mode: mode, profileVersion: compiled.profile, rendererVersion: renderer,
+                requests: compiled.fontRequests(mode: mode), availability: availability, purpose: .strictExport)
+            let verified = (try? evidence.requireStrictExport()) != nil
+            keys["\(mode == .light ? "light" : "dark").strict"] = verified ? "allowed" : "refused"
+        }
+        summary.lines.append("STEP \(step) style \(compiled.resolved.styleIdentity.prefix(12)) strict=\(keys["light.strict"]!)")
+        return keys
+    }
+
+    static func html(cssFile: String) -> String {
+        let rows = table.enumerated().map { index, row in
+            let cells = row.map { index == 0 ? "<th>\($0)</th>" : "<td>\($0)</td>" }.joined()
+            return index == 0 ? "<thead><tr>\(cells)</tr></thead><tbody>" : "<tr>\(cells)</tr>"
+        }.joined() + "</tbody>"
+        return """
+            <!doctype html>
+            <html><head><meta charset="utf-8"><link rel="stylesheet" href="\(cssFile)"></head>
+            <body><main>
+            <h1>Petrol draft</h1>
+            \(paragraphs.map { "<p>\($0)</p>" }.joined(separator: "\n"))
+            <table>\(rows)</table>
+            </main></body></html>
+
+            """
+    }
+
+    static func typstSample(mode: String) -> String {
+        let cells = table.flatMap { $0 }.map { "[\($0)]" }.joined(separator: ", ")
+        return """
+            #import "style.typ": document-style
+            #set page(width: 14cm, height: auto, margin: 1cm)
+            #show: document-style.with(mode: "\(mode)")
+
+            = Petrol draft
+
+            \(paragraphs.joined(separator: "\n\n"))
+
+            #table(columns: 3, \(cells))
+
+            """
+    }
+}

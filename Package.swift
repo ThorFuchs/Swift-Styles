@@ -44,7 +44,11 @@ let package = Package(
             .product(name: "ColorKit", package: "Swift-Color"),
             .product(name: "Paint", package: "Swift-Color"),
         ], resources: [.copy("Resources")]),
-        .target(name: "DocumentStyleTokens", dependencies: ["DocumentStyles", "DesignTokensCore"]),
+        .target(name: "DocumentStyleTokens", dependencies: [
+            "DocumentStyles", "DesignTokensCore",
+            .product(name: "ColorKit", package: "Swift-Color"),
+            .product(name: "Paint", package: "Swift-Color"),
+        ]),
         .target(name: "DesignTokens", dependencies: [
             "DesignTokensCore",
             .product(name: "ColorKit", package: "Swift-Color"),
@@ -57,7 +61,10 @@ let package = Package(
             .product(name: "ColorKit", package: "Swift-Color"),
             .product(name: "Paint", package: "Swift-Color"),
         ]),
-        .testTarget(name: "DocumentStyleTokensTests", dependencies: ["DocumentStyleTokens"]),
+        .testTarget(name: "DocumentStyleTokensTests", dependencies: [
+            "DocumentStyleTokens",
+            .product(name: "Paint", package: "Swift-Color"),
+        ]),
         .testTarget(name: "DesignTokensCompatibilityTests", dependencies: [
             "DesignTokens",
             .product(name: "ColorKit", package: "Swift-Color"),

@@ -6,7 +6,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 |---|---|
 | `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. |
 | `DocumentStyles` | Theme roles, overrides, validation, CSS and Typst projections. Resource evidence is experimental SPI. |
-| `DocumentStyleTokens` | Map typography token paths to role resources. Reject conflicting writes to a shared resource. |
+| `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
 | `FontLibrary` | Personal library, storage, imports and optional Google Fonts operations. |
 | `DocumentStylesUI` and `FontLibraryUI` | Existing SwiftUI surfaces on Apple hosts. Unified editing and resource pickers are pending. |
@@ -35,7 +35,11 @@ swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
 swift test --package-path Clients/2-TokenReader --disable-dependency-cache
 swift test --package-path Clients/3-FontResolution --disable-dependency-cache
 PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
+swift test --package-path Clients/5-Petrol --disable-dependency-cache
+Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 ```
+
+Build the `FontResolution` trait in its own `--scratch-path`. A shared `.build` makes `canImport(Typography)` true in a later default build. [Docs/Petrol](Docs/Petrol/README.md) records the first path from a DTCG source to rendered CSS and Typst output.
 
 Use fresh build directories to inspect checkouts. The compatibility build uses Swift-Typography at `65d86b5` and Swift-Fonts at `3c2d246`. Swift-Color 0.1.1 supplies the paint catalog. Keep the explicit root trait for the mixed path graph while investigating transitive resolution. A tagged client needs a compatible semantic version of Typography and its dependencies before release.
 
@@ -44,7 +48,7 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - The six built-in themes and legacy token encodings have reference cases. The compatibility suite checks 120 lines of sorted-key JSON.
 - The adapter converts CSS pixel sizes to the destination scale's unit. The reference profile uses 16 CSS pixels per rem. 18 px becomes 1.125 rem and 13.5 typographic points.
 - The portable test exercises all 58 tiles from Paint with two token palettes and checks all 169 missing-channel cases for each palette. This verifies SVG generation and binding validation. Visual parity, raster and PDF output remain separate checks.
-- Synthetic font identities exercise evidence and strict failure paths. A backend must still report the face it actually loaded. The role adapter currently maps family and size only.
+- Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 file and compares it with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
 
 ## Before adoption
 

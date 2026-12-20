@@ -1,0 +1,164 @@
+{
+  "0-original/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 8,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 24,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  },
+  "0-original/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 8,
+      "color": "rgb(245, 249, 249)"
+    },
+    "h1": {
+      "fontSizePx": 24,
+      "color": "rgb(245, 249, 249)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  },
+  "1-edited/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  },
+  "1-edited/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(207, 231, 233)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(207, 231, 233)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  },
+  "2-tile/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  },
+  "2-tile/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(207, 231, 233)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(207, 231, 233)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    }
+  }
+}

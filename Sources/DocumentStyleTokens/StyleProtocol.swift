@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: Apache-2.0
+// A portable record of what a compiled style project resolved to: per mode, each assigned
+// role with its values in theme, CSS and Typst units and their sources, and each resource
+// as requested and as resolved. What a renderer actually loaded is a third stage that only
+// the renderer can report; it is compared against this record, never inferred from it.
+import ColorKit
+import DesignTokensCore
+@_spi(ResourceEvidence) import DocumentStyles
+import Foundation
+import Paint
+
+extension CompiledStyleProject {
+    /// The protocol as sorted-key JSON. `availability` is what the host verified (file digests),
+    /// `renderer` names the target build the keys are for.
+    @_spi(ResourceEvidence)
+    public func protocolJSON(availability: FontAvailabilitySnapshot, purpose: ResourceEvidencePurpose,
+                             renderer: String = "swift-styles/css+typst") throws -> Data {
+        var modes: [String: JSONValue] = [:]
+        for mode in ThemeMode.allCases {
+            let resolvedMode = resolved.mode(mode)
+            var roleEntries: [JSONValue] = []
+            for role in roles {
+                let documentRole = DocumentStyleRole(rawValue: role.role)!
+                let style = resolvedMode.style(for: documentRole)
+                var values: [String: JSONValue] = [:]
+                if let size = style.size { values["size"] = length(size) }
+                if let leading = style.layout.leading { values["lineHeight"] = .number(leading) }
+                if let after = style.layout.after { values["spaceAfter"] = length(after) }
+                if let before = style.layout.before { values["spaceBefore"] = length(before) }
+                if let font = style.font { values["fontFamily"] = .string(font.family) }
+                if let weight = style.text.weight { values["weight"] = .string(weight.rawValue) }
+                if let color = style.foreground { values["foreground"] = .string(color.hex) }
+                switch style.surface {
+                case .solid(let fill)?: values["surfaceColor"] = .string(fill.hex)
+                case .linear(let a, let b, _)?: values["surfaceColor"] = .string("\(a.hex)→\(b.hex)")
+                case nil: break
+                }
+                if let tile = tiles.first(where: { $0.role == documentRole }) {
+                    values["surfacePaint"] = .string("\(tile.pattern.id) \(tile.pattern.key)")
+                }
+                roleEntries.append(.object([
+                    "role": .string(role.role),
+                    "styles": .array(role.chain.map(JSONValue.string)),
+                    "sources": .object(role.properties.mapValues {
+                        .object(["style": .string($0.style), "source": .string($0.source)])
+                    }),
+                    "values": .object(values),
+                ]))
+            }
+            let evidence = ResourceEvidence(
+                theme: resolved, mode: mode, profileVersion: profile, rendererVersion: renderer,
+                requests: fontRequests(mode: mode), availability: availability, purpose: purpose)
+            var fontEntries: [JSONValue] = []
+            for (use, binding) in zip(fonts, evidence.bindings) {
+                var outcome: [String: JSONValue] = [:]
+                switch binding.outcome {
+                case .exact(let face):
+                    outcome = ["state": .string("exact"), "sha256": .string(face.sha256), "faceIndex": .number(Double(face.faceIndex)),
+                               "origin": .string(face.origin.rawValue)]
+                case .substituted(let face, let diagnostic):
+                    outcome = ["state": .string("substituted"), "sha256": .string(face.sha256), "diagnostic": .string(diagnostic)]
+                case .unverifiable(let reason, let candidates):
+                    outcome = ["state": .string("unverifiable"), "reason": .string(reason.rawValue),
+                               "candidates": .number(Double(candidates.count))]
+                }
+                fontEntries.append(.object([
+                    "use": .string(use.role.rawValue),
+                    "requested": .object([
+                        "selector": .string(use.selector), "familyName": .string(binding.request.familyName),
+                        "sizePt": .number(binding.request.size),
+                    ]),
+                    "bound": .object([
+                        "provider": .string(use.binding.provider), "revision": .string(use.binding.revision),
+                        "familyID": .string(use.binding.familyID), "faceID": .string(use.binding.faceID),
+                        "faceIndex": .number(Double(use.binding.faceIndex)), "file": .string(use.binding.file),
+                        "sha256": .string(use.binding.sha256), "license": .string(use.binding.license),
+                    ]),
+                    "verified": .object(outcome),
+                ]))
+            }
+            var paintEntries: [JSONValue] = []
+            for use in tiles {
+                let fill = use.fills[mode]!
+                let names = ["background", "primary", "secondary", "tertiary"]
+                paintEntries.append(.object([
+                    "use": .string(use.role.rawValue), "binding": .string(use.binding),
+                    "pattern": .string(use.pattern.id), "key": .string(use.pattern.key),
+                    "catalog": .string("\(use.paint.catalog)@\(use.paint.catalogVersion)"),
+                    "catalogDigest": .string(use.paint.catalogDigest),
+                    "cell": .object([
+                        "px": .number(fill.cellWidth), "pt": .number(fill.cellWidth * sheet.targets.typst.ptPerPx),
+                        "source": .string(use.paint.cell.description),
+                    ]),
+                    "channels": .object(Dictionary(uniqueKeysWithValues: use.pattern.channels.map { channel in
+                        (names[channel.rawValue], JSONValue.object([
+                            "token": .string(use.paint.channels[names[channel.rawValue]]?.description ?? ""),
+                            "color": .string((try? fill.colors[channel]!.hex()) ?? ""),
+                        ]))
+                    })),
+                ]))
+            }
+            let keys = outputKey(mode: mode, renderer: renderer, availability: availability, purpose: purpose)
+            modes[mode == .light ? "light" : "dark"] = .object([
+                "paper": .string(resolvedMode.paper.hex),
+                "roles": .array(roleEntries),
+                "fonts": .array(fontEntries),
+                "paints": .array(paintEntries),
+                "keys": .object(["text": .string(keys.text), "paint": .string(keys.paint), "output": .string(keys.output)]),
+                "fontDiagnostics": .array(evidence.diagnostics.map(JSONValue.string)),
+            ])
+        }
+        let root: JSONValue = .object([
+            "format": .string("swift-styles.protocol/1"),
+            "name": .string(name),
+            "profile": .string(profile),
+            "styleIdentity": .string(resolved.styleIdentity),
+            "revision": .number(Double(resolved.revision)),
+            "units": .object([
+                "pxPerRem": .number(sheet.targets.css.pxPerRem), "ptPerPx": .number(sheet.targets.typst.ptPerPx),
+            ]),
+            "modes": .object(modes),
+            "diagnostics": .array(diagnostics.map { .string($0.description) }),
+        ])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(root)
+    }
+
+    /// A length in theme, CSS and Typst units; converted once at each boundary.
+    private func length(_ value: ThemeLength) -> JSONValue {
+        let px = value.unit == .rem ? value.value * sheet.targets.css.pxPerRem : value.value
+        return .object([
+            "theme": .string("\(TypstNumber.format(value.value))\(value.unit.rawValue)"),
+            "css": .string("\(TypstNumber.format(value.value))\(value.unit.rawValue)"),
+            "px": .number(px),
+            "typst": .string("\(TypstNumber.format(px * sheet.targets.typst.ptPerPx))pt"),
+        ])
+    }
+}

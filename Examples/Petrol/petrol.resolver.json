@@ -1,0 +1,150 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "description": "Public test data for the Swift-Styles document profile. Light and dark swap paper and ink.",
+  "modifiers": {
+    "mode": {
+      "contexts": {
+        "dark": [
+          {
+            "color": {
+              "ink": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.960784,
+                    0.976471,
+                    0.976471
+                  ],
+                  "hex": "#F5F9F9"
+                }
+              },
+              "paper": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.043137,
+                    0.235294,
+                    0.266667
+                  ],
+                  "hex": "#0B3C44"
+                }
+              }
+            }
+          }
+        ],
+        "light": [
+          {
+            "color": {
+              "ink": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.043137,
+                    0.235294,
+                    0.266667
+                  ],
+                  "hex": "#0B3C44"
+                }
+              },
+              "paper": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.960784,
+                    0.976471,
+                    0.976471
+                  ],
+                  "hex": "#F5F9F9"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "default": "light",
+      "description": "Light and dark appearance."
+    }
+  },
+  "name": "Petrol draft",
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/mode"
+    }
+  ],
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "font": {
+            "body": {
+              "$description": "Reading text.",
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "Source Sans 3",
+                "fontSize": {
+                  "unit": "px",
+                  "value": 16
+                },
+                "fontWeight": 400,
+                "letterSpacing": {
+                  "unit": "px",
+                  "value": 0
+                },
+                "lineHeight": 1.5
+              }
+            },
+            "heading": {
+              "1": {
+                "$type": "typography",
+                "$value": {
+                  "fontFamily": "Source Sans 3",
+                  "fontSize": {
+                    "unit": "px",
+                    "value": 24
+                  },
+                  "fontWeight": 400,
+                  "letterSpacing": {
+                    "unit": "px",
+                    "value": 0
+                  },
+                  "lineHeight": 1.25
+                }
+              }
+            }
+          },
+          "pattern": {
+            "cell": {
+              "$description": "Tile cell edge of surface paints.",
+              "$type": "dimension",
+              "$value": {
+                "unit": "px",
+                "value": 12
+              }
+            }
+          },
+          "space": {
+            "paragraph": {
+              "$type": "dimension",
+              "$value": {
+                "unit": "px",
+                "value": 8
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "version": "2025.10"
+}

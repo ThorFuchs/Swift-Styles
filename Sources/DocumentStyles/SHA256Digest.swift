@@ -6,8 +6,8 @@ import CryptoKit
 
 /// SHA-256 hex digests, with CryptoKit where it exists and a small portable
 /// implementation elsewhere, so the package needs no other dependency.
-enum SHA256Digest {
-    static func hex(of data: Data) -> String {
+package enum SHA256Digest {
+    package static func hex(of data: Data) -> String {
         #if canImport(CryptoKit)
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         #else

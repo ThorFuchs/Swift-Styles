@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main, "codex/**", "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux · Swift 6.4.2 · package, clients, Petrol render
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Swift-Styles  # the path-based client manifests expect this directory name
+      - name: System packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 curl xz-utils ca-certificates nodejs npm
+      - name: Toolchain and manifest
+        working-directory: Swift-Styles
+        run: |
+          swift --version
+          swift package dump-package > /dev/null
+      - name: Fresh resolution matches the qualified pins
+        working-directory: Swift-Styles
+        run: |
+          swift package resolve
+          python3 Scripts/check-graph.py .
+          swift package show-dependencies
+      - name: Default traits
+        working-directory: Swift-Styles
+        run: swift test
+      - name: FontResolution (separate build directory)
+        working-directory: Swift-Styles
+        run: swift test --traits FontResolution --scratch-path .build-fontresolution
+      - name: Clients
+        working-directory: Swift-Styles
+        run: |
+          swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
+          swift test --package-path Clients/2-TokenReader --disable-dependency-cache
+          swift test --package-path Clients/3-FontResolution --disable-dependency-cache
+          PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
+          swift test --package-path Clients/5-Petrol --disable-dependency-cache
+      - name: Font provider at the bound revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Fonts
+          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
+          path: Swift-Fonts
+      - name: Typst and Chromium
+        run: |
+          curl -sSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
+            | tar xJ --strip-components=1 -C /usr/local/bin typst-x86_64-unknown-linux-musl/typst
+          typst --version
+          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1
+          npx playwright install --with-deps chromium
+      - name: Render and compare Petrol
+        working-directory: Swift-Styles
+        run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/render-petrol.sh "$RUNNER_TEMP/petrol" ../Swift-Fonts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petrol-linux
+          path: ${{ runner.temp }}/petrol
+          if-no-files-found: ignore
+
+  dtcg-schema:
+    name: DTCG 2025.10 resolver schema (official)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the Petrol resolver document
+        run: |
+          mkdir -p "$RUNNER_TEMP/schema" && cd "$RUNNER_TEMP/schema"
+          curl -sSfL -o resolver.json https://www.designtokens.org/schemas/2025.10/resolver.json
+          npm init -y > /dev/null && npm install ajv-cli@5 ajv-formats@3
+          npx ajv validate --spec=draft2020 -c ajv-formats --strict=false \
+            -s resolver.json -d "$GITHUB_WORKSPACE/Examples/Petrol/petrol.resolver.json"
+
+  apple:
+    name: macOS · Apple products
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Swift-Styles
+      - name: Build including DocumentStylesUI and FontLibraryUI
+        working-directory: Swift-Styles
+        run: |
+          swift --version
+          swift build
+          swift test
+      - name: Petrol client
+        working-directory: Swift-Styles
+        run: swift test --package-path Clients/5-Petrol
