@@ -151,6 +151,9 @@ public struct FontResourceBinding: Codable, Equatable, Sendable {
     public var style: String
     public var generic: GenericFontFamily
     public var license: String
+    /// Other bound faces of the same family, by selector, such as the bold cut. They are named
+    /// explicitly: two bindings never form a family just because their names agree.
+    public var alternates: [String]?
 }
 
 /// A tile from Swift-Color's `TileCatalog`, with token-bound channels and cell.

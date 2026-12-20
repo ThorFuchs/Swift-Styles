@@ -94,6 +94,17 @@ public struct FontUse: Equatable, Sendable {
     public var binding: FontResourceBinding
 }
 
+/// The face one role needs at its resolved weight and slant, and the bound face that provides it.
+public struct FaceUse: Equatable, Sendable {
+    public var role: DocumentStyleRole
+    public var familyName: String
+    public var weight: Int
+    public var italic: Bool
+    /// The selector and binding of the matching face, or `nil` when no bound face matches.
+    public var selector: String?
+    public var binding: FontResourceBinding?
+}
+
 /// A tile surface one role uses, ready for a target.
 public struct TileUse: Equatable, Sendable {
     public var role: DocumentStyleRole
@@ -116,7 +127,12 @@ public struct CompiledStyleProject: Sendable {
     public var theme: StyleTheme
     public var resolved: ResolvedTheme
     public var roles: [RoleResolution]
+    /// Roles that name a bound font explicitly.
     public var fonts: [FontUse]
+    /// Every bound face by family name, by selector: the named binding and its alternates.
+    public var families: [String: [String: FontResourceBinding]]
+    /// The face every text role needs, resolved against `families`.
+    public var faces: [FaceUse]
     public var tiles: [TileUse]
     public var diagnostics: [StyleDiagnostic]
 }
@@ -146,59 +162,96 @@ extension CompiledStyleProject {
             throw StyleCompileError.failed(
                 diagnostics + [StyleDiagnostic(.error, "theme-invalid", subject: sheet.name, target: "theme", "\(error)")])
         }
-        let findings = diagnostics + Self.resolvedFindings(resolved, compiler: compiler)
+        let faces = Self.faceUses(resolved, families: compiler.families)
+        let findings = diagnostics + Self.resolvedFindings(resolved, faces: faces, compiler: compiler)
         return CompiledStyleProject(
             name: sheet.name, profile: sheet.profile, sheet: sheet, resources: resources, tokens: compiler.tokens,
             theme: theme, resolved: resolved, roles: compiler.roles, fonts: compiler.fontUses,
+            families: compiler.families, faces: faces,
             tiles: compiler.tileUses, diagnostics: findings.sorted { ($0.subject, $0.code) < ($1.subject, $1.code) })
     }
 }
 
 extension CompiledStyleProject {
-    /// Findings that need the resolved theme: weights without a bound face, and text over tiles.
-    fileprivate static func resolvedFindings(_ resolved: ResolvedTheme, compiler: Compiler) -> [StyleDiagnostic] {
+    /// The weight a role draws its text with. Both projectors bold the header cell when the
+    /// theme sets no weight, and `bolder` on 400 text is 700.
+    static func weight(of style: ResolvedRoleStyle) -> Int {
+        switch style.text.weight ?? (style.role == .tableHeader ? .bold : .normal) {
+        case .normal: 400
+        case .medium: 500
+        case .semibold: 600
+        case .bold, .bolder: 700
+        }
+    }
+
+    /// One face use for every role that sets text in a bound family.
+    fileprivate static func faceUses(_ resolved: ResolvedTheme, families: [String: [String: FontResourceBinding]]) -> [FaceUse] {
+        let light = resolved.light
+        let body = light.style(for: .body)
+        var result: [FaceUse] = []
+        for style in light.styles {
+            let role = style.role
+            // Math faces belong to the math provider, not to the text family.
+            guard role.properties.contains(.font) || role.properties.contains(.weight) || role == .strikethrough,
+                  role != .inlineMath, role != .displayMath else {
+                continue
+            }
+            guard let family = (style.font ?? body.font)?.family, let faces = families[family] else { continue }
+            let weight = Self.weight(of: style)
+            let italic = style.text.slant == .italic
+            let match = faces.sorted { $0.key < $1.key }.first {
+                $0.value.weight == weight && ($0.value.style == "italic") == italic
+            }
+            result.append(FaceUse(role: role, familyName: family, weight: weight, italic: italic,
+                                  selector: match?.key, binding: match?.value))
+        }
+        return result
+    }
+
+    /// Findings that need the resolved theme: faces that are not bound, and text over tiles.
+    fileprivate static func resolvedFindings(_ resolved: ResolvedTheme, faces: [FaceUse], compiler: Compiler) -> [StyleDiagnostic] {
         var result: [StyleDiagnostic] = []
-        var weights: [String: Set<Int>] = [:]
-        for use in compiler.fontUses { weights[use.binding.familyName, default: []].insert(use.binding.weight) }
-        let body = resolved.light.style(for: .body)
         var missing: [String: [String]] = [:]
-        for style in resolved.light.styles {
-            guard let family = (style.font ?? body.font)?.family, let bound = weights[family] else { continue }
-            // Both projectors bold the header cell when the theme sets no weight.
-            let fallback: StyleFontWeight = style.role == .tableHeader ? .bold : .normal
-            let wanted: Int =
-                switch style.text.weight ?? fallback {
-                case .normal: 400
-                case .medium: 500
-                case .semibold: 600
-                case .bold, .bolder: 700
-                }
-            if !bound.contains(wanted) { missing["\(family) \(wanted)", default: []].append(style.role.rawValue) }
+        for use in faces where use.binding == nil {
+            missing["\(use.familyName) \(use.weight)\(use.italic ? " italic" : "")", default: []].append(use.role.rawValue)
         }
         for (face, roles) in missing.sorted(by: { $0.key < $1.key }) {
             result.append(StyleDiagnostic(
                 .warning, "face-weight-missing", subject: face,
-                "no bound face for \(roles.joined(separator: ", ")); browsers synthesize the weight, Typst uses the nearest bound face"))
+                "no bound face for \(roles.joined(separator: ", ")); browsers synthesize it, Typst uses the nearest bound face, strict export refuses"))
         }
-        for use in compiler.tileUses {
+        for contrast in tileContrast(resolved, tiles: compiler.tileUses) where contrast.ratio < 4.5 {
+            result.append(StyleDiagnostic(
+                .warning, "tile-low-contrast", subject: contrast.use.binding,
+                "\(contrast.mode.rawValue): text \(contrast.text) over \(contrast.use.pattern.key) reaches \(String(format: "%.2f", contrast.ratio)):1 on channel \(contrast.channel)"))
+        }
+        return result
+    }
+
+    /// The lowest WCAG contrast between a tile row's text and any of the tile's channels, per mode.
+    public static func tileContrast(_ resolved: ResolvedTheme, tiles: [TileUse])
+        -> [(use: TileUse, mode: ThemeMode, text: String, channel: String, ratio: Double)]
+    {
+        let names = ["background", "primary", "secondary", "tertiary"]
+        var result: [(use: TileUse, mode: ThemeMode, text: String, channel: String, ratio: Double)] = []
+        for use in tiles {
             for mode in ThemeMode.allCases {
                 let resolvedMode = resolved.mode(mode)
-                let text = resolvedMode.style(for: .tableHeader).foreground ?? resolvedMode.style(for: .body).foreground
-                    ?? resolvedMode.ink
-                let ratios = use.pattern.channels.compactMap { channel in
-                    (try? use.fills[mode]?.colors[channel]?.hex()).flatMap { $0 }.flatMap { ThemeHex.contrast(text.hex, $0) }
+                let text = (resolvedMode.style(for: .tableHeader).foreground ?? resolvedMode.style(for: .body).foreground
+                    ?? resolvedMode.ink).hex
+                let ratios: [(String, Double)] = use.pattern.channels.compactMap { channel in
+                    guard let hex = try? use.fills[mode]?.colors[channel]?.hex(),
+                          let ratio = ThemeHex.contrast(text, hex.uppercased()) else { return nil }
+                    return (names[channel.rawValue], ratio)
                 }
-                if let worst = ratios.min(), worst < 4.5 {
-                    result.append(StyleDiagnostic(
-                        .warning, "tile-low-contrast", subject: use.binding,
-                        "\(mode.rawValue): text \(text.hex) over \(use.pattern.key) reaches \(String(format: "%.2f", worst)):1 on one channel"))
+                if let worst = ratios.min(by: { $0.1 < $1.1 }) {
+                    result.append((use, mode, text, worst.0, worst.1))
                 }
             }
         }
         return result
     }
 }
-
 private struct Compiler {
     let sheet: StyleSheetDocument
     let resources: StyleResourceBindings
@@ -211,6 +264,7 @@ private struct Compiler {
     var styles: [ThemeRoleStyle] = []
     var roles: [RoleResolution] = []
     var fontUses: [FontUse] = []
+    var families: [String: [String: FontResourceBinding]] = [:]
     var tileUses: [TileUse] = []
 
     init(sheet: StyleSheetDocument, resources: StyleResourceBindings) {
@@ -220,6 +274,29 @@ private struct Compiler {
 
     mutating func error(_ code: String, _ subject: String, _ detail: String) {
         diagnostics.append(StyleDiagnostic(.error, code, subject: subject, detail))
+    }
+
+    /// The named face and its explicit alternates form the family's bound faces.
+    mutating func registerFamily(_ selector: String, _ binding: FontResourceBinding) {
+        var faces = families[binding.familyName] ?? [:]
+        faces[selector] = binding
+        for alternate in binding.alternates ?? [] {
+            guard let other = resources.fonts[alternate] else {
+                error("font-binding-missing", alternate, "alternate of \(selector) has no binding")
+                continue
+            }
+            guard other.familyName == binding.familyName else {
+                error("alternate-family-mismatch", alternate,
+                      "“\(other.familyName)” is not the family “\(binding.familyName)” of \(selector)")
+                continue
+            }
+            faces[alternate] = other
+        }
+        let keys = faces.values.map { "\($0.weight) \($0.style)" }
+        if Set(keys).count != keys.count {
+            error("face-ambiguous", binding.familyName, "two bound faces have the same weight and style")
+        }
+        families[binding.familyName] = faces
     }
 
     /// Light and dark come from the `mode` modifier (or `appearance`, its legacy name).
@@ -398,6 +475,7 @@ private struct Compiler {
                     fonts[id] = ThemeFont(id: id, label: selector, family: binding.familyName, fallback: binding.generic)
                     out.fontRef = id
                     fontUses.append(FontUse(role: role, selector: selector, binding: binding))
+                    registerFamily(selector, binding)
                     resolution.properties["font"] = RolePropertySource(style: by, source: selector)
                 } else if resources.fonts[selector] == nil {
                     error("font-binding-missing", selector, "no font binding; a family name alone binds no file")

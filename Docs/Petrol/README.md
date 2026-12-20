@@ -10,8 +10,8 @@ The project keeps four parts apart.
 
 | Part | File | Content |
 |---|---|---|
-| a) DTCG source and modes | `petrol.resolver.json` | DTCG 2025.10 resolver document (`"version": "2025.10"`). Base set: `font.body` (Source Sans 3, 400, 16 px, line height 1.5), `font.heading.1` (24 px, 1.25), `space.paragraph` 8 px, `pattern.cell` 12 px. Modifier `mode` with `light` and `dark` contexts that swap `color.paper` and `color.ink`. |
-| b) Resource bindings | `petrol.resources.json` | `sans.source` → Swift-Fonts `3bc747f`, `source-sans-3/regular`, face index 0, SHA-256 `08df2664…3ab6`, OFL-1.1. `surface.header` → Swift-Color Paint 0.1.1 `TIL-0001` (`dots.fine`), catalog geometry digest `cf120456…67b9`, cell `pattern.cell`, `background` → `color.paper`, `primary` → `color.ink`. |
+| a) DTCG source and modes | `petrol.resolver.json` | DTCG 2025.10 resolver document (`"version": "2025.10"`). Base set: `font.body` (Source Sans 3, 400, 16 px, line height 1.5), `font.heading.1` (24 px, 1.25), `space.paragraph` 8 px, `pattern.cell` 12 px. Modifier `mode` with `light` and `dark` contexts that swap `color.paper` and `color.ink` and set `color.pattern` (`#C6D3D5` light, `#3A6268` dark, about 20 % ink over paper). |
+| b) Resource bindings | `petrol.resources.json` | `sans.source` → Swift-Fonts `3bc747f`, `source-sans-3/regular` (400), face index 0, SHA-256 `08df2664…3ab6`, OFL-1.1, with alternates `sans.source.bold` → `source-sans-3/bold` (700, `SourceSans3-Bold`, `7776ddb9…98c9`) and `sans.source.italic` → `source-sans-3/italic` (400 italic, `430b9f0e…1462`). A role gets the face whose weight and style match it. `surface.header` → Swift-Color Paint 0.1.1 `TIL-0001` (`dots.fine`), catalog geometry digest `cf120456…67b9`, cell `pattern.cell`, `background` → `color.paper`, `primary` → `color.pattern`. Header text and pattern dots have separate colors. |
 | c) Reusable styles | `petrol.styles.json` `styles` | `reading` (typography, font, ink), `prose` (inherits `reading`, adds `space.paragraph` after), `headline` (inherits `reading`, `font.heading.1`), `headerBand` (surface). |
 | d) Assignments and targets | `petrol.styles.json` `assignments`, `targets` | `body` → `reading`, `paragraph` → `prose`, `heading.1` → `headline`, `table.header-row` → `headerBand`. CSS 16 px per rem, Typst 0.75 pt per px. |
 
@@ -25,17 +25,17 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 | Swift toolchain (Linux) | 6.4.2-RELEASE, x86_64, Ubuntu 24.04 |
 | Swift-Color | 0.1.1 (`ecd3984`), products `ColorKit`, `Paint` |
 | Swift-Typography, Swift-Fonts (fetched, `FontResolution` only) | `65d86b5`, `3c2d246` |
-| Font file for rendering | Swift-Fonts `3bc747f`, `Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf` |
+| Font files for rendering | Swift-Fonts `3bc747f`, `Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-{Regular,Bold,It}.otf` |
 | Typst | 0.15.1 (`9dfd3a08`) |
-| Chromium | Playwright's bundled Chromium |
+| Chromium | Playwright 1.66.1 (pinned in CI), its bundled Chromium, Node 22.12.0 |
 
 `DocumentStyleTokens` now depends on `ColorKit` and `Paint`. `DocumentStyles` still imports only Foundation. The Petrol client builds with default traits, so it compiles no Typography or font provider. In CI, a fresh default-trait resolution fetched only Swift-Color. Typography and Fonts are fetched only with `FontResolution`. A local `Package.resolved` left over from a trait build still lists them. [`Scripts/check-graph.py`](../../Scripts/check-graph.py) compares a fresh `Package.resolved` with these pins and lists what was fetched.
 
 ## Commands
 
 ```sh
-swift test                                                     # 110 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 118 tests (108 before)
+swift test                                                     # 112 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 120 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -48,12 +48,12 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 15 checks, and [`samples/compare.txt`](samples/compare.txt) lists 78 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 84 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
 | `0-original` | none | Body 1 rem = 16 px = 12 pt, heading 1 1.5 rem = 24 px = 18 pt, paragraph space 0.5 rem = 8 px = 6 pt |
-| `1-edited` | `font.heading.1` 24 → 28 px, dark `color.ink` → `#CFE7E9`, `space.paragraph` 8 → 12 px | Heading 1.75 rem = 28 px = 21 pt; paragraph space 0.75 rem = 12 px = 9 pt; dark text and the dark tile's primary channel are `#CFE7E9`; the light paint key is unchanged |
+| `1-edited` | `font.heading.1` 24 → 28 px, dark `color.ink` → `#CFE7E9`, `space.paragraph` 8 → 12 px | Heading 1.75 rem = 28 px = 21 pt; paragraph space 0.75 rem = 12 px = 9 pt; dark text is `#CFE7E9`, the tile's primary channel keeps `color.pattern`; the paint keys are unchanged |
 | `2-tile` | `surface.header` → `TIL-0007` `stripes.diagonal` | The resolved roles and the text key stay the same, and both paint keys change |
 
 After both saves the client reopens project A from disk with no network and gets the same output. It also checks these cases:
@@ -67,9 +67,9 @@ After both saves the client reopens project A from disk with no network and gets
 
 - **Requested:** the protocol's `fonts[].requested`, which is the selector, family name and size in pt.
 - **Resolved:** `fonts[].bound`, which is the provider revision, face, index, file and SHA-256. The client hashes the provider file before using it. `verified.state` is `exact` only when the bytes match. With wrong bytes or no provider checkout, a strict export is refused before anything is written (`Clients/5-Petrol` tests).
-- **Loaded:** Chromium reports the `Source Sans 3` face as `loaded`, and its computed sizes, spacing, colors and header background match the protocol. Typst embedded `SourceSans3-Regular` and no other face in all six PDFs ([`loaded-typst.txt`](samples/loaded-typst.txt)).
+- **Loaded:** Chromium reports the `Source Sans 3` faces as `loaded`, and its computed sizes, spacing, colors and header background match the protocol. Per element, the DevTools protocol (`CSS.getPlatformFontsForNode`) names the face Chromium drew with: `SourceSans3-Regular` for the paragraph and heading 1, `SourceSans3-Bold` for the `strong` span and the real `th` header cells, so no bold is synthesized ([`loaded-chromium.json`](samples/loaded-chromium.json)). Typst embedded exactly `SourceSans3-Regular` and `SourceSans3-Bold` in all six PDFs ([`loaded-typst.txt`](samples/loaded-typst.txt)). Italic is bound for `emphasis` but the sample has no emphasis, so no italic face is loaded.
 
-A family name alone is not evidence. A face with the right name and other bytes leaves the request unverifiable (`familyNameAloneProvesNoFace`).
+A family name alone is not evidence. A face with the right name and other bytes leaves the request unverifiable (`familyNameAloneProvesNoFace`). Without the Bold binding, the project reports `face-weight-missing` for `strong`, `table.header-cell` and headings 2–6, and strict export refuses exactly those uses (`missingBoldIsDiagnosedAndRefusedForStrictExport`).
 
 ### Output samples
 
@@ -84,8 +84,8 @@ A family name alone is not evidence. A face with the right name and other bytes 
 These come from the real output, not from synthetic cases. Each step has a `diagnostics.txt`.
 
 1. **Typst paragraph gap.** `TypstThemeProjector` writes the CSS margin as `par.spacing`. In Typst that value replaces the leading, so paragraphs had no visible gap. Tables had `above: 0pt`, which let the table rule cross the descenders. `style.typ` now sets `leading + margin` (`0.8em + 6pt`), and the run emits the note `paragraph-gap-corrected`. The shared projector is unchanged because its output feeds existing consumers. Fix it there separately.
-2. **Weights without a face.** Only Regular is bound. Headings 2–6, `strong` and the table header cell ask for 700. Chromium synthesizes bold and Typst uses Regular, so the targets differ (`face-weight-missing`). Before export, bind the needed faces or set the weights explicitly.
-3. **Text over a tile.** Both tiles paint their primary channel in the ink color, so header text reaches 1:1 contrast on that channel (`tile-low-contrast`). This is a design finding for the header style.
+2. **Weights without a face (fixed).** With only Regular bound, the 700 roles were synthesized in Chromium and set in Regular by Typst. Bold and Italic are now bound; the missing-Bold case stays as a test with `face-weight-missing` and a strict-export refusal.
+3. **Text over a tile (fixed).** The tile's primary channel used `color.ink`, so header text reached 1:1 on the dots. The pattern now uses `color.pattern`. The lowest header-text ratio over any channel is 7.84:1 light and 6.33:1 dark, 5.20:1 dark after the ink edit, and the same after the tile swap; the render checks these colors in the CSS and in `style.typ`. Binding `primary` to `color.ink` stays as a negative fixture that must report `tile-low-contrast` in both modes (`inkOnThePatternIsANegativeFixture`).
 4. **Code font.** DocumentStyles defaults code to Menlo, which is not verified here, so Typst falls back (`fontFallback`, `font-family-unavailable`).
 5. **Table rules.** Typst draws cell strokes and the CSS projector draws only row borders. This parity gap is in DocumentStyles and has no diagnostic yet.
 6. **Tile limits.** Rotation is reported as unsupported for both targets (`tile-rotation-unsupported`). Tiles are drawn only on `table.header-row` in Typst and on table, code and quote selectors in CSS. Other roles get the background color and a diagnostic. Typst uses `relative: "parent"` for one origin across the row. Chromium positions the row background per row.

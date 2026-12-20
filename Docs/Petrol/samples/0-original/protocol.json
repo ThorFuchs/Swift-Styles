@@ -1,8 +1,6 @@
 {
   "diagnostics" : [
-    "warning face-weight-missing [Source Sans 3 700]: no bound face for heading.2, heading.3, heading.4, heading.5, heading.6, table.header-cell, strong; browsers synthesize the weight, Typst uses the nearest bound face",
-    "warning tile-low-contrast [surface.header]: Light: text #0B3C44 over dots.fine reaches 1.00:1 on one channel",
-    "warning tile-low-contrast [surface.header]: Dark: text #F5F9F9 over dots.fine reaches 1.00:1 on one channel"
+
   ],
   "format" : "swift-styles.protocol/1",
   "modes" : {
@@ -20,12 +18,15 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
-            "selector" : "sans.source",
-            "sizePt" : 12
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
           },
           "use" : "body",
           "verified" : {
@@ -44,14 +45,179 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
-            "selector" : "sans.source",
-            "sizePt" : 18
+            "italic" : false,
+            "sizePt" : 18,
+            "weight" : 400
           },
           "use" : "heading.1",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 17.652,
+            "weight" : 700
+          },
+          "use" : "heading.2",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.3",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.4",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.5",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "heading.6",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "link",
           "verified" : {
             "faceIndex" : 0,
             "origin" : "catalog",
@@ -68,14 +234,584 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "blockquote",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "table.header-cell",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
             "selector" : "sans.source",
-            "sizePt" : 12
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
           },
           "use" : "paragraph",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "strong",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/italic",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-It.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.italic",
+            "sha256" : "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/italic",
+            "familyName" : "Source Sans 3",
+            "italic" : true,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "emphasis",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.item",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.marker.unordered",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.marker.ordered",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "strikethrough",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.task-item",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "table.body-cell",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 9.888,
+            "weight" : 400
+          },
+          "use" : "figure.caption",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "diagram",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 9.888,
+            "weight" : 400
+          },
+          "use" : "footnote",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "footnote.reference",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "renderer-diagnostic",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "unsupported-content-placeholder",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.note",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.tip",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.important",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.warning",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.caution",
           "verified" : {
             "faceIndex" : 0,
             "origin" : "catalog",
@@ -85,9 +821,9 @@
         }
       ],
       "keys" : {
-        "output" : "a25931c224094dfe1caad76acb1c46454c8c8d8650a7a02619c2f2139460a97a",
-        "paint" : "a27926b7b90715a8cc6cba836a847c1b8d73442e131f942fdc6e40e1e7798e91",
-        "text" : "71708558bd788d2b58838ea923af9deab6f657f9c97aaf259e4f87d630ed4a85"
+        "output" : "dc0439c7f84ef00c8c01878c9e2ec459207c526bb7fc8e014d75b6dc953e368d",
+        "paint" : "e42e80ed7f95dc6ec94e3616467969a4bdfcf1904fb6eefab8b3966c90977c97",
+        "text" : "a705313b5f742da0504bb792cbe971fc69bacb427bc295217583fd8e1dbfd8de"
       },
       "paints" : [
         {
@@ -105,12 +841,17 @@
               "token" : "color.paper"
             },
             "primary" : {
-              "color" : "#f5f9f9",
-              "token" : "color.ink"
+              "color" : "#3a6268",
+              "token" : "color.pattern"
             }
           },
           "key" : "dots.fine",
           "pattern" : "TIL-0001",
+          "textContrast" : {
+            "lowestChannel" : "primary",
+            "ratio" : 6.33,
+            "text" : "#F5F9F9"
+          },
           "use" : "table.header-row"
         }
       ],
@@ -256,12 +997,15 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
-            "selector" : "sans.source",
-            "sizePt" : 12
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
           },
           "use" : "body",
           "verified" : {
@@ -280,14 +1024,179 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
-            "selector" : "sans.source",
-            "sizePt" : 18
+            "italic" : false,
+            "sizePt" : 18,
+            "weight" : 400
           },
           "use" : "heading.1",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 17.652,
+            "weight" : 700
+          },
+          "use" : "heading.2",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.3",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.4",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 14.82,
+            "weight" : 700
+          },
+          "use" : "heading.5",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "heading.6",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "link",
           "verified" : {
             "faceIndex" : 0,
             "origin" : "catalog",
@@ -304,14 +1213,584 @@
             "license" : "OFL-1.1",
             "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
             "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
             "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
           },
           "requested" : {
+            "faceID" : "source-sans-3/regular",
             "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "blockquote",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "table.header-cell",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
             "selector" : "sans.source",
-            "sizePt" : 12
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
           },
           "use" : "paragraph",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/bold",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.bold",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/bold",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 700
+          },
+          "use" : "strong",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/italic",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-It.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source.italic",
+            "sha256" : "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/italic",
+            "familyName" : "Source Sans 3",
+            "italic" : true,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "emphasis",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.item",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.marker.unordered",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.marker.ordered",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "strikethrough",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "list.task-item",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "table.body-cell",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 9.888,
+            "weight" : 400
+          },
+          "use" : "figure.caption",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "diagram",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 9.888,
+            "weight" : 400
+          },
+          "use" : "footnote",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "footnote.reference",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "renderer-diagnostic",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "unsupported-content-placeholder",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.note",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.tip",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.important",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.warning",
+          "verified" : {
+            "faceIndex" : 0,
+            "origin" : "catalog",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+            "state" : "exact"
+          }
+        },
+        {
+          "bound" : {
+            "faceID" : "source-sans-3/regular",
+            "faceIndex" : 0,
+            "familyID" : "source-sans-3",
+            "file" : "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+            "license" : "OFL-1.1",
+            "provider" : "https://github.com/ThorFuchs/Swift-Fonts",
+            "revision" : "3bc747f0b513def3c78845c85d8a02a4706b5929",
+            "selector" : "sans.source",
+            "sha256" : "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6"
+          },
+          "requested" : {
+            "faceID" : "source-sans-3/regular",
+            "familyName" : "Source Sans 3",
+            "italic" : false,
+            "sizePt" : 12,
+            "weight" : 400
+          },
+          "use" : "alert.caution",
           "verified" : {
             "faceIndex" : 0,
             "origin" : "catalog",
@@ -321,9 +1800,9 @@
         }
       ],
       "keys" : {
-        "output" : "624cbf79821f16c20bdad5cb330010332ec55315340bcad49b2b07eeda635ba0",
-        "paint" : "723c087056fb49e8009122db1cd67fc5192a73b587ee89dfcc6dc0a5df912316",
-        "text" : "db2b1a379c7f7426727a427cb739c801ad45eafd34d0b9da7f7d926c758a3773"
+        "output" : "cb0ff8a960a97433fe8cc6ad4e4deba3368affa6fafe8a1a88de260146cf7d35",
+        "paint" : "8d227df4320689570cbf5b88c7d098dc3c336c3e5f39055f413ca21cb814cb2e",
+        "text" : "8613dc2d268869cd6f34abcd704b26de2d3ff79670f61b846eecf31f068c254c"
       },
       "paints" : [
         {
@@ -341,12 +1820,17 @@
               "token" : "color.paper"
             },
             "primary" : {
-              "color" : "#0b3c44",
-              "token" : "color.ink"
+              "color" : "#c6d3d5",
+              "token" : "color.pattern"
             }
           },
           "key" : "dots.fine",
           "pattern" : "TIL-0001",
+          "textContrast" : {
+            "lowestChannel" : "primary",
+            "ratio" : 7.84,
+            "text" : "#0B3C44"
+          },
           "use" : "table.header-row"
         }
       ],

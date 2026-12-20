@@ -25,6 +25,14 @@ enum Petrol {
     static let verifiedFace = FontFaceIdentity(
         origin: .catalog, familyID: "source-sans-3", familyName: "Source Sans 3", faceID: "source-sans-3/regular",
         sha256: "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6", faceIndex: 0)
+    static let boldFace = FontFaceIdentity(
+        origin: .catalog, familyID: "source-sans-3", familyName: "Source Sans 3", faceID: "source-sans-3/bold",
+        sha256: "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9", faceIndex: 0)
+    static let italicFace = FontFaceIdentity(
+        origin: .catalog, familyID: "source-sans-3", familyName: "Source Sans 3", faceID: "source-sans-3/italic",
+        sha256: "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462", faceIndex: 0)
+    /// Every face the Petrol roles use: Regular for 400, Bold for 700, Italic for emphasis.
+    static let verifiedFaces = [verifiedFace, boldFace, italicFace]
 
     static func temporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("petrol-\(UUID().uuidString)")

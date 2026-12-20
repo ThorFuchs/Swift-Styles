@@ -34,7 +34,9 @@ private func temporary() throws -> URL {
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data("not the bound face".utf8).write(to: file)
     let summary = try PetrolScenario.run(example: example, output: out, fontRoot: fonts)
-    #expect(summary.failures == ["font file source-sans-3/regular digest"])
+    // Regular has the wrong bytes; Bold and Italic are absent from this checkout.
+    #expect(summary.failures == ["font file source-sans-3/regular digest", "font file source-sans-3/bold present",
+                                 "font file source-sans-3/italic present"])
     #expect(summary.steps["0-original"]?["light.strict"] == "refused")
     #expect(!FileManager.default.fileExists(atPath: out.appendingPathComponent("fonts/SourceSans3-Regular.otf").path))
 }
@@ -46,7 +48,8 @@ private func temporary() throws -> URL {
     let dark1 = try String(contentsOf: out.appendingPathComponent("1-edited/dark.css"), encoding: .utf8)
     let dark0 = try String(contentsOf: out.appendingPathComponent("0-original/dark.css"), encoding: .utf8)
     #expect(dark0.contains("color: #F5F9F9;") && dark1.contains("color: #CFE7E9;"))
-    #expect(dark1.contains("%23CFE7E9") || dark1.lowercased().contains("%23cfe7e9"))  // tile primary channel
+    // The pattern has its own color: the ink edit reaches the text, not the tile channel.
+    #expect(!dark1.lowercased().contains("%23cfe7e9") && dark1.lowercased().contains("%233a6268"))
     let style2 = try String(contentsOf: out.appendingPathComponent("2-tile/style.typ"), encoding: .utf8)
     #expect(style2.contains("polygon"))  // stripes.diagonal geometry, not dots
     #expect(summary.steps["1-edited"]?["light.paint"] == summary.steps["0-original"]?["light.paint"])

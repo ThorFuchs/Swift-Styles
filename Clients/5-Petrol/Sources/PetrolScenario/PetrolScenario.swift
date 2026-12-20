@@ -33,7 +33,7 @@ public enum PetrolScenario {
     /// The sample content every step renders.
     static let paragraphs = [
         "Petrol is a draft style for reading. Body text is Source Sans 3 at 16 px, which is 1 rem in CSS and 12 pt in Typst.",
-        "The space after each paragraph, the ink and the header tile come from tokens, so one edit reaches every target.",
+        "The space after each paragraph, the ink and the header tile come from tokens, so **one edit** reaches every target.",
     ]
     static let table = [["Token", "Light", "Dark"], ["color.ink", "dark petrol", "light"], ["color.paper", "light", "dark petrol"]]
 
@@ -85,7 +85,8 @@ public enum PetrolScenario {
                       compiledEdited.resolved.light.style(for: .paragraph).layout.after == ThemeLength(0.75, .rem))
         summary.check("light ink unchanged", compiledEdited.resolved.light.ink == compiledOriginal.resolved.light.ink)
         summary.check("dark ink #F5F9F9 → #CFE7E9", compiledEdited.resolved.dark.ink.hex == "#CFE7E9")
-        summary.check("dark tile primary follows the ink", step1["dark.paint"] != step0["dark.paint"]
+        // The tile marks have their own token, so the ink edit leaves the paint alone.
+        summary.check("ink edit leaves the tile paint alone", step1["dark.paint"] == step0["dark.paint"]
                       && step1["light.paint"] == step0["light.paint"])
 
         // Only the tile.
@@ -103,6 +104,17 @@ public enum PetrolScenario {
         summary.check("tile swap changes only the paint key",
                       step2["light.paint"] != step1["light.paint"] && step2["dark.paint"] != step1["dark.paint"]
                       && step2["light.text"] != nil && compiledTile.resolved.light == compiledEdited.resolved.light)
+        for (name, compiled) in [("original", compiledOriginal), ("edited", compiledEdited), ("tile swap", compiledTile)] {
+            let lowest = CompiledStyleProject.tileContrast(compiled.resolved, tiles: compiled.tiles)
+                .map { "\($0.mode.rawValue) \(String(format: "%.2f", $0.ratio)):1 (\($0.channel))" }
+            summary.check("header text ≥ 4.5:1 on every tile channel, \(name)",
+                          !compiled.diagnostics.contains { $0.code == "tile-low-contrast" }, lowest.joined(separator: ", "))
+        }
+        summary.check("bold and italic roles bound to their own faces",
+                      [DocumentStyleRole.tableHeader, .strong, .h2].allSatisfy { role in
+                          compiledOriginal.faces.first { $0.role == role }?.binding?.faceID == "source-sans-3/bold" }
+                      && compiledOriginal.faces.first { $0.role == .emphasis }?.binding?.faceID == "source-sans-3/italic"
+                      && !compiledOriginal.diagnostics.contains { $0.code == "face-weight-missing" })
         summary.check("tile is TIL-0007 stripes.diagonal",
                       compiledTile.tiles.first.map { "\($0.pattern.id) \($0.pattern.key)" } == "TIL-0007 stripes.diagonal")
 
@@ -165,22 +177,21 @@ public enum PetrolScenario {
     {
         var faces: [FontFaceIdentity] = []
         let fontsOut = output.appendingPathComponent("fonts")
-        var checked = Set<String>()
-        for use in compiled.fonts where checked.insert(use.binding.sha256).inserted {
+        for (_, binding) in compiled.boundFaces {
             guard let root = fontRoot else { continue }
-            let file = root.appendingPathComponent(use.binding.file)
+            let file = root.appendingPathComponent(binding.file)
             guard let data = try? Data(contentsOf: file) else {
-                summary.check("font file \(use.binding.faceID) present", false, file.path)
+                summary.check("font file \(binding.faceID) present", false, file.path)
                 continue
             }
             let digest = ResourceDigest.sha256(data)
-            summary.check("font file \(use.binding.faceID) digest", digest == use.binding.sha256, String(digest.prefix(16)))
-            guard digest == use.binding.sha256 else { continue }
+            summary.check("font file \(binding.faceID) digest", digest == binding.sha256, String(digest.prefix(16)))
+            guard digest == binding.sha256 else { continue }
             try FileManager.default.createDirectory(at: fontsOut, withIntermediateDirectories: true)
             try data.write(to: fontsOut.appendingPathComponent(file.lastPathComponent))
             faces.append(FontFaceIdentity(
-                origin: .catalog, familyID: use.binding.familyID, familyName: use.binding.familyName,
-                faceID: use.binding.faceID, sha256: digest, faceIndex: use.binding.faceIndex))
+                origin: .catalog, familyID: binding.familyID, familyName: binding.familyName,
+                faceID: binding.faceID, sha256: digest, faceIndex: binding.faceIndex))
         }
         let availability = FontAvailabilitySnapshot(catalogRevision: fontRoot == nil ? "" : "provider-checkout", faces: faces)
         return (availability, faces.isEmpty ? .preview : .strictExport)
@@ -228,6 +239,20 @@ public enum PetrolScenario {
         return keys
     }
 
+    /// The sample marks strong text as `**…**`; each target writes its own markup.
+    static func strong(_ text: String, open: String, close: String) -> String {
+        var result = ""
+        var inside = false
+        for (index, part) in text.components(separatedBy: "**").enumerated() {
+            if index > 0 {
+                result += inside ? close : open
+                inside.toggle()
+            }
+            result += part
+        }
+        return result
+    }
+
     static func html(cssFile: String) -> String {
         let rows = table.enumerated().map { index, row in
             let cells = row.map { index == 0 ? "<th>\($0)</th>" : "<td>\($0)</td>" }.joined()
@@ -238,7 +263,7 @@ public enum PetrolScenario {
             <html><head><meta charset="utf-8"><link rel="stylesheet" href="\(cssFile)"></head>
             <body><main>
             <h1>Petrol draft</h1>
-            \(paragraphs.map { "<p>\($0)</p>" }.joined(separator: "\n"))
+            \(paragraphs.map { "<p>\(strong($0, open: "<strong>", close: "</strong>"))</p>" }.joined(separator: "\n"))
             <table>\(rows)</table>
             </main></body></html>
 
@@ -254,7 +279,7 @@ public enum PetrolScenario {
 
             = Petrol draft
 
-            \(paragraphs.joined(separator: "\n\n"))
+            \(paragraphs.map { strong($0, open: "*", close: "*") }.joined(separator: "\n\n"))
 
             #table(columns: 3, \(cells))
 

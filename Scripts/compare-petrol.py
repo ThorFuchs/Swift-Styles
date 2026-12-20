@@ -21,25 +21,41 @@ def check(name, ok, detail=""):
 def rgb(hex_):
     return "rgb({}, {}, {})".format(*(int(hex_[i:i + 2], 16) for i in (1, 3, 5)))
 
+def contrast(a, b):
+    def lum(h):
+        c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    x, y = lum(a), lum(b)
+    return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+
+def hex_of(rgb_text):
+    return "#" + "".join(f"{int(v):02X}" for v in re.findall(r"\d+", rgb_text)[:3])
+
 for step in ["0-original", "1-edited", "2-tile"]:
     protocol = json.loads((out / step / "protocol.json").read_text())
+    css = {m: (out / step / f"{m}.css").read_text() for m in ["light", "dark"]}
+    style_typ = (out / step / "style.typ").read_text().lower()
     for mode in ["light", "dark"]:
         record = protocol["modes"][mode]
         page = chromium[f"{step}/{mode}"]
         roles = {r["role"]: r["values"] for r in record["roles"]}
-        for font in record["fonts"]:
-            bound, verified = font["bound"], font["verified"]
-            check(f"{step}/{mode} {font['use']} resolved exactly", verified["state"] == "exact"
-                  and verified["sha256"] == bound["sha256"], bound["faceID"])
-        sha = record["fonts"][0]["bound"]["sha256"]
-        file = out / "fonts" / Path(record["fonts"][0]["bound"]["file"]).name
-        check(f"{step}/{mode} served font file matches binding", hashlib.sha256(file.read_bytes()).hexdigest() == sha)
-        loaded = [f for f in page["faces"] if f["family"] == "Source Sans 3" and f["status"] == "loaded"]
-        check(f"{step}/{mode} chromium loaded Source Sans 3", bool(loaded) and page["sourceSansRendered"])
-        check(f"{step}/{mode} body size", page["body"]["fontSizePx"] == roles["body"]["size"]["px"],
-              f"{page['body']['fontSizePx']} px")
-        check(f"{step}/{mode} heading.1 size", page["h1"]["fontSizePx"] == roles["heading.1"]["size"]["px"],
-              f"{page['h1']['fontSizePx']} px")
+        uses = {f["use"]: f for f in record["fonts"]}
+        # Requested and resolved: every text role is bound exactly, by digest.
+        inexact = [u for u, f in uses.items() if f["verified"]["state"] != "exact" or f["verified"]["sha256"] != f["bound"]["sha256"]]
+        check(f"{step}/{mode} every text role resolved exactly", not inexact, ", ".join(inexact) or f"{len(uses)} uses")
+        bound = {f["bound"]["file"]: f["bound"]["sha256"] for f in uses.values()}
+        served = all(hashlib.sha256((out / "fonts" / Path(file).name).read_bytes()).hexdigest() == sha for file, sha in bound.items())
+        check(f"{step}/{mode} served font files match their bindings", served, f"{len(bound)} files")
+        # Loaded: the face Chromium actually drew each element with.
+        expected = {"paragraph": uses["paragraph"], "strong": uses["strong"], "headerCell": uses["table.header-cell"],
+                    "heading1": uses["heading.1"]}
+        for name, use in expected.items():
+            want = "SourceSans3-" + ("Bold" if use["requested"]["weight"] == 700 else "Regular")
+            got = [f["postScriptName"] for f in page["platformFonts"][name] if f["glyphs"] > 0]
+            check(f"{step}/{mode} chromium drew {name} with {want}", got == [want], ", ".join(got))
+        check(f"{step}/{mode} body size", page["body"]["fontSizePx"] == roles["body"]["size"]["px"], f"{page['body']['fontSizePx']} px")
+        check(f"{step}/{mode} heading.1 size", page["h1"]["fontSizePx"] == roles["heading.1"]["size"]["px"], f"{page['h1']['fontSizePx']} px")
         check(f"{step}/{mode} paragraph space", page["body"]["marginBottomPx"] == roles["paragraph"]["spaceAfter"]["px"],
               f"{page['body']['marginBottomPx']} px")
         check(f"{step}/{mode} ink", page["body"]["color"] == rgb(roles["body"]["foreground"]))
@@ -48,10 +64,19 @@ for step in ["0-original", "1-edited", "2-tile"]:
         check(f"{step}/{mode} header tile drawn", page["headerRow"]["backgroundImage"].startswith('url("data:image/svg+xml')
               and page["headerRow"]["backgroundSize"] == f"{paint['cell']['px']:g}px {paint['cell']['px']:g}px",
               f"{paint['pattern']} {paint['key']}")
+        # Header contrast, from the text color Chromium computed and the channel colors both targets draw.
+        text = hex_of(page["headerCellColor"])
+        channels = {name: c["color"].upper() for name, c in paint["channels"].items()}
+        in_css = all(f"%23{c[1:].lower()}" in css[mode].lower() or f"%23{c[1:]}" in css[mode] for c in channels.values())
+        in_typst = all(c.lower() in style_typ for c in channels.values())
+        worst = min(contrast(text, c) for c in channels.values())
+        check(f"{step}/{mode} header text contrast ≥ 4.5:1 on every channel", worst >= 4.5 and in_css and in_typst,
+              f"{text} lowest {worst:.2f}:1, channels {', '.join(f'{k} {v}' for k, v in sorted(channels.items()))}")
+        # Loaded in Typst: only bound faces, and the ones the sample uses.
         section = typst.split(f"== {step}/{mode}\n")[1].split("==")[0]
-        check(f"{step}/{mode} typst embedded SourceSans3-Regular", re.search(r"\+SourceSans3-Regular", section) is not None)
-        others = [l.split()[0] for l in section.splitlines()[2:] if l.strip() and "SourceSans3-Regular" not in l]
-        check(f"{step}/{mode} typst embedded no other face", not others, ", ".join(others))
+        embedded = sorted({re.sub(r"^[A-Z]{6}\+", "", l.split()[0]).replace("-Identity-H", "") for l in section.splitlines()[2:] if l.strip()})
+        check(f"{step}/{mode} typst embedded exactly Regular and Bold", embedded == ["SourceSans3-Bold", "SourceSans3-Regular"],
+              ", ".join(embedded))
 
 print("\n".join(lines))
 (out / "compare.txt").write_text("\n".join(lines) + "\n")

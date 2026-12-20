@@ -48,7 +48,7 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - The six built-in themes and legacy token encodings have reference cases. The compatibility suite checks 120 lines of sorted-key JSON.
 - The adapter converts CSS pixel sizes to the destination scale's unit. The reference profile uses 16 CSS pixels per rem. 18 px becomes 1.125 rem and 13.5 typographic points.
 - The portable test exercises all 58 tiles from Paint with two token palettes and checks all 169 missing-channel cases for each palette. This verifies SVG generation and binding validation. Visual parity, raster and PDF output remain separate checks.
-- Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 file and compares it with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
+- Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 Regular, Bold and Italic files and compares them with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
 
 ## Before adoption
 

@@ -46,7 +46,15 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     let tile = try #require(compiled.tiles.first)
     #expect(tile.role == .tableHeaderRow && tile.pattern.id == "TIL-0001" && tile.pattern.key == "dots.fine")
     #expect(try tile.fills[.light]!.colors[.background]!.hex().uppercased() == "#F5F9F9")
-    #expect(try tile.fills[.dark]!.colors[.primary]!.hex().uppercased() == "#F5F9F9")
+    #expect(try tile.fills[.dark]!.colors[.primary]!.hex().uppercased() == "#3A6268")
+    #expect(try tile.fills[.light]!.colors[.primary]!.hex().uppercased() == "#C6D3D5")
+    // Header text and pattern foreground are separate colors; every channel keeps 4.5:1 against the text.
+    #expect(!compiled.diagnostics.contains { $0.code == "tile-low-contrast" || $0.code == "face-weight-missing" })
+    #expect(CompiledStyleProject.tileContrast(compiled.resolved, tiles: compiled.tiles).allSatisfy { $0.ratio >= 4.5 })
+    // 700 roles use the Bold file, 400 roles the Regular file, never one face for both.
+    #expect(compiled.faces.first { $0.role == .strong }?.binding?.faceID == "source-sans-3/bold")
+    #expect(compiled.faces.first { $0.role == .tableHeader }?.binding?.faceID == "source-sans-3/bold")
+    #expect(compiled.faces.first { $0.role == .paragraph }?.binding?.faceID == "source-sans-3/regular")
     #expect(tile.fills[.light]!.cellWidth == 12)
     #expect(compiled.resolved.light.style(for: .tableHeaderRow).surface == .solid(ThemeColorValue(hex: "#F5F9F9")!))
     #expect(try Petrol.compile().resolved.styleIdentity == compiled.resolved.styleIdentity)
@@ -159,8 +167,29 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     #expect(throws: ResourceEvidenceError.self) { try evidence.requireStrictExport() }
     let exact = ResourceEvidence(
         theme: compiled.resolved, mode: .light, profileVersion: "document/1", rendererVersion: "test",
-        requests: requests, availability: .init(faces: [lookalike, Petrol.verifiedFace]), purpose: .strictExport)
+        requests: requests, availability: .init(faces: [lookalike] + Petrol.verifiedFaces), purpose: .strictExport)
     try exact.requireStrictExport()
+}
+
+@Test func missingBoldIsDiagnosedAndRefusedForStrictExport() throws {
+    // Without the Bold binding the 700 roles have no face: a warning in the project, and strict export refuses.
+    var sources = try Petrol.sources()
+    try sources.resources.set(["fonts", "sans.source", "alternates"], to: .array([.string("sans.source.italic")]))
+    let compiled = try sources.compile()
+    let missing = compiled.diagnostics.filter { $0.code == "face-weight-missing" }
+    #expect(missing.count == 1 && missing[0].severity == .warning)
+    #expect(missing[0].detail.contains("strong") && missing[0].detail.contains("table.header-cell"))
+    let evidence = ResourceEvidence(
+        theme: compiled.resolved, mode: .light, profileVersion: "document/1", rendererVersion: "test",
+        requests: compiled.fontRequests(mode: .light), availability: .init(faces: Petrol.verifiedFaces),
+        purpose: .strictExport)
+    do {
+        try evidence.requireStrictExport()
+        Issue.record("strict export accepted a missing Bold face")
+    } catch ResourceEvidenceError.strictExportRefused(let uses) {
+        #expect(uses["strong"] == "missing" && uses["table.header-cell"] == "missing")
+        #expect(uses["paragraph"] == nil && uses["emphasis"] == nil)
+    }
 }
 
 @Test func tilesUseTheCatalogAndReportGaps() throws {
@@ -181,12 +210,32 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     try rotated.resources.set(["paints", "surface.header"], to: .object(paint))
     let compiled = try rotated.compile()
     #expect(try compiled.css(mode: .light).diagnostics.contains { $0.code == "tile-rotation-unsupported" })
-    #expect(compiled.diagnostics.contains { $0.code == "tile-low-contrast" })
     #expect(TileCatalogDigest.digest(try TileCatalog.bundled()) == compiled.tiles[0].paint.catalogDigest)
 }
 
+@Test func inkOnThePatternIsANegativeFixture() throws {
+    // The earlier binding used the text ink as the pattern foreground: text and dots become the same color.
+    var sources = try Petrol.sources()
+    try sources.resources.set(["paints", "surface.header", "channels", "primary"], to: .string("color.ink"))
+    let compiled = try sources.compile()
+    let low = compiled.diagnostics.filter { $0.code == "tile-low-contrast" }
+    #expect(Set(low.map { String($0.detail.prefix { $0 != ":" }) }) == ["Light", "Dark"])
+    let worst = CompiledStyleProject.tileContrast(compiled.resolved, tiles: compiled.tiles).map(\.ratio).min()!
+    #expect(worst < 1.01)
+
+    // With the pattern color, the lowest ratio holds after a dark-ink edit and after a tile swap.
+    var draft = StyleProjectDraft(sources: try Petrol.sources())
+    try draft.setToken("color.ink", context: ("mode", "dark"), value: .object([
+        "colorSpace": .string("srgb"), "components": .array([0.811765, 0.905882, 0.913725].map(JSONValue.number)),
+        "alpha": .number(1)]))
+    try draft.setTile("surface.header", pattern: "TIL-0007")
+    let edited = try draft.sources.compile()
+    #expect(!edited.diagnostics.contains { $0.code == "tile-low-contrast" })
+    #expect(CompiledStyleProject.tileContrast(edited.resolved, tiles: edited.tiles).allSatisfy { $0.ratio >= 4.5 })
+}
+
 @Test func outputKeysSeparateTextAndPaint() throws {
-    let availability = FontAvailabilitySnapshot(faces: [Petrol.verifiedFace])
+    let availability = FontAvailabilitySnapshot(faces: Petrol.verifiedFaces)
     let original = try Petrol.compile()
     var draft = StyleProjectDraft(sources: try Petrol.sources())
     try draft.setTile("surface.header", pattern: "TIL-0007")
@@ -200,7 +249,7 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     let extra = FontFaceIdentity(origin: .catalog, familyID: "other", familyName: "Other", faceID: "other/regular",
                                  sha256: String(repeating: "d", count: 64))
     let base = original.outputKey(mode: .light, renderer: "r", availability: availability, purpose: .strictExport)
-    #expect(original.outputKey(mode: .light, renderer: "r", availability: .init(faces: [Petrol.verifiedFace, extra]),
+    #expect(original.outputKey(mode: .light, renderer: "r", availability: .init(faces: Petrol.verifiedFaces + [extra]),
                                purpose: .strictExport).text == base.text)
     #expect(original.outputKey(mode: .light, renderer: "r", availability: .init(faces: []), purpose: .strictExport).text
         != base.text)

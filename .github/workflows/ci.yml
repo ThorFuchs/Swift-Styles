@@ -63,7 +63,7 @@ jobs:
           # Playwright needs Node 20 or newer; Ubuntu 24.04 ships 18.
           curl -sSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar xJ --strip-components=1 -C /usr/local
           node --version
-          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1
+          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1.66.1
           npx playwright install --with-deps chromium
       - name: Render and compare Petrol
         working-directory: Swift-Styles

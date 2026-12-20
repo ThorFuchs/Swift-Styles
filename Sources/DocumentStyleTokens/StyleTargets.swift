@@ -53,11 +53,10 @@ extension CompiledStyleProject {
     /// and tile backgrounds. `fontBaseURL` is where the host serves the verified font files.
     public func css(mode: ThemeMode, scope: String = "main", fontBaseURL: String = "fonts") throws -> StyleTargetOutput {
         var css = "/* \(name) · \(profile) · css · \(mode.rawValue) · style \(resolved.styleIdentity.prefix(16)) */\n"
-        var seen = Set<String>()
-        for use in fonts where seen.insert(use.binding.sha256).inserted {
-            let file = use.binding.file.split(separator: "/").last.map(String.init) ?? use.binding.file
-            css += "@font-face { font-family: '\(use.binding.familyName)'; src: url('\(fontBaseURL)/\(file)') format('opentype'); "
-                + "font-weight: \(use.binding.weight); font-style: \(use.binding.style == "italic" ? "italic" : "normal"); }\n"
+        for binding in boundFaces.map(\.binding) {
+            let file = binding.file.split(separator: "/").last.map(String.init) ?? binding.file
+            css += "@font-face { font-family: '\(binding.familyName)'; src: url('\(fontBaseURL)/\(file)') format('opentype'); "
+                + "font-weight: \(binding.weight); font-style: \(binding.style == "italic" ? "italic" : "normal"); }\n"
         }
         css += CSSThemeProjector.stylesheet(for: resolved, mode: mode, scope: scope)
         for use in tiles {
@@ -135,15 +134,28 @@ extension CompiledStyleProject {
                 StyleTargetOutput(source: lines.joined(separator: "\n") + "\n", diagnostics: styleDiagnostics))
     }
 
-    /// Font requests pinned to the bound face, one per role that uses a bound font.
+    /// Every bound face once, by selector.
+    public var boundFaces: [(selector: String, binding: FontResourceBinding)] {
+        var seen = Set<String>()
+        return families.values.flatMap { $0.map { ($0.key, $0.value) } }.sorted { $0.0 < $1.0 }
+            .filter { seen.insert($0.1.sha256 + "#\($0.1.faceIndex)").inserted }
+            .map { (selector: $0.0, binding: $0.1) }
+    }
+
+    /// Font requests, one per text role, pinned to the bound face for its weight and slant. A role
+    /// whose weight has no bound face asks for a face nothing provides, so it stays unverified.
     @_spi(ResourceEvidence)
     public func fontRequests(mode: ThemeMode) -> [FontUseRequest] {
         let resolvedMode = resolved.mode(mode)
-        return fonts.map { use in
-            let size = resolvedMode.style(for: use.role).size ?? ThemeLength(1, .rem)
+        let body = resolvedMode.style(for: .body)
+        return faces.map { use in
+            let size = resolvedMode.style(for: use.role).size ?? body.size ?? ThemeLength(1, .rem)
+            let any = families[use.familyName]?.values.first
             return FontUseRequest(
-                use: use.role.rawValue, familyName: use.binding.familyName, familyID: use.binding.familyID,
-                faceID: use.binding.faceID, sha256: use.binding.sha256, generic: use.binding.generic,
+                use: use.role.rawValue, familyName: use.familyName,
+                familyID: use.binding?.familyID ?? any?.familyID,
+                faceID: use.binding?.faceID ?? "\(any?.familyID ?? use.familyName)/\(use.weight)\(use.italic ? "-italic" : "")",
+                sha256: use.binding?.sha256, generic: use.binding?.generic ?? any?.generic ?? .serif,
                 size: (size.unit == .rem ? size.value * sheet.targets.css.pxPerRem : size.value) * sheet.targets.typst.ptPerPx)
         }
     }

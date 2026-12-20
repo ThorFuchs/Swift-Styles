@@ -51,7 +51,7 @@ extension CompiledStyleProject {
                 theme: resolved, mode: mode, profileVersion: profile, rendererVersion: renderer,
                 requests: fontRequests(mode: mode), availability: availability, purpose: purpose)
             var fontEntries: [JSONValue] = []
-            for (use, binding) in zip(fonts, evidence.bindings) {
+            for (use, binding) in zip(faces, evidence.bindings) {
                 var outcome: [String: JSONValue] = [:]
                 switch binding.outcome {
                 case .exact(let face):
@@ -63,18 +63,24 @@ extension CompiledStyleProject {
                     outcome = ["state": .string("unverifiable"), "reason": .string(reason.rawValue),
                                "candidates": .number(Double(candidates.count))]
                 }
+                var bound: JSONValue = .null
+                if let face = use.binding {
+                    bound = .object([
+                        "selector": .string(use.selector ?? ""),
+                        "provider": .string(face.provider), "revision": .string(face.revision),
+                        "familyID": .string(face.familyID), "faceID": .string(face.faceID),
+                        "faceIndex": .number(Double(face.faceIndex)), "file": .string(face.file),
+                        "sha256": .string(face.sha256), "license": .string(face.license),
+                    ])
+                }
                 fontEntries.append(.object([
                     "use": .string(use.role.rawValue),
                     "requested": .object([
-                        "selector": .string(use.selector), "familyName": .string(binding.request.familyName),
+                        "familyName": .string(binding.request.familyName), "faceID": .string(binding.request.faceID),
+                        "weight": .number(Double(use.weight)), "italic": .bool(use.italic),
                         "sizePt": .number(binding.request.size),
                     ]),
-                    "bound": .object([
-                        "provider": .string(use.binding.provider), "revision": .string(use.binding.revision),
-                        "familyID": .string(use.binding.familyID), "faceID": .string(use.binding.faceID),
-                        "faceIndex": .number(Double(use.binding.faceIndex)), "file": .string(use.binding.file),
-                        "sha256": .string(use.binding.sha256), "license": .string(use.binding.license),
-                    ]),
+                    "bound": bound,
                     "verified": .object(outcome),
                 ]))
             }
@@ -98,6 +104,16 @@ extension CompiledStyleProject {
                         ]))
                     })),
                 ]))
+            }
+            let contrast = Self.tileContrast(resolved, tiles: tiles).filter { $0.mode == mode }
+            paintEntries = paintEntries.map { entry in
+                guard case .object(var members) = entry,
+                      let found = contrast.first(where: { $0.use.binding == members["binding"]?.stringValue }) else { return entry }
+                members["textContrast"] = .object([
+                    "text": .string(found.text), "lowestChannel": .string(found.channel),
+                    "ratio": .number((found.ratio * 100).rounded() / 100),
+                ])
+                return .object(members)
             }
             let keys = outputKey(mode: mode, renderer: renderer, availability: availability, purpose: purpose)
             modes[mode == .light ? "light" : "dark"] = .object([

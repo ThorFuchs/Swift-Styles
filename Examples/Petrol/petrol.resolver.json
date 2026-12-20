@@ -32,6 +32,20 @@
                   ],
                   "hex": "#0B3C44"
                 }
+              },
+              "pattern": {
+                "$description": "Marks of surface tiles behind text: 20% ink over 80% paper.",
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.227451,
+                    0.384314,
+                    0.407843
+                  ],
+                  "hex": "#3A6268"
+                }
               }
             }
           }
@@ -63,6 +77,20 @@
                     0.976471
                   ],
                   "hex": "#F5F9F9"
+                }
+              },
+              "pattern": {
+                "$description": "Marks of surface tiles behind text: 20% ink over 80% paper.",
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.776471,
+                    0.827451,
+                    0.835294
+                  ],
+                  "hex": "#C6D3D5"
                 }
               }
             }

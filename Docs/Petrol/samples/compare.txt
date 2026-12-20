@@ -1,78 +1,84 @@
-PASS 0-original/light body resolved exactly — source-sans-3/regular
-PASS 0-original/light heading.1 resolved exactly — source-sans-3/regular
-PASS 0-original/light paragraph resolved exactly — source-sans-3/regular
-PASS 0-original/light served font file matches binding
-PASS 0-original/light chromium loaded Source Sans 3
+PASS 0-original/light every text role resolved exactly — 30 uses
+PASS 0-original/light served font files match their bindings — 3 files
+PASS 0-original/light chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 0-original/light chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 0-original/light chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 0-original/light chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 0-original/light body size — 16 px
 PASS 0-original/light heading.1 size — 24 px
 PASS 0-original/light paragraph space — 8 px
 PASS 0-original/light ink
 PASS 0-original/light paper
 PASS 0-original/light header tile drawn — TIL-0001 dots.fine
-PASS 0-original/light typst embedded SourceSans3-Regular
-PASS 0-original/light typst embedded no other face
-PASS 0-original/dark body resolved exactly — source-sans-3/regular
-PASS 0-original/dark heading.1 resolved exactly — source-sans-3/regular
-PASS 0-original/dark paragraph resolved exactly — source-sans-3/regular
-PASS 0-original/dark served font file matches binding
-PASS 0-original/dark chromium loaded Source Sans 3
+PASS 0-original/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
+PASS 0-original/light typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 0-original/dark every text role resolved exactly — 30 uses
+PASS 0-original/dark served font files match their bindings — 3 files
+PASS 0-original/dark chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 0-original/dark chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 0-original/dark chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 0-original/dark chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 0-original/dark body size — 16 px
 PASS 0-original/dark heading.1 size — 24 px
 PASS 0-original/dark paragraph space — 8 px
 PASS 0-original/dark ink
 PASS 0-original/dark paper
 PASS 0-original/dark header tile drawn — TIL-0001 dots.fine
-PASS 0-original/dark typst embedded SourceSans3-Regular
-PASS 0-original/dark typst embedded no other face
-PASS 1-edited/light body resolved exactly — source-sans-3/regular
-PASS 1-edited/light heading.1 resolved exactly — source-sans-3/regular
-PASS 1-edited/light paragraph resolved exactly — source-sans-3/regular
-PASS 1-edited/light served font file matches binding
-PASS 1-edited/light chromium loaded Source Sans 3
+PASS 0-original/dark header text contrast ≥ 4.5:1 on every channel — #F5F9F9 lowest 6.33:1, channels background #0B3C44, primary #3A6268
+PASS 0-original/dark typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 1-edited/light every text role resolved exactly — 30 uses
+PASS 1-edited/light served font files match their bindings — 3 files
+PASS 1-edited/light chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 1-edited/light chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 1-edited/light chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 1-edited/light chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 1-edited/light body size — 16 px
 PASS 1-edited/light heading.1 size — 28 px
 PASS 1-edited/light paragraph space — 12 px
 PASS 1-edited/light ink
 PASS 1-edited/light paper
 PASS 1-edited/light header tile drawn — TIL-0001 dots.fine
-PASS 1-edited/light typst embedded SourceSans3-Regular
-PASS 1-edited/light typst embedded no other face
-PASS 1-edited/dark body resolved exactly — source-sans-3/regular
-PASS 1-edited/dark heading.1 resolved exactly — source-sans-3/regular
-PASS 1-edited/dark paragraph resolved exactly — source-sans-3/regular
-PASS 1-edited/dark served font file matches binding
-PASS 1-edited/dark chromium loaded Source Sans 3
+PASS 1-edited/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
+PASS 1-edited/light typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 1-edited/dark every text role resolved exactly — 30 uses
+PASS 1-edited/dark served font files match their bindings — 3 files
+PASS 1-edited/dark chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 1-edited/dark chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 1-edited/dark chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 1-edited/dark chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 1-edited/dark body size — 16 px
 PASS 1-edited/dark heading.1 size — 28 px
 PASS 1-edited/dark paragraph space — 12 px
 PASS 1-edited/dark ink
 PASS 1-edited/dark paper
 PASS 1-edited/dark header tile drawn — TIL-0001 dots.fine
-PASS 1-edited/dark typst embedded SourceSans3-Regular
-PASS 1-edited/dark typst embedded no other face
-PASS 2-tile/light body resolved exactly — source-sans-3/regular
-PASS 2-tile/light heading.1 resolved exactly — source-sans-3/regular
-PASS 2-tile/light paragraph resolved exactly — source-sans-3/regular
-PASS 2-tile/light served font file matches binding
-PASS 2-tile/light chromium loaded Source Sans 3
+PASS 1-edited/dark header text contrast ≥ 4.5:1 on every channel — #CFE7E9 lowest 5.20:1, channels background #0B3C44, primary #3A6268
+PASS 1-edited/dark typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 2-tile/light every text role resolved exactly — 30 uses
+PASS 2-tile/light served font files match their bindings — 3 files
+PASS 2-tile/light chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 2-tile/light chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 2-tile/light chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 2-tile/light chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 2-tile/light body size — 16 px
 PASS 2-tile/light heading.1 size — 28 px
 PASS 2-tile/light paragraph space — 12 px
 PASS 2-tile/light ink
 PASS 2-tile/light paper
 PASS 2-tile/light header tile drawn — TIL-0007 stripes.diagonal
-PASS 2-tile/light typst embedded SourceSans3-Regular
-PASS 2-tile/light typst embedded no other face
-PASS 2-tile/dark body resolved exactly — source-sans-3/regular
-PASS 2-tile/dark heading.1 resolved exactly — source-sans-3/regular
-PASS 2-tile/dark paragraph resolved exactly — source-sans-3/regular
-PASS 2-tile/dark served font file matches binding
-PASS 2-tile/dark chromium loaded Source Sans 3
+PASS 2-tile/light header text contrast ≥ 4.5:1 on every channel — #0B3C44 lowest 7.84:1, channels background #F5F9F9, primary #C6D3D5
+PASS 2-tile/light typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular
+PASS 2-tile/dark every text role resolved exactly — 30 uses
+PASS 2-tile/dark served font files match their bindings — 3 files
+PASS 2-tile/dark chromium drew paragraph with SourceSans3-Regular — SourceSans3-Regular
+PASS 2-tile/dark chromium drew strong with SourceSans3-Bold — SourceSans3-Bold
+PASS 2-tile/dark chromium drew headerCell with SourceSans3-Bold — SourceSans3-Bold
+PASS 2-tile/dark chromium drew heading1 with SourceSans3-Regular — SourceSans3-Regular
 PASS 2-tile/dark body size — 16 px
 PASS 2-tile/dark heading.1 size — 28 px
 PASS 2-tile/dark paragraph space — 12 px
 PASS 2-tile/dark ink
 PASS 2-tile/dark paper
 PASS 2-tile/dark header tile drawn — TIL-0007 stripes.diagonal
-PASS 2-tile/dark typst embedded SourceSans3-Regular
-PASS 2-tile/dark typst embedded no other face
+PASS 2-tile/dark header text contrast ≥ 4.5:1 on every channel — #CFE7E9 lowest 5.20:1, channels background #0B3C44, primary #3A6268
+PASS 2-tile/dark typst embedded exactly Regular and Bold — SourceSans3-Bold, SourceSans3-Regular

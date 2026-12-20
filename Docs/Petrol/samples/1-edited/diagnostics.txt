@@ -1,6 +1,3 @@
-warning face-weight-missing [Source Sans 3 700]: no bound face for heading.2, heading.3, heading.4, heading.5, heading.6, table.header-cell, strong; browsers synthesize the weight, Typst uses the nearest bound face
-warning tile-low-contrast [surface.header]: Light: text #0B3C44 over dots.fine reaches 1.00:1 on one channel
-warning tile-low-contrast [surface.header]: Dark: text #CFE7E9 over dots.fine reaches 1.00:1 on one channel
 warning lowContrast [alert.note @typst]: Note Alert has a contrast below 4.5:1 in Dark.
 warning lowContrast [alert.important @typst]: Important Alert has a contrast below 4.5:1 in Dark.
 warning lowContrast [alert.caution @typst]: Caution Alert has a contrast below 4.5:1 in Dark.
