@@ -1,1 +1,53 @@
 # Swift-Styles
+
+Development snapshot for a modular Swift style package. The first path goes from a local DTCG resolver through a document role to a resolved type scale and a font request. The model stays independent of SwiftUI and installed fonts.
+
+| Import | Use |
+|---|---|
+| `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. |
+| `DocumentStyles` | Theme roles, overrides, validation, CSS and Typst projections. Resource evidence is experimental SPI. |
+| `DocumentStyleTokens` | Map typography token paths to role resources. Reject conflicting writes to a shared resource. |
+| `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
+| `FontLibrary` | Personal library, storage, imports and optional Google Fonts operations. |
+| `DocumentStylesUI` and `FontLibraryUI` | Existing SwiftUI surfaces on Apple hosts. Unified editing and resource pickers are pending. |
+
+```swift
+import DesignTokensCore
+import DocumentStyles
+import DocumentStyleTokens
+
+let values = try DTCGResolver.typographyCandidate().resolvePortable()
+let mapping = DocumentStyleTokenMap(typography: [.body: "font.body"])
+let theme = try mapping.resolve(values, in: BuiltinThemes.readerPresets[0])
+print(theme.light.style(for: .body).size?.points as Any) // 12 pt
+```
+
+## Local checks
+
+Keep the directory name `Swift-Styles` when using the path-based client manifests. The manifest uses Swift tools 6.1 for traits. The development check uses Swift 6.4.2 on Linux. For the optional font build on Linux install pkg-config, HarfBuzz and FreeType development headers. Dependency resolution needs access to the public repositories on a cold machine.
+
+```sh
+swift --version
+swift package dump-package
+swift test
+swift test --traits FontResolution
+swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
+swift test --package-path Clients/2-TokenReader --disable-dependency-cache
+swift test --package-path Clients/3-FontResolution --disable-dependency-cache
+PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
+```
+
+Use fresh build directories to inspect checkouts. The compatibility build uses Swift-Typography at `65d86b5` and Swift-Fonts at `3c2d246`. Swift-Color 0.1.1 supplies the paint catalog. Keep the explicit root trait for the mixed path graph while investigating transitive resolution. A tagged client needs a compatible semantic version of Typography and its dependencies before release.
+
+## What the tests establish
+
+- The six built-in themes and legacy token encodings have reference cases. The compatibility suite checks 120 lines of sorted-key JSON.
+- The adapter converts CSS pixel sizes to the destination scale's unit. The reference profile uses 16 CSS pixels per rem. 18 px becomes 1.125 rem and 13.5 typographic points.
+- The portable test exercises all 58 tiles from Paint with two token palettes and checks all 169 missing-channel cases for each palette. This verifies SVG generation and binding validation. Visual parity, raster and PDF output remain separate checks.
+- Synthetic font identities exercise evidence and strict failure paths. A backend must still report the face it actually loaded. The role adapter currently maps family and size only.
+
+## Before adoption
+
+Qualify the supported Swift toolchains, the Apple UI products, the package graph and each consumer separately. Complete source-preserving interchange, document-scoped selection and the studio workflow before switching users. Existing packaged resolver examples are compatibility inputs. Validate new interchange against the appropriate DTCG 2025.10 schema. Avoid combining a legacy and a replacement package that offer the same module.
+
+See [source provenance and licenses](PROVENANCE.md).

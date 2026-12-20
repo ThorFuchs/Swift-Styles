@@ -1,0 +1,120 @@
+value.color {"color":{"_0":{"alpha":1,"blue":0.3,"green":0.25,"red":0.2}}}
+value.dimension {"dimension":{"_0":2}}
+value.number {"number":{"_0":1.25}}
+value.font.default {"font":{"_0":{"family":"inter","italic":false,"weight":400}}}
+value.font.boldItalic {"font":{"_0":{"family":"liberation-sans","italic":true,"weight":700}}}
+value.paint.color {"paint":{"_0":{"color":{"_0":{"alpha":1,"blue":0.3,"green":0.25,"red":0.2}}}}}
+value.paint.linearGradient {"paint":{"_0":{"linearGradient":{"angle":90,"stops":[{"color":{"alpha":1,"blue":0.3,"green":0.25,"red":0.2},"offset":0},{"color":{"alpha":0.5,"blue":1,"green":1,"red":1},"offset":1}]}}}}
+value.paint.pattern {"paint":{"_0":{"pattern":{"foreground":{"alpha":1,"blue":0.3,"green":0.25,"red":0.2},"id":"dots.fine"}}}}
+value.fontFamily {"fontFamily":{"_0":"Liberation Sans"}}
+value.fontWeight {"fontWeight":{"_0":600}}
+value.strokeStyle {"strokeStyle":{"_0":"dashed"}}
+value.typography {"typography":{"_0":{"fontFamily":"Source Sans 3","fontSize":16,"fontWeight":400,"letterSpacing":0.5,"lineHeight":1.25}}}
+theme.single {"name":"editorial","values":["font.body",{"font":{"_0":{"family":"inter","italic":false,"weight":400}}}]}
+path "component.axisLabel.typography"
+resolved.editorial name theme=editorial
+resolved.editorial.component.area.fill {"color":{"_0":{"alpha":1,"blue":0.35294117647058826,"green":0.40784313725490196,"red":0.23529411764705882}}}
+resolved.editorial.component.axisLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.axisLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.canvas.fill {"color":{"_0":{"alpha":1,"blue":0.9098039215686274,"green":0.9490196078431372,"red":0.9686274509803922}}}
+resolved.editorial.component.chartTitle.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.chartTitle.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.dayLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.dayLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.edge.color {"color":{"_0":{"alpha":1,"blue":0.7176470588235294,"green":0.7686274509803922,"red":0.788235294117647}}}
+resolved.editorial.component.edge.width {"dimension":{"_0":2}}
+resolved.editorial.component.edgeLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.edgeLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.legendLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.legendLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.mapLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.mapLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.nodeLabel.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.nodeLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.component.spacing.normal {"dimension":{"_0":16}}
+resolved.editorial.component.swatchBorder.color {"color":{"_0":{"alpha":1,"blue":0.7176470588235294,"green":0.7686274509803922,"red":0.788235294117647}}}
+resolved.editorial.component.swatchCaption.color {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.component.swatchCaption.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.primitive.color.accent {"color":{"_0":{"alpha":1,"blue":0.35294117647058826,"green":0.40784313725490196,"red":0.23529411764705882}}}
+resolved.editorial.primitive.color.accentSoft {"color":{"_0":{"alpha":1,"blue":0.8666666666666667,"green":0.9098039215686274,"red":0.8666666666666667}}}
+resolved.editorial.primitive.color.ink {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.primitive.color.missing {"color":{"_0":{"alpha":1,"blue":0.8235294117647058,"green":0.8705882352941177,"red":0.8941176470588236}}}
+resolved.editorial.primitive.color.muted {"color":{"_0":{"alpha":1,"blue":0.3333333333333333,"green":0.37254901960784315,"red":0.3764705882352941}}}
+resolved.editorial.primitive.color.paper {"color":{"_0":{"alpha":1,"blue":0.9098039215686274,"green":0.9490196078431372,"red":0.9686274509803922}}}
+resolved.editorial.primitive.color.rule {"color":{"_0":{"alpha":1,"blue":0.7176470588235294,"green":0.7686274509803922,"red":0.788235294117647}}}
+resolved.editorial.primitive.color.secondary {"color":{"_0":{"alpha":1,"blue":0.5294117647058824,"green":0.4196078431372549,"red":0.27058823529411763}}}
+resolved.editorial.primitive.color.warm {"color":{"_0":{"alpha":1,"blue":0.17254901960784313,"green":0.403921568627451,"red":0.5843137254901961}}}
+resolved.editorial.primitive.dash.solid {"strokeStyle":{"_0":"solid"}}
+resolved.editorial.primitive.font.body {"fontFamily":{"_0":"Liberation Sans"}}
+resolved.editorial.primitive.font.letterSpacing {"dimension":{"_0":0}}
+resolved.editorial.primitive.font.lineHeight {"number":{"_0":1.25}}
+resolved.editorial.primitive.font.size {"dimension":{"_0":16}}
+resolved.editorial.primitive.font.weight {"fontWeight":{"_0":400}}
+resolved.editorial.primitive.opacity.full {"number":{"_0":1}}
+resolved.editorial.primitive.radius.small {"dimension":{"_0":4}}
+resolved.editorial.primitive.space.medium {"dimension":{"_0":16}}
+resolved.editorial.primitive.stroke.normal {"dimension":{"_0":2}}
+resolved.editorial.semantic.color.accent {"color":{"_0":{"alpha":1,"blue":0.35294117647058826,"green":0.40784313725490196,"red":0.23529411764705882}}}
+resolved.editorial.semantic.color.accentSoft {"color":{"_0":{"alpha":1,"blue":0.8666666666666667,"green":0.9098039215686274,"red":0.8666666666666667}}}
+resolved.editorial.semantic.color.ink {"color":{"_0":{"alpha":1,"blue":0.17647058823529413,"green":0.18823529411764706,"red":0.17647058823529413}}}
+resolved.editorial.semantic.color.missing {"color":{"_0":{"alpha":1,"blue":0.8235294117647058,"green":0.8705882352941177,"red":0.8941176470588236}}}
+resolved.editorial.semantic.color.muted {"color":{"_0":{"alpha":1,"blue":0.3333333333333333,"green":0.37254901960784315,"red":0.3764705882352941}}}
+resolved.editorial.semantic.color.paper {"color":{"_0":{"alpha":1,"blue":0.9098039215686274,"green":0.9490196078431372,"red":0.9686274509803922}}}
+resolved.editorial.semantic.color.rule {"color":{"_0":{"alpha":1,"blue":0.7176470588235294,"green":0.7686274509803922,"red":0.788235294117647}}}
+resolved.editorial.semantic.color.secondary {"color":{"_0":{"alpha":1,"blue":0.5294117647058824,"green":0.4196078431372549,"red":0.27058823529411763}}}
+resolved.editorial.semantic.color.warm {"color":{"_0":{"alpha":1,"blue":0.17254901960784313,"green":0.403921568627451,"red":0.5843137254901961}}}
+resolved.editorial.semantic.label.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.editorial.semantic.stroke.normal {"dimension":{"_0":2}}
+resolved.midnight name theme=midnight
+resolved.midnight.component.area.fill {"color":{"_0":{"alpha":1,"blue":0.7411764705882353,"green":0.8235294117647058,"red":0.6745098039215687}}}
+resolved.midnight.component.axisLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.axisLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.canvas.fill {"color":{"_0":{"alpha":1,"blue":0.21176470588235294,"green":0.17647058823529413,"red":0.13333333333333333}}}
+resolved.midnight.component.chartTitle.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.chartTitle.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.dayLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.dayLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.edge.color {"color":{"_0":{"alpha":1,"blue":0.4235294117647059,"green":0.39215686274509803,"red":0.32941176470588235}}}
+resolved.midnight.component.edge.width {"dimension":{"_0":2}}
+resolved.midnight.component.edgeLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.edgeLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.legendLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.legendLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.mapLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.mapLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.nodeLabel.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.nodeLabel.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.component.spacing.normal {"dimension":{"_0":16}}
+resolved.midnight.component.swatchBorder.color {"color":{"_0":{"alpha":1,"blue":0.4235294117647059,"green":0.39215686274509803,"red":0.32941176470588235}}}
+resolved.midnight.component.swatchCaption.color {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.component.swatchCaption.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.primitive.color.accent {"color":{"_0":{"alpha":1,"blue":0.7411764705882353,"green":0.8235294117647058,"red":0.6745098039215687}}}
+resolved.midnight.primitive.color.accentSoft {"color":{"_0":{"alpha":1,"blue":0.30196078431372547,"green":0.3215686274509804,"red":0.22745098039215686}}}
+resolved.midnight.primitive.color.ink {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.primitive.color.missing {"color":{"_0":{"alpha":1,"blue":0.29411764705882354,"green":0.25882352941176473,"red":0.20784313725490197}}}
+resolved.midnight.primitive.color.muted {"color":{"_0":{"alpha":1,"blue":0.8117647058823529,"green":0.788235294117647,"red":0.7254901960784313}}}
+resolved.midnight.primitive.color.paper {"color":{"_0":{"alpha":1,"blue":0.21176470588235294,"green":0.17647058823529413,"red":0.13333333333333333}}}
+resolved.midnight.primitive.color.rule {"color":{"_0":{"alpha":1,"blue":0.4235294117647059,"green":0.39215686274509803,"red":0.32941176470588235}}}
+resolved.midnight.primitive.color.secondary {"color":{"_0":{"alpha":1,"blue":0.9411764705882353,"green":0.8235294117647058,"red":0.7098039215686275}}}
+resolved.midnight.primitive.color.warm {"color":{"_0":{"alpha":1,"blue":0.5098039215686274,"green":0.7647058823529411,"red":0.9137254901960784}}}
+resolved.midnight.primitive.dash.solid {"strokeStyle":{"_0":"solid"}}
+resolved.midnight.primitive.font.body {"fontFamily":{"_0":"Liberation Sans"}}
+resolved.midnight.primitive.font.letterSpacing {"dimension":{"_0":0}}
+resolved.midnight.primitive.font.lineHeight {"number":{"_0":1.25}}
+resolved.midnight.primitive.font.size {"dimension":{"_0":16}}
+resolved.midnight.primitive.font.weight {"fontWeight":{"_0":400}}
+resolved.midnight.primitive.opacity.full {"number":{"_0":1}}
+resolved.midnight.primitive.radius.small {"dimension":{"_0":4}}
+resolved.midnight.primitive.space.medium {"dimension":{"_0":16}}
+resolved.midnight.primitive.stroke.normal {"dimension":{"_0":2}}
+resolved.midnight.semantic.color.accent {"color":{"_0":{"alpha":1,"blue":0.7411764705882353,"green":0.8235294117647058,"red":0.6745098039215687}}}
+resolved.midnight.semantic.color.accentSoft {"color":{"_0":{"alpha":1,"blue":0.30196078431372547,"green":0.3215686274509804,"red":0.22745098039215686}}}
+resolved.midnight.semantic.color.ink {"color":{"_0":{"alpha":1,"blue":0.9372549019607843,"green":0.9490196078431372,"red":0.9411764705882353}}}
+resolved.midnight.semantic.color.missing {"color":{"_0":{"alpha":1,"blue":0.29411764705882354,"green":0.25882352941176473,"red":0.20784313725490197}}}
+resolved.midnight.semantic.color.muted {"color":{"_0":{"alpha":1,"blue":0.8117647058823529,"green":0.788235294117647,"red":0.7254901960784313}}}
+resolved.midnight.semantic.color.paper {"color":{"_0":{"alpha":1,"blue":0.21176470588235294,"green":0.17647058823529413,"red":0.13333333333333333}}}
+resolved.midnight.semantic.color.rule {"color":{"_0":{"alpha":1,"blue":0.4235294117647059,"green":0.39215686274509803,"red":0.32941176470588235}}}
+resolved.midnight.semantic.color.secondary {"color":{"_0":{"alpha":1,"blue":0.9411764705882353,"green":0.8235294117647058,"red":0.7098039215686275}}}
+resolved.midnight.semantic.color.warm {"color":{"_0":{"alpha":1,"blue":0.5098039215686274,"green":0.7647058823529411,"red":0.9137254901960784}}}
+resolved.midnight.semantic.label.typography {"typography":{"_0":{"fontFamily":"Liberation Sans","fontSize":16,"fontWeight":400,"letterSpacing":0,"lineHeight":1.25}}}
+resolved.midnight.semantic.stroke.normal {"dimension":{"_0":2}}

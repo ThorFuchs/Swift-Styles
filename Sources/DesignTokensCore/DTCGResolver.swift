@@ -1,0 +1,254 @@
+// SPDX-License-Identifier: Apache-2.0
+// The one DTCG resolver, moved from Swift-DesignTokens main c8b2f10 (DTCGResolver.swift).
+// Changes: it yields PortableTokenValue/PortableTheme, `resolve(context:)` is named
+// `resolvePortable(context:)` here (the facade keeps `resolve(context:) -> Theme` on top of
+// it), and the CT-D01 typography candidate from PR #6 is bundled. Resolution logic unchanged.
+import ColorKit
+import Foundation
+
+/// A bounded resolver for DTCG 2025.10 resolver documents.
+///
+/// Supported: local `#/sets/…` and `#/modifiers/…` references in
+/// `resolutionOrder`, explicit `$type` on every token, whole-token overrides
+/// that keep their type, alias values of the form `{path.to.token}` with
+/// cycle and type checks, and the token types `color` (sRGB), `dimension`
+/// (px), `number`, `fontFamily`, `fontWeight`, `strokeStyle` and
+/// `typography`. Everything else is rejected rather than approximated. This
+/// is not a full DTCG implementation.
+///
+/// ```swift
+/// let theme = try DTCGResolver.candidate().resolvePortable(context: ["theme": "midnight"])
+/// let roles = try StyleBindings.candidate()
+/// theme.color(roles.roleBindings["background"]!)   // #222D36
+/// ```
+public struct DTCGResolver: Sendable {
+    public let document: JSONValue
+
+    public init(document: JSONValue) {
+        self.document = document
+    }
+
+    /// Parses a resolver document from UTF-8 JSON.
+    public init(data: Data) throws {
+        self.init(document: try JSONValue(data: data))
+    }
+
+    /// The bundled candidate resolver (X07B) with the `theme` modifier and
+    /// its contexts `editorial` (default) and `midnight`.
+    public static func candidate() throws -> DTCGResolver {
+        try DTCGResolver(data: Bundle.module.resourceData("x07b-resolver"))
+    }
+
+    /// CT-D01 candidate theme (Swift-DesignTokens PR #6) on Source Sans 3 and Cascadia Mono:
+    /// `font.body`, `font.emphasis`, `font.code` and component label aliases. Portable: its
+    /// `fontFamily` values are display names; the font binding lives in the facade.
+    public static func typographyCandidate() throws -> DTCGResolver {
+        try DTCGResolver(data: Bundle.module.resourceData("ct-d01-typography"))
+    }
+
+    /// Modifier name → available context names.
+    public var modifiers: [String: [String]] {
+        (document["modifiers"]?.objectValue ?? [:]).mapValues { ($0["contexts"]?.objectValue ?? [:]).keys.sorted() }
+    }
+
+    /// Merges sets and modifier contexts in `resolutionOrder`, then resolves
+    /// every alias. A modifier absent from `context` uses its `default`.
+    ///
+    /// The theme is named after the chosen contexts, for example
+    /// `theme=midnight`.
+    public func resolvePortable(context: [String: String] = [:]) throws -> PortableTheme {
+        let known = Set(modifiers.keys)
+        if let unknown = context.keys.sorted().first(where: { !known.contains($0) }) {
+            throw DesignTokenError.unknownContext(unknown)
+        }
+        guard let order = document["resolutionOrder"]?.arrayValue else {
+            throw DesignTokenError.unsupported("resolutionOrder missing")
+        }
+        var raw: [String: RawToken] = [:]
+        var chosen: [String] = []
+        for item in order {
+            guard let members = item.objectValue, members.count == 1, let ref = members["$ref"]?.stringValue else {
+                throw DesignTokenError.unsupported("only local $ref entries in resolutionOrder")
+            }
+            let parts = ref.split(separator: "/").map(String.init)
+            guard parts.count == 3, parts[0] == "#", let entry = document[parts[1]]?[parts[2]] else {
+                throw DesignTokenError.unsupported("invalid resolver reference \(ref)")
+            }
+            let sources: [JSONValue]
+            switch parts[1] {
+            case "sets":
+                sources = entry["sources"]?.arrayValue ?? []
+            case "modifiers":
+                let name = parts[2]
+                guard let selected = context[name] ?? entry["default"]?.stringValue else {
+                    throw DesignTokenError.unknownContext(name)
+                }
+                guard let contextSources = entry["contexts"]?[selected]?.arrayValue else {
+                    throw DesignTokenError.unknownContext("\(name)=\(selected)")
+                }
+                chosen.append("\(name)=\(selected)")
+                sources = contextSources
+            default:
+                throw DesignTokenError.unsupported("invalid resolver target \(ref)")
+            }
+            for source in sources {
+                for (path, token) in try Self.flatten(source, prefix: "") {
+                    if let existing = raw[path], existing.type != token.type {
+                        throw DesignTokenError.typeChangingOverride(path)
+                    }
+                    raw[path] = token
+                }
+            }
+        }
+        var state = Resolution(raw: raw)
+        for path in raw.keys.sorted() {
+            _ = try state.token(path, stack: [], expected: nil)
+        }
+        var values: [TokenPath: PortableTokenValue] = [:]
+        for (path, value) in state.cache {
+            values[TokenPath(path)] = value
+        }
+        return PortableTheme(name: chosen.joined(separator: ","), values: values)
+    }
+
+    private static func flatten(_ node: JSONValue, prefix: String) throws -> [(String, RawToken)] {
+        guard let members = node.objectValue else { throw DesignTokenError.unsupported("token or group required at \(prefix)") }
+        var out: [(String, RawToken)] = []
+        for (name, value) in members.sorted(by: { $0.key < $1.key }) {
+            if name.hasPrefix("$") { throw DesignTokenError.unsupported("group metadata \(name) at \(prefix)") }
+            let path = prefix.isEmpty ? name : "\(prefix).\(name)"
+            guard let fields = value.objectValue else { throw DesignTokenError.unsupported("token or group required at \(path)") }
+            if let tokenValue = fields["$value"] {
+                guard Set(fields.keys) == ["$type", "$value"], let type = fields["$type"]?.stringValue else {
+                    throw DesignTokenError.unsupported("token fields other than $type/$value at \(path)")
+                }
+                out.append((path, RawToken(type: type, value: tokenValue)))
+            } else {
+                out += try flatten(value, prefix: path)
+            }
+        }
+        return out
+    }
+}
+
+public enum DesignTokenError: Error, Equatable, Sendable {
+    case missingAlias(String)
+    case aliasCycle(String)
+    case typeMismatch(String)
+    case typeChangingOverride(String)
+    case unknownContext(String)
+    case invalidValue(String, String)
+    case unsupported(String)
+    case missingResource(String)
+}
+
+private struct RawToken {
+    var type: String
+    var value: JSONValue
+}
+
+private struct Resolution {
+    let raw: [String: RawToken]
+    var cache: [String: PortableTokenValue] = [:]
+
+    static let typographyParts: [(String, String)] = [
+        ("fontFamily", "fontFamily"), ("fontSize", "dimension"), ("fontWeight", "fontWeight"),
+        ("letterSpacing", "dimension"), ("lineHeight", "number"),
+    ]
+
+    mutating func token(_ path: String, stack: [String], expected: String?) throws -> PortableTokenValue {
+        guard let entry = raw[path] else { throw DesignTokenError.missingAlias(path) }
+        if stack.contains(path) { throw DesignTokenError.aliasCycle(path) }
+        if let expected, expected != entry.type { throw DesignTokenError.typeMismatch(path) }
+        if let cached = cache[path] { return cached }
+        let resolved: PortableTokenValue
+        if let alias = Self.alias(entry.value) {
+            resolved = try token(alias, stack: stack + [path], expected: entry.type)
+        } else if entry.type == "typography" {
+            guard let parts = entry.value.objectValue, Set(parts.keys) == Set(Self.typographyParts.map(\.0)) else {
+                throw DesignTokenError.invalidValue(path, "typography needs fontFamily, fontSize, fontWeight, letterSpacing, lineHeight")
+            }
+            var values: [String: PortableTokenValue] = [:]
+            for (key, type) in Self.typographyParts {
+                let part = parts[key]!
+                if let alias = Self.alias(part) {
+                    values[key] = try token(alias, stack: stack + [path], expected: type)
+                } else {
+                    values[key] = try Self.literal(part, type: type, path: "\(path).\(key)")
+                }
+            }
+            guard case .fontFamily(let family) = values["fontFamily"],
+                  case .dimension(let size) = values["fontSize"],
+                  case .fontWeight(let weight) = values["fontWeight"],
+                  case .dimension(let spacing) = values["letterSpacing"],
+                  case .number(let lineHeight) = values["lineHeight"] else {
+                throw DesignTokenError.invalidValue(path, "typography components")
+            }
+            resolved = .typography(TypographyStyle(fontFamily: family, fontSize: size, fontWeight: weight,
+                                                   letterSpacing: spacing, lineHeight: lineHeight))
+        } else {
+            resolved = try Self.literal(entry.value, type: entry.type, path: path)
+        }
+        cache[path] = resolved
+        return resolved
+    }
+
+    static func alias(_ value: JSONValue) -> String? {
+        guard let text = value.stringValue, text.count > 2, text.first == "{", text.last == "}" else { return nil }
+        let inner = text.dropFirst().dropLast()
+        return inner.contains("{") || inner.contains("}") ? nil : String(inner)
+    }
+
+    static func literal(_ value: JSONValue, type: String, path: String) throws -> PortableTokenValue {
+        func finite(_ v: JSONValue?) -> Double? { v?.numberValue.flatMap { $0.isFinite ? $0 : nil } }
+        switch type {
+        case "color":
+            guard let fields = value.objectValue, Set(fields.keys) == ["colorSpace", "components", "alpha"],
+                  fields["colorSpace"]?.stringValue == "srgb",
+                  let components = fields["components"]?.arrayValue?.compactMap({ finite($0) }), components.count == 3,
+                  let alpha = finite(fields["alpha"]),
+                  (components + [alpha]).allSatisfy({ (0...1).contains($0) }) else {
+                throw DesignTokenError.invalidValue(path, "only sRGB components and alpha in 0…1")
+            }
+            return .color(RGBColor(red: components[0], green: components[1], blue: components[2], alpha: alpha))
+        case "dimension":
+            guard let fields = value.objectValue, Set(fields.keys) == ["value", "unit"],
+                  fields["unit"]?.stringValue == "px", let px = finite(fields["value"]), px >= 0 else {
+                throw DesignTokenError.invalidValue(path, "only nonnegative finite px")
+            }
+            return .dimension(px)
+        case "number":
+            guard let number = finite(value) else { throw DesignTokenError.invalidValue(path, "finite number") }
+            return .number(number)
+        case "fontFamily":
+            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " -"))
+            guard let name = value.stringValue, !name.isEmpty,
+                  name.unicodeScalars.allSatisfy({ $0.isASCII && allowed.contains($0) }) else {
+                throw DesignTokenError.invalidValue(path, "font family name")
+            }
+            return .fontFamily(name)
+        case "fontWeight":
+            guard let weight = finite(value), weight.rounded() == weight, (1...1000).contains(weight) else {
+                throw DesignTokenError.invalidValue(path, "integer weight 1…1000")
+            }
+            return .fontWeight(Int(weight))
+        case "strokeStyle":
+            guard let name = value.stringValue, let style = StrokeStyle(rawValue: name) else {
+                throw DesignTokenError.invalidValue(path, "solid, dashed or dotted")
+            }
+            return .strokeStyle(style)
+        default:
+            throw DesignTokenError.unsupported("token type \(type) at \(path)")
+        }
+    }
+}
+
+extension Bundle {
+    package func resourceData(_ name: String) throws -> Data {
+        guard let url = url(forResource: name, withExtension: "json", subdirectory: "Resources")
+            ?? url(forResource: name, withExtension: "json") else {
+            throw DesignTokenError.missingResource("\(name).json")
+        }
+        return try Data(contentsOf: url)
+    }
+}

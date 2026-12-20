@@ -1,0 +1,119 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    }
+  ],
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "component": {
+            "axisLabel": {
+              "typography": {
+                "$type": "typography",
+                "$value": "{font.body}"
+              }
+            },
+            "codeLabel": {
+              "typography": {
+                "$type": "typography",
+                "$value": "{font.code}"
+              }
+            },
+            "dayLabel": {
+              "typography": {
+                "$type": "typography",
+                "$value": {
+                  "fontFamily": "{primitive.font.familySans}",
+                  "fontSize": "{primitive.font.sizeSmall}",
+                  "fontWeight": 400,
+                  "letterSpacing": {
+                    "unit": "px",
+                    "value": 0.5
+                  },
+                  "lineHeight": 1.2
+                }
+              }
+            }
+          },
+          "font": {
+            "body": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{primitive.font.familySans}",
+                "fontSize": "{primitive.font.sizeBody}",
+                "fontWeight": "{primitive.font.weightRegular}",
+                "letterSpacing": {
+                  "unit": "px",
+                  "value": 0
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "code": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{primitive.font.familyMono}",
+                "fontSize": {
+                  "unit": "px",
+                  "value": 14
+                },
+                "fontWeight": 400,
+                "letterSpacing": {
+                  "unit": "px",
+                  "value": 0
+                },
+                "lineHeight": 1.4
+              }
+            },
+            "emphasis": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{primitive.font.familySans}",
+                "fontSize": "{primitive.font.sizeBody}",
+                "fontWeight": "{primitive.font.weightRegular}",
+                "letterSpacing": {
+                  "unit": "px",
+                  "value": 0
+                },
+                "lineHeight": 1.25
+              }
+            }
+          },
+          "primitive": {
+            "font": {
+              "familyMono": {
+                "$type": "fontFamily",
+                "$value": "Cascadia Mono"
+              },
+              "familySans": {
+                "$type": "fontFamily",
+                "$value": "Source Sans 3"
+              },
+              "sizeBody": {
+                "$type": "dimension",
+                "$value": {
+                  "unit": "px",
+                  "value": 16
+                }
+              },
+              "sizeSmall": {
+                "$type": "dimension",
+                "$value": {
+                  "unit": "px",
+                  "value": 12
+                }
+              },
+              "weightRegular": {
+                "$type": "fontWeight",
+                "$value": 400
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
