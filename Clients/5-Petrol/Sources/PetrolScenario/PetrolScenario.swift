@@ -228,6 +228,14 @@ public enum PetrolScenario {
         try save("diagnostics.txt", diagnostics.map(\.description).joined(separator: "\n") + "\n")
         try writeNative(compiled, dir: dir, output: output, availability: availability)
 
+        // The way back to a plain DocumentStyles theme, with what it cannot hold.
+        let legacy = try compiled.legacyThemeExport()
+        try legacy.data.write(to: dir.appendingPathComponent("legacy-theme.json"))
+        try save("legacy-lost.txt", legacy.lost.joined(separator: "\n") + "\n")
+        summary.check("\(step) legacy theme keeps the style identity",
+                      try ResolvedTheme(StyleTheme.decode(legacy.data)).styleIdentity == compiled.resolved.styleIdentity,
+                      "\(legacy.lost.count) properties listed as lost")
+
         // A strict export stops before writing when a required face, the paint identity, a refused tile
         // fallback or an unverified Typst family name is not settled.
         let targetFindings = compiled.exportFindings(target: "css") + compiled.exportFindings(target: "typst")

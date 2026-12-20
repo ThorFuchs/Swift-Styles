@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 115 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 123 tests (108 before)
+swift test                                                     # 116 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 124 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -48,7 +48,7 @@ Run the trait build in its own scratch path. After a `FontResolution` build, `.b
 
 ## What the run shows
 
-[`samples/summary.json`](samples/summary.json) lists the client's 24 checks, and [`samples/compare.txt`](samples/compare.txt) lists 102 render comparisons. All pass.
+[`samples/summary.json`](samples/summary.json) lists the client's 27 checks, and [`samples/compare.txt`](samples/compare.txt) lists 102 render comparisons. All pass.
 
 | Step | Change | Effect |
 |---|---|---|
@@ -89,6 +89,14 @@ A family name alone is not evidence. A face with the right name and other bytes 
 
 The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unverifiable`, `unbound`), the fallback and whether each target draws the tile, the fallback or refuses. It also has `exportFindings` per target.
 
+### Native output on Apple
+
+On Apple platforms the client also lays out the heading and both paragraphs with Core Text (`nativeText(mode:blocks:fontFiles:)`). Fonts come from the verified files by face index, never by family name, and 16 CSS px are 16 layout points. Each step writes `native-<mode>.png` and `native-<mode>.json`, which lists every run's PostScript name, source file, size and color plus the line baselines. In the macOS CI job, [`Scripts/check-native.py`](../../Scripts/check-native.py) compares them with the protocol: Regular for heading and paragraph, Bold for `strong`, sizes in points equal to CSS px, ink, paper, line pitch and paragraph space. The artifact is `petrol-macos`. The native target does not draw the table or tile surfaces yet, and the report says so.
+
+### Back to a plain theme
+
+`legacyThemeExport()` writes the generated theme in DocumentStyles' own format 4. The theme resolves to the same roles and `styleIdentity`, and a `ThemeLibrary` imports it as a personal copy. What the theme cannot hold is listed line by line in [`legacy-lost.txt`](samples/0-original/legacy-lost.txt): bound faces with revision, index and digest, the tile with its channels and fallback, the DTCG source with aliases and modes, reusable styles and the target settings. Export never changes the project files, so the full version stays.
+
 ## Diagnostics found by rendering
 
 These come from the real output, not from synthetic cases. Each step has a `diagnostics.txt`.
@@ -103,7 +111,7 @@ These come from the real output, not from synthetic cases. Each step has a `diag
 
 ## Not checked
 
-- **Native output on Apple.** The macOS CI job builds the package, including `DocumentStylesUI` and `FontLibraryUI`, and runs the tests. Nothing renders the theme in a native text view yet, and no Xcode project or iOS/visionOS destination is built.
+- **Native output on Apple.** Core Text output of text roles is checked on macOS only. Tables, tiles, a SwiftUI or TextKit view, iOS and visionOS destinations and an Xcode project are not checked yet.
 - **DTCG schema.** The official schema could not be fetched from this environment. The `dtcg-schema` CI job validates the Petrol resolver document against `designtokens.org/schemas/2025.10/resolver.json`. Source-only token files and the legacy profile are not schema-checked yet.
 - **Not covered yet:**
   - The private Atlas example (`docs/styles/beispiel`) was not reachable.

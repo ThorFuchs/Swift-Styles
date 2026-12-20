@@ -1,0 +1,127 @@
+{
+  "category" : "Generated",
+  "colors" : [
+    {
+      "dark" : "#F5F9F9",
+      "id" : "color/ink",
+      "label" : "color.ink",
+      "light" : "#0B3C44"
+    },
+    {
+      "dark" : "#0B3C44",
+      "id" : "color/paper",
+      "label" : "color.paper",
+      "light" : "#F5F9F9"
+    }
+  ],
+  "fonts" : [
+    {
+      "fallback" : "sans-serif",
+      "family" : "Source Sans 3",
+      "id" : "font/sans",
+      "label" : "sans.source"
+    }
+  ],
+  "formatVersion" : 4,
+  "id" : "1B8A50B5-EBB9-AB31-F0F4-13C4C8650C1A",
+  "name" : "Petrol draft",
+  "origin" : "personal",
+  "revision" : 0,
+  "scales" : [
+    {
+      "id" : "scale/body",
+      "kind" : "Type Size",
+      "label" : "font.body",
+      "sourceUnit" : "rem",
+      "value" : 1
+    },
+    {
+      "id" : "scale/body-leading",
+      "kind" : "Leading",
+      "label" : "font.body line height",
+      "value" : 1.5
+    },
+    {
+      "id" : "scale/heading-1",
+      "kind" : "Type Size",
+      "label" : "font.heading.1",
+      "sourceUnit" : "rem",
+      "value" : 1.5
+    },
+    {
+      "id" : "scale/heading-1-leading",
+      "kind" : "Leading",
+      "label" : "font.heading.1 line height",
+      "value" : 1.25
+    },
+    {
+      "id" : "scale/paragraph",
+      "kind" : "Spacing",
+      "label" : "space.paragraph",
+      "sourceUnit" : "rem",
+      "value" : 0.5
+    }
+  ],
+  "styles" : [
+    {
+      "foregroundRef" : "color/paper",
+      "role" : "document.paper"
+    },
+    {
+      "fontRef" : "font/sans",
+      "foregroundRef" : "color/ink",
+      "layout" : {
+        "leadingRef" : "scale/body-leading"
+      },
+      "role" : "body",
+      "sizeRef" : "scale/body",
+      "text" : {
+        "weight" : "normal"
+      }
+    },
+    {
+      "fontRef" : "font/sans",
+      "foregroundRef" : "color/ink",
+      "layout" : {
+        "leadingRef" : "scale/heading-1-leading"
+      },
+      "role" : "heading.1",
+      "sizeRef" : "scale/heading-1",
+      "text" : {
+        "weight" : "normal"
+      }
+    },
+    {
+      "fontRef" : "font/sans",
+      "foregroundRef" : "color/ink",
+      "layout" : {
+        "after" : {
+          "token" : {
+            "_0" : "scale/paragraph"
+          }
+        },
+        "leadingRef" : "scale/body-leading"
+      },
+      "role" : "paragraph",
+      "sizeRef" : "scale/body",
+      "text" : {
+        "weight" : "normal"
+      }
+    },
+    {
+      "role" : "table.header-row",
+      "surfaceRef" : "surface/header"
+    }
+  ],
+  "summary" : "Generated from document/1",
+  "surfaces" : [
+    {
+      "dark" : "#0B3C44",
+      "darkSecondary" : "#0B3C44",
+      "id" : "surface/header",
+      "label" : "surface.header",
+      "light" : "#F5F9F9",
+      "lightSecondary" : "#F5F9F9"
+    }
+  ]
+}

@@ -372,3 +372,25 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     #expect(compiled.exportFindings(target: "typst").map(\.code).contains("typst-family-name-unverified"))
     #expect(!compiled.exportFindings(target: "css").map(\.code).contains("typst-family-name-unverified"))
 }
+
+@Test func legacyExportKeepsRolesAndListsWhatIsLost() throws {
+    let compiled = try Petrol.compile()
+    let before = try Petrol.sources()
+    let export = try compiled.legacyThemeExport()
+    // The plain theme resolves to the same roles and identity.
+    let theme = try StyleTheme.decode(export.data)
+    #expect(try ResolvedTheme(theme).styleIdentity == compiled.resolved.styleIdentity)
+    #expect(theme.formatVersion == StyleTheme.currentFormatVersion)
+    // What it cannot hold is listed: bound faces, the tile and the token source.
+    #expect(export.lost.contains { $0.hasPrefix("font sans.source.bold: ") && $0.contains("source-sans-3/bold") })
+    #expect(export.lost.contains { $0.hasPrefix("surface surface.header: TIL-0001 dots.fine") && $0.contains("primary color.pattern") })
+    #expect(export.lost.contains { $0.hasPrefix("tokens: ") })
+    // A library imports it as a personal copy; the project sources stay as they were.
+    let folder = try Petrol.temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("petrol-theme.json")
+    try export.data.write(to: file)
+    let imported = try ThemeLibrary(root: folder.appendingPathComponent("library")).importTheme(at: file)
+    #expect(try ResolvedTheme(imported).light == compiled.resolved.light)
+    #expect(try Petrol.sources() == before)
+}
