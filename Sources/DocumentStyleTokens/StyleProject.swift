@@ -256,6 +256,24 @@ public struct StyleProjectStore: Sendable {
         return StyleProjectStore(directory: directory)
     }
 
+    /// Creates a project folder from sources in memory, at revision 0.
+    public static func create(at directory: URL, sources: StyleProjectSources) throws -> StyleProjectStore {
+        let manager = FileManager.default
+        guard !manager.fileExists(atPath: directory.path) else { throw CocoaError(.fileWriteFileExists) }
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        var files: [String: String] = [:]
+        for (name, value) in [(StyleProjectSources.resolverFile, sources.resolver),
+                              (StyleProjectSources.resourcesFile, sources.resources),
+                              (StyleProjectSources.stylesFile, sources.styles)] {
+            let data = try StyleProjectSources.encoded(value)
+            try data.write(to: directory.appendingPathComponent(name), options: .atomic)
+            files[name] = SHA256Digest.hex(of: data)
+        }
+        let manifest = Manifest(format: "swift-styles.project/1", revision: 0, files: files)
+        try JSONEncoder.sorted.encode(manifest).write(to: directory.appendingPathComponent(StyleProjectSources.manifestFile))
+        return StyleProjectStore(directory: directory)
+    }
+
     /// Reads the project from local files and checks every digest. Nothing is fetched.
     public func open() throws -> StyleProjectDraft {
         let manifestURL = directory.appendingPathComponent(StyleProjectSources.manifestFile)

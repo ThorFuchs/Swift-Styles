@@ -34,8 +34,8 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 ## Commands
 
 ```sh
-swift test                                                     # 122 tests (100 before)
-swift test --traits FontResolution --scratch-path .build-fr    # 130 tests (108 before)
+swift test                                                     # 130 tests (100 before)
+swift test --traits FontResolution --scratch-path .build-fr    # 138 tests (108 before)
 swift test --package-path Clients/1-DocumentStyles             # 2
 swift test --package-path Clients/2-TokenReader                # 3
 swift test --package-path Clients/3-FontResolution             # 5
@@ -91,6 +91,15 @@ A family name alone is not evidence. A face with the right name and other bytes 
 
 The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unverifiable`, `unbound`), the fallback and whether each target draws the tile, the fallback or refuses. It also has `exportFindings` per target.
 
+### Style Studio
+
+`StyleLibrary` keeps style projects in folders and a `library.json` that maps each document to its project. `StyleStudioSession` is one window's draft of one document's project, with its own undo. Windows, document access, permissions and the undo manager belong to the host.
+
+- **Uses.** A session lists the documents that use the project. “For all uses” (`.allUsages`) saves the shared project after the revision check, so every document changes. “Only here” (`.onlyHere`) gives the document its own copy with the edits and records where it came from; the shared project and the other documents stay as they were. With no other use it saves in place.
+- **Preview and validation.** `preview()` compiles the draft and returns CSS for both modes, `style.typ` and the diagnostics. An error blocks apply, and an invalid or unchanged draft writes nothing.
+- **Two windows.** The second window to apply over the same revision gets `revisionConflict` and keeps its draft; it can reopen or go “Only here”.
+- **Templates and files.** A built-in template is never edited: `copy(_:as:)` makes a personal project that records the template name and digest. `exportData` writes one project file; `importProject` reads an untrusted file of at most 1 MiB into a new project and never replaces one. A file that does not compile is refused.
+
 ### Surface Studio
 
 `SurfaceStudio` is the model a Surface Studio view shows. It lists the bundled catalog by family (14 families, 58 patterns) and, for one paint binding, each channel as `bound`, `missing` or `unused`, plus the placement. Edits go through the draft and can be undone: `setTile`, `setTileChannel` and `setTilePlacement`.
@@ -128,7 +137,7 @@ These come from the real output, not from synthetic cases. Each step has a `diag
   - The TypstDocs mapping (`TypstDesignTokens.swift`) was not available as a reference.
   - Mesh, gradients and 20/44-role migration were not exercised.
   - The Petrol-v3 personal case was not exercised.
-  - A Surface Studio view, Style and Font Studio, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work. Surface Studio has its model only.
+  - Studio views, Font Studio, Font Studio catalog states, glyph paths, illustrations, stickers and archives are open work. Style and Surface Studio have their models only.
 - **Save is not fully atomic.** It writes a complete new folder, moves the old one aside and moves the new one in. A crash between the two moves leaves the previous version under a `.previous-…` name next to the project.
 - **Key order is not preserved.** JSON edits keep unknown fields and metadata, but saving sorts keys.
 
