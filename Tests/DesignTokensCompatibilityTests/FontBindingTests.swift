@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Swift-DesignTokens PR #6 (9ab3771) FontBindingTests, unchanged except for the guard.
+// Swift-DesignTokens PR #6 (9ab3771) FontBindingTests, unchanged except for the guard and the pack states:
+// with Typography 4f51934, Plex and UnifrakturMaguntia ship in optional packs that this package does not link.
 #if canImport(Typography)
 // CT-D01: role → selector → exact face through Swift-Typography's public API only
 // (no @testable), against the Swift-Fonts projection pinned by Typography.
@@ -63,9 +64,11 @@ private let cascadiaRegular = "7498d9174e5d41203ed3025415ee5a19069f4bb87b0682859
     #expect(failure("font.missing", FontBinding(.selector("sans.source"))) == .missingToken("font.missing"))
     #expect(failure("primitive.font.sizeBody", FontBinding(.selector("sans.source"))) == .notTypography("primitive.font.sizeBody"))
     #expect(failure("font.body", FontBinding(.selector("sans.nope"))) == .selection("font.body", .unknown(.selector("sans.nope"))))
-    #expect(failure("font.body", FontBinding(.selector("sans.plex"))) == .selection("font.body", .sourceOnly(familyID: "ibm-plex-sans")))
+    // A family in a pack the host did not link is reported as such, never replaced by a base face.
+    #expect(failure("font.body", FontBinding(.selector("sans.plex"))) ==
+            .selection("font.body", .packNotLinked(familyID: "ibm-plex-sans", pack: "sans")))
     #expect(failure("font.body", FontBinding(.selector("blackletter.fraktur"))) ==
-            .selection("font.body", .catalogOnly(familyID: "unifrakturmaguntia")))
+            .selection("font.body", .packNotLinked(familyID: "unifrakturmaguntia", pack: "blackletter")))
     // The display label is not a family ID or selector.
     #expect(failure("font.body", FontBinding(.familyID("Source Sans 3"))) == .selection("font.body", .unknown(.familyID("Source Sans 3"))))
     // Cascadia Mono has no italic: no synthesized slant, no other face.

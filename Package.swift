@@ -39,9 +39,11 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ThorFuchs/Swift-Color.git", from: "0.1.0"),
-        // The CT-D01 candidate (Swift-DesignTokens PR #6) pins the same revision: the public FaceResolver.
+        // Pack-aware Typography (exact faces, `packNotLinked`). It brings Swift-Fonts b6f6d64. Consumers that pin
+        // Typography by an older revision (the CT-D01 candidate in Swift-DesignTokens PR #6 pins 65d86b5) must move
+        // to this revision in the same switch: SwiftPM refuses two revisions of one package.
         .package(url: "https://github.com/ThorFuchs/Swift-Typography.git",
-                 revision: "65d86b515fd4461f658757a0da6f73ff8c0497b3"),
+                 revision: "4f51934610c3d7223fb0d4957208cfa307bbbe08"),
     ],
     targets: [
         .target(name: "DocumentStyles"),

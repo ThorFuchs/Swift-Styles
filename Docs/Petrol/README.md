@@ -24,7 +24,7 @@ Theme resource IDs come from the explicit `resourceNames` table (`color.ink` →
 | Swift-Styles base | PR #1 at `a2492e2` |
 | Swift toolchain (Linux) | 6.4.2-RELEASE, x86_64, Ubuntu 24.04 |
 | Swift-Color | 0.1.1 (`ecd3984`), products `ColorKit`, `Paint` |
-| Swift-Typography, Swift-Fonts (fetched, `FontResolution` only) | `65d86b5`, `3c2d246` |
+| Swift-Typography, Swift-Fonts (fetched, `FontResolution` only) | `4f51934`, `b6f6d64` |
 | Font files for rendering | Swift-Fonts `3bc747f`, `Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-{Regular,Bold,It}.otf` |
 | Typst | 0.15.1 (`9dfd3a08`) |
 | Chromium | Playwright 1.66.1 (pinned in CI), its bundled Chromium, Node 22.12.0 |
