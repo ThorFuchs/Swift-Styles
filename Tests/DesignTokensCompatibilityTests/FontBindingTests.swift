@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Swift-DesignTokens PR #6 (9ab3771) FontBindingTests, unchanged except for the guard and the pack states:
-// with Typography 4f51934, Plex and UnifrakturMaguntia ship in optional packs that this package does not link.
+// with Typography 0.2.0, Plex and UnifrakturMaguntia ship in optional packs that this package does not link.
 #if canImport(Typography)
 // CT-D01: role → selector → exact face through Swift-Typography's public API only
 // (no @testable), against the Swift-Fonts projection pinned by Typography.

@@ -49,7 +49,7 @@ jobs:
           swift test --package-path Clients/3-FontResolution --disable-dependency-cache
           PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
           swift test --package-path Clients/5-Petrol --disable-dependency-cache
-      - name: Glyph fill with real shaping (Swift-Typography 4f51934)
+      - name: Glyph fill with real shaping (Swift-Typography 0.2.0)
         working-directory: Swift-Styles
         run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
       - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together

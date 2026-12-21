@@ -12,12 +12,11 @@ let package = Package(
     products: [.executable(name: "font-packs", targets: ["font-packs"])],
     dependencies: [
         .package(path: "../.."),
-        // The Swift-Fonts revision Swift-Typography 4f51934 pins (Fonts #29, runtime packs). Its sources,
-        // projection and packs are identical to the merged main commit 24c97bf; only docs and CI differ.
-        // SwiftPM refuses two revisions of one package, so the client takes Typography's.
-        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", revision: "b6f6d64e9667468b60346bb034009336c33412d9"),
-        // Swift-Typography #25 merged: pack-aware resolution with `packNotLinked`.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "4f51934610c3d7223fb0d4957208cfa307bbbe08"),
+        // Swift-Fonts 0.3.0 (runtime packs), the range Swift-Typography 0.2.0 declares. Both come from tags,
+        // so the client and Typography resolve one Fonts version; SwiftPM refuses two revisions of one package.
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", .upToNextMinor(from: "0.3.0")),
+        // Swift-Typography 0.2.0: pack-aware resolution with `packNotLinked`, on Fonts 0.3.0.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.2.0")),
     ],
     targets: [
         .executableTarget(name: "font-packs", dependencies: [

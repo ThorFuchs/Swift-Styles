@@ -15,8 +15,8 @@ here tags, publishes or changes another repository.
 | `FontLibrary` | Foundation | Personal font library and optional Google Fonts operations. |
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
-The default build fetches only Swift-Color. `FontResolution` adds Swift-Typography `4f51934` and, through
-it, Swift-Fonts `b6f6d64`, swift-crypto and swift-asn1. `Scripts/check-graph.py` checks both graphs in CI.
+The default build fetches only Swift-Color. `FontResolution` adds Swift-Typography `0.2.0` and, through
+it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` checks both graphs in CI.
 
 ## Checks
 
@@ -70,9 +70,9 @@ it, Swift-Fonts `b6f6d64`, swift-crypto and swift-asn1. `Scripts/check-graph.py`
    at 4.5:1 or more against the dark paper on the real ramp values.
 3. **Swift-DesignTokens:** the CT-D01 candidate (PR #6) pins Swift-Typography `65d86b5` and main pins
    `119a54f`; consumers that also depend on Swift-Styles must move together.
-4. **Tags:** Swift-Fonts 0.3.0 is tagged. Swift-Typography and client 8 still pin Fonts `b6f6d64`; they
-   move to the tag first, then Swift-Typography is versioned and Swift-Styles resolves from tags. A
-   tagged package cannot depend on a bare revision. Hosts that cap Fonts at 0.2.x must lift that cap.
+4. **Tags (done):** Swift-Fonts 0.3.0 and Swift-Typography 0.2.0 (on Fonts 0.3.0) are tagged. Swift-Styles,
+   client 7 and client 8 resolve both from tags, so no bare revision is left in the font graph. Hosts that
+   cap Fonts at 0.2.x must lift that cap.
 5. **StyleTheme scale kinds (decided: format stays):** radius, stroke and marker are not theme scale kinds,
    and spacing must be above zero, so 23 of the 37 foundation dimensions (22 plus `dimension.space.none`)
    stay DTCG-only. The Scale and Surface Studio read them from DTCG.

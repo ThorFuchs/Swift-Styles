@@ -19,7 +19,7 @@ var lines: [String] = []
 
 let projectionData = try Data(contentsOf: FontLibrary.directory.appendingPathComponent("catalog-projection.json"))
 let projection = try FontCatalogProjection(data: projectionData)
-let studio = FontStudio(projection: projection, revision: "b6f6d64e9667468b60346bb034009336c33412d9")
+let studio = FontStudio(projection: projection, revision: "f68485ffdbfa18bd59a9cded4bae3dccc443b748")
 let italicID = "ibm-plex-sans/italic"
 let italicSHA = "0b94c5e981993764db32bf9c610ecc60cbd34ad77ec2f10ba03c64ab75124d8e"
 
