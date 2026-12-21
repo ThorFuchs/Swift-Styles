@@ -4,7 +4,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 
 | Import | Use |
 |---|---|
-| `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. |
+| `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. `DTCGResolver.foundation(colors:)` reads the Graphics-Design foundation scale. |
 | `DocumentStyles` | Theme roles, overrides, validation, CSS and Typst projections. Resource evidence is experimental SPI. |
 | `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
@@ -53,9 +53,13 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - The six built-in themes and legacy token encodings have reference cases. The compatibility suite checks 120 lines of sorted-key JSON.
 - The adapter converts CSS pixel sizes to the destination scale's unit. The reference profile uses 16 CSS pixels per rem. 18 px becomes 1.125 rem and 13.5 typographic points.
 - The portable test exercises all 58 tiles from Paint with two token palettes and checks all 169 missing-channel cases for each palette. This verifies SVG generation and binding validation. Visual parity, raster and PDF output remain separate checks.
-- Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 Regular, Bold and Italic files and compares them with what Chromium loaded and what Typst embedded. Native Apple rendering is not checked yet.
+- Synthetic font identities exercise evidence and strict failure paths. The Petrol run hashes the bound Source Sans 3 Regular, Bold and Italic files and compares them with what Chromium loaded and what Typst embedded. On macOS, Core Text lays out the same sample from the verified files, and every role of the sample (heading, paragraph, strong, emphasis) must have a run with its bound face.
 
-- On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Command-S and Option-Command-S undo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
+- Every one of the 58 catalog fills, bound through the Surface Studio channels, compiles with text contrast of at least 4.5:1 and reaches CSS, Typst and SVG in light and dark (`everyCatalogFillReachesEveryTargetInBothModes`).
+- The Graphics-Design foundation scale (75 tokens, paths unchanged) resolves strictly as DTCG 2025.10; its ten semantic colours resolve only against a supplied colour source and map to the `StyleTheme` colours of every built-in theme.
+- Color, Scale, Surface and Font edits share one draft with undo and redo; a refused edit records nothing.
+
+- On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Shift-Command-Z, Command-S and Option-Command-S undo, redo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
 
 - Client 7 shapes “B O office” in Source Sans 3 Regular through Swift-Typography (4f51934, HarfBuzz and FreeType) and fills the line with the Petrol header surface through `GlyphSurface`. It checks nine glyphs for ten characters with UTF-8 clusters 0–5 and 7–9 (the ff ligature), three contours for B, two for O, a space with an advance and no contour, one fill for the line, the stroke after the fill and the text kept in the SVG. The client and the package share the Typography pin. Color emoji and band geometry are not covered.
 
@@ -65,4 +69,4 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 
 Qualify the supported Swift toolchains, the Apple UI products, the package graph and each consumer separately. Complete source-preserving interchange, document-scoped selection and the studio workflow before switching users. Existing packaged resolver examples are compatibility inputs. Validate new interchange against the appropriate DTCG 2025.10 schema. Avoid combining a legacy and a replacement package that offer the same module.
 
-See [source provenance and licenses](PROVENANCE.md).
+See [release preparation](Docs/Release.md) for products, checks, migration notes and blockers, and [source provenance and licenses](PROVENANCE.md).
