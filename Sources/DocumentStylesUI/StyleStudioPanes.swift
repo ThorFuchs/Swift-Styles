@@ -350,7 +350,7 @@ private struct SurfaceBindingEditor: View {
 
     private func channelBinding(_ name: String) -> Binding<String?> {
         Binding(get: { binding.channels.first { $0.name == name }?.token?.description },
-                set: { value in model.edit { try $0.setTileChannel(binding.name, channel: name, token: value.map(TokenPath.init)) } })
+                set: { value in model.edit { try $0.setTileChannel(binding.name, channel: name, token: value.map { TokenPath($0) }) } })
     }
 
     private func set(_ keyPath: WritableKeyPath<TilePlacement, Double>, _ value: Double) {
