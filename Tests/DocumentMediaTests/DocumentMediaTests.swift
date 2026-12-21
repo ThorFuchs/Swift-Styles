@@ -53,7 +53,7 @@ private func sha256(_ data: Data) -> String { ResourceDigest.sha256(data) }
     #expect(registry.resolve(MediaReference(provider: "test-stickers", id: "sun", revision: "r2", variant: "outline")).availability
             == .variantMissing("outline"))
     try Data("<svg/>".utf8).write(to: directory.appendingPathComponent("sun.svg"))
-    #expect(registry.resolve(old).availability == .fileUnverified("sun.svg"))
+    #expect(registry.resolve(old).availability == .digestMismatch("sun.svg"))
 }
 
 @Test func aManifestWithoutRightsOrWithEscapingPathsIsRefused() throws {
@@ -84,4 +84,92 @@ private func sha256(_ data: Data) -> String { ResourceDigest.sha256(data) }
         #expect(!css.contains("sun.svg") && !css.contains("test-stickers"), "styles name no motif")
         #expect(registry.resolve(reference) == before, "the motif's bytes stay as the provider ships them")
     }
+}
+
+/// A provider in the extended manifest: a collection, resource revisions, statuses and a preview.
+private func stickers() throws -> URL {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("media-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let full = Data("full chair bytes".utf8), small = Data("small chair".utf8), lanyard = Data("lanyard".utf8)
+    try full.write(to: directory.appendingPathComponent("chair.png"))
+    try small.write(to: directory.appendingPathComponent("chair-24.png"))
+    try lanyard.write(to: directory.appendingPathComponent("lanyard.png"))
+    let manifest: [String: Any] = [
+        "format": "swift-styles.media-provider/1", "provider": "test-stickers", "revision": "pack-3",
+        "catalogRevision": "R1", "items": [
+            ["id": "meetings.one-to-one", "title": "One to one", "license": "CC0-1.0", "provenance": "drawn for this test",
+             "collection": "business-studio", "version": "1", "status": "admitted",
+             "keywords": ["chair", "meeting"], "accessibilityLabel": "Two chairs facing each other",
+             "variants": [
+                ["name": "original", "file": "chair.png", "sha256": sha256(full), "mediaType": "image/png",
+                 "role": "original", "width": 512, "height": 512, "bytes": full.count],
+                ["name": "preview", "file": "chair-24.png", "sha256": sha256(small), "mediaType": "image/png",
+                 "role": "preview", "width": 24, "height": 24, "bytes": small.count]]],
+            ["id": "meetings.lanyard", "title": "Lanyard", "license": "pending", "provenance": "pilot",
+             "collection": "business-studio", "version": "1", "status": "candidate",
+             "variants": [["name": "original", "file": "lanyard.png", "sha256": sha256(lanyard), "mediaType": "image/png"]]],
+        ]]
+    try JSONSerialization.data(withJSONObject: manifest).write(to: directory.appendingPathComponent(OfflineMediaProvider.manifestName))
+    return directory
+}
+
+@Test func aSelectionPinsCollectionRevisionsAndDigest() throws {
+    let registry = MediaRegistry([try OfflineMediaProvider(directory: try stickers())])
+    let chosen = try #require(registry.select(provider: "test-stickers", item: "meetings.one-to-one"))
+    #expect(chosen.collection == "business-studio" && chosen.resourceRevision == "1" && chosen.catalogRevision == "R1")
+    #expect(chosen.sha256 == sha256(Data("full chair bytes".utf8)))
+    #expect(registry.resolve(chosen).availability == .available)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let saved = try encoder.encode(chosen)
+    #expect(try encoder.encode(JSONDecoder().decode(MediaReference.self, from: saved)) == saved)
+    // A reference without the new fields encodes exactly as before.
+    let plain = String(decoding: try encoder.encode(MediaReference(provider: "p", id: "i", revision: "r")), as: UTF8.self)
+    #expect(plain == #"{"id":"i","provider":"p","revision":"r"}"#)
+}
+
+@Test func everyMissIsItsOwnState() throws {
+    let directory = try stickers()
+    var registry = MediaRegistry([try OfflineMediaProvider(directory: directory)])
+    let chosen = try #require(registry.select(provider: "test-stickers", item: "meetings.one-to-one"))
+    var other = chosen
+    other.collection = "home-office"
+    #expect(registry.resolve(other).availability == .collectionMissing("home-office"))
+    other = chosen
+    other.resourceRevision = "2"
+    #expect(registry.resolve(other).availability == .revisionUnavailable(stored: "2", installed: "1"))
+    other = chosen
+    other.sha256 = String(repeating: "0", count: 64)
+    #expect(registry.resolve(other).availability == .selectionChanged(expected: other.sha256!, found: chosen.sha256!))
+    let candidate = MediaReference(provider: "test-stickers", id: "meetings.lanyard", revision: "pack-3")
+    #expect(registry.resolve(candidate).availability == .notAdmitted(.candidate))
+    #expect(registry.select(provider: "test-stickers", item: "meetings.lanyard") == nil)
+    registry.validate = { variant, _ in variant.mediaType == "image/png" ? "not a PNG" : nil }
+    #expect(registry.resolve(chosen).availability == .invalidContent("not a PNG"))
+    registry.validate = nil
+    try FileManager.default.removeItem(at: directory.appendingPathComponent("chair.png"))
+    #expect(registry.resolve(chosen).availability == .fileMissing("chair.png"))
+    #expect(registry.resolve(chosen).reference == chosen)
+}
+
+@Test func searchAndPreviewWorkWithoutReadingFilesAndHonorAdmission() throws {
+    let production = MediaRegistry([try OfflineMediaProvider(directory: try stickers())])
+    #expect(production.search("chair").map(\.item.id) == ["meetings.one-to-one"])
+    #expect(production.search("").map(\.item.id) == ["meetings.one-to-one"], "candidates stay out of production pickers")
+    let review = MediaRegistry(production.providers.values.map { $0 }, admitting: [.admitted, .candidate])
+    #expect(review.search("", collection: "business-studio").map(\.item.id) == ["meetings.one-to-one", "meetings.lanyard"], "provider order, then manifest order")
+    let hit = try #require(production.search("meeting").first)
+    let preview = production.preview(hit.reference)
+    #expect(preview.availability == .available && preview.variant?.role == "preview" && preview.variant?.width == 24)
+    #expect(hit.item.accessibilityLabel == "Two chairs facing each other")
+}
+
+@Test func supplyingTheProviderLaterResolvesWithoutAStaleMiss() throws {
+    var registry = MediaRegistry()
+    let stored = MediaReference(provider: "test-stickers", id: "meetings.one-to-one", revision: "pack-3",
+                                collection: "business-studio", resourceRevision: "1",
+                                sha256: sha256(Data("full chair bytes".utf8)))
+    #expect(registry.resolve(stored).availability == .providerMissing)
+    registry.register(try OfflineMediaProvider(directory: try stickers()))
+    #expect(registry.resolve(stored).availability == .available)
 }
