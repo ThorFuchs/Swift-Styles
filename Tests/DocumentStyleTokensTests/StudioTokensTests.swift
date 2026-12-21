@@ -80,3 +80,13 @@ import Testing
     try draft.undo()
     #expect(draft.sources == original && !draft.hasChanges && draft.canRedo)
 }
+
+@Test func theScaleStudioListsEveryFoundationDimensionFromDTCG() throws {
+    // Radius, stroke and marker steps are not StyleTheme scale kinds; the studio reads them from DTCG.
+    let document = try DTCGResolver.foundation().document
+    let sources = StyleProjectSources(resolver: document, resources: .object([:]), styles: .object([:]))
+    let scale = StudioTokens(sources).scale.map(\.id)
+    #expect(scale.filter { $0.hasPrefix("dimension.") }.count == 37)
+    #expect(scale.contains("dimension.radius.m") && scale.contains("dimension.space.none") && scale.contains("typography.code"))
+    #expect(StudioTokens(sources)["dimension.stroke.2xs"]?.slots[.light]?.value["value"]?.numberValue == 0.5)
+}

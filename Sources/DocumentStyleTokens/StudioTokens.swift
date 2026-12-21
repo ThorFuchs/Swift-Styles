@@ -86,16 +86,18 @@ public struct StudioTokens: Equatable, Sendable {
         }
     }
 
-    private static func walk(_ node: JSONValue, _ prefix: [String],
+    private static func walk(_ node: JSONValue, _ prefix: [String], type inherited: String? = nil,
                              _ found: (TokenPath, StudioToken.Kind, String?, JSONValue) -> Void) {
         guard case .object(let members) = node else { return }
+        // A group's `$type` applies below it, as in the resolver.
+        let type = members["$type"]?.stringValue ?? inherited
         if let value = members["$value"] {
-            let kind = members["$type"]?.stringValue.flatMap(StudioToken.Kind.init(rawValue:)) ?? .other
+            let kind = type.flatMap(StudioToken.Kind.init(rawValue:)) ?? .other
             found(TokenPath(prefix.joined(separator: ".")), kind, members["$description"]?.stringValue, value)
             return
         }
         for (key, child) in members.sorted(by: { $0.key < $1.key }) where !key.hasPrefix("$") {
-            walk(child, prefix + [key], found)
+            walk(child, prefix + [key], type: type, found)
         }
     }
 }
