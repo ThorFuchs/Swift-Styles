@@ -38,7 +38,7 @@ let package = Package(
         .default(enabledTraits: []),
     ],
     dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-Color.git", from: "0.1.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Color.git", from: "0.2.0"),
         // Pack-aware Typography 0.2.0 (exact faces, `packNotLinked`). It brings Swift-Fonts 0.3.0. Consumers that pin
         // Typography by a bare revision (the CT-D01 candidate in Swift-DesignTokens PR #6 pins 65d86b5) must move
         // to the tag in the same switch: SwiftPM refuses two revisions of one package.

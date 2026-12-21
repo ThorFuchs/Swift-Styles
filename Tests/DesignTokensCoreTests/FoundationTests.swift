@@ -83,3 +83,30 @@ import Testing
     let partial = JSONValue.object(["color": .object(["named": .object(["white": color("#FFFFFF")])])])
     #expect(throws: DesignTokenError.self) { try DTCGResolver.foundation(colors: partial).resolveStrict() }
 }
+
+@Test func swiftColorsCatalogCompletesTheFoundationInBothModes() throws {
+    let resolver = try DTCGResolver.foundationWithColorCatalog()
+    let light = try resolver.resolveStrict()
+    let dark = try resolver.resolveStrict(context: ["mode": "dark"])
+    // All 414 Graphics-Design paths: 149 named, 180 ramp, 10 semantic, 75 scale.
+    #expect(light.values.count == 414 && dark.values.count == 414)
+    #expect(light.values.keys.filter { $0.description.hasPrefix("color.named.") }.count == 149)
+    #expect(light.values.keys.filter { $0.description.hasPrefix("color.ramp.") }.count == 180)
+    #expect(light.color("color.semantic.paper") == light.color("color.named.white"))
+    #expect(light.color("color.semantic.ink") == light.color("color.ramp.slate.950"))
+    #expect(dark.color("color.semantic.paper") == dark.color("color.ramp.slate.950"))
+    #expect(dark.color("color.semantic.ink") == dark.color("color.ramp.slate.50"))
+    // Text roles hold 4.5:1 on the paper in both modes, on the provider's own values.
+    func luminance(_ c: RGBColor) -> Double {
+        func f(_ x: Double) -> Double { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * f(c.red) + 0.7152 * f(c.green) + 0.0722 * f(c.blue)
+    }
+    for theme in [light, dark] {
+        let paper = try #require(theme.color("color.semantic.paper"))
+        for role in ["ink", "muted", "accent", "secondary", "positive", "negative", "warning"] {
+            let text = try #require(theme.color(TokenPath("color.semantic.\(role)")))
+            let (hi, lo) = (max(luminance(text), luminance(paper)), min(luminance(text), luminance(paper)))
+            #expect((hi + 0.05) / (lo + 0.05) >= 4.5, "\(role) in \(theme.name)")
+        }
+    }
+}

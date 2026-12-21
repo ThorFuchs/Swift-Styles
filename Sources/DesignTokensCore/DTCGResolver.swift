@@ -74,6 +74,13 @@ public struct DTCGResolver: Sendable {
         return DTCGResolver(document: .object(root))
     }
 
+    /// The foundation with Swift-Color's bundled catalogue as its colour source: all 414 Graphics-Design
+    /// paths (329 concrete colours under `color.named` and `color.ramp`, 75 scale tokens, 10 semantic
+    /// roles) and the `mode` modifier. Works offline.
+    public static func foundationWithColorCatalog() throws -> DTCGResolver {
+        try foundation(colors: JSONValue(data: ColorCatalog.bundledDTCGData()))
+    }
+
     /// Modifier name → available context names.
     public var modifiers: [String: [String]] {
         (document["modifiers"]?.objectValue ?? [:]).mapValues { ($0["contexts"]?.objectValue ?? [:]).keys.sorted() }

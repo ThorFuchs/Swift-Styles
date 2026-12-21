@@ -8,14 +8,14 @@ here tags, publishes or changes another repository.
 | Product | Depends on | Boundary |
 | --- | --- | --- |
 | `DocumentStyles` | Foundation | Themes, roles, overrides, CSS and Typst projections. No tokens, fonts or UI. |
-| `DesignTokensCore` | Swift-Color (`ColorKit`, `Paint`) | One strict DTCG 2025.10 resolver. Bundled inputs: X07B (legacy), CT-D01, the Graphics-Design foundation scale. No concrete colour catalogue. |
+| `DesignTokensCore` | Swift-Color (`ColorKit`, `Paint`) | One strict DTCG 2025.10 resolver. Bundled inputs: X07B (legacy), CT-D01, the Graphics-Design foundation scale; concrete colours come from Swift-Color's catalogue. |
 | `DocumentStyleTokens` | the two above, Swift-Color | The only place that maps token paths to document roles; style projects, studios' portable models, Surface and Glyph surfaces, Petrol pipeline. |
 | `DesignTokens` | `DesignTokensCore`; Swift-Typography with trait `FontResolution` | Compatibility facade (`Theme`, `TokenValue.font`, `FontBindings`). Without the trait it compiles no Typography. |
 | `DocumentMedia` | `DocumentStyles` (digest only) | Optional media providers, contract v1 ([DocumentMedia.md](DocumentMedia.md)). A pure model client links no media. |
 | `FontLibrary` | Foundation | Personal font library and optional Google Fonts operations. |
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
-The default build fetches only Swift-Color. `FontResolution` adds Swift-Typography `0.2.0` and, through
+The default build fetches only Swift-Color (0.2.0). `FontResolution` adds Swift-Typography `0.2.0` and, through
 it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` checks both graphs in CI.
 
 ## Checks
@@ -38,6 +38,7 @@ it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` c
 | 6-StudioUI | Apple studio windows (macOS CI). |
 | 7-Glyphs | Real shaping filled with a Paint surface. |
 | 8-FontPacks | Opt-in font pack with Fonts and Typography pinned together. |
+| 9-Foundation | The foundation with Swift-Color's catalogue, compared path by path with Graphics-Design. |
 
 ## Migration notes for consumers
 
@@ -52,19 +53,18 @@ it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` c
   Blackletter pack) report `packNotLinked` until the host links the pack. They are never replaced by
   another face.
 - `MediaAvailability` has new cases; a tampered file reports `digestMismatch` instead of `fileUnverified`.
-- The Graphics-Design foundation scale is available as `DTCGResolver.foundation()`, paths unchanged.
-  Its semantic colours need a colour source: `foundation(colors:)`.
+- The Graphics-Design foundation is available as `DTCGResolver.foundationWithColorCatalog()` (all 414
+  paths, light and dark), or `foundation(colors:)` with another colour source. Paths are unchanged.
 - `StyleThemeDTCG.export(_:)` writes any `StyleTheme` as a DTCG 2025.10 resolver document (light and dark
   through a `mode` modifier, rem kept as rem); `import(_:)` reads it back equal to the original. All six
   built-in themes and four reader presets are tested both ways.
 
 ## Blockers and changes in adjacent repositories
 
-1. **Swift-Color:** a DTCG projection of the 149 `color.named` and 180 `color.ramp` values with unchanged
-   paths, plus the palettes, gradients and paint presets now in Graphics-Design, is requested in
-   [Swift-Color #5](https://github.com/ThorFuchs/Swift-Color/issues/5). Until then the foundation's semantic
-   colours resolve only against a host-supplied source. Graphics-Design keeps a duplicate of the
-   58-pattern catalogue that is byte-identical to Swift-Color's.
+1. **Swift-Color (done):** Swift-Color 0.2.0 ships the 329 concrete colours (`ColorCatalog.bundledDTCGData()`).
+   `DTCGResolver.foundationWithColorCatalog()` resolves all 414 Graphics-Design paths in both modes;
+   client 9 and `Scripts/check-foundation.py` compare every path and value with the source in CI.
+   Graphics-Design still keeps a duplicate of the 58-pattern catalogue that is byte-identical to Swift-Color's.
 2. **Foundation dark mode (done):** with a colour source the foundation has a `mode` modifier; `light`
    is the unchanged default and `dark` puts the ten roles on other ramp steps. CI checks every text role
    at 4.5:1 or more against the dark paper on the real ramp values.

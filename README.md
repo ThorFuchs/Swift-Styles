@@ -46,7 +46,7 @@ Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 
 Build the `FontResolution` trait in its own `--scratch-path`. A shared `.build` makes `canImport(Typography)` true in a later default build. [Docs/Petrol](Docs/Petrol/README.md) records the first path from a DTCG source to rendered CSS and Typst output.
 
-Use fresh build directories to inspect checkouts. The compatibility build uses Swift-Typography 0.2.0, which brings Swift-Fonts 0.3.0 (pack-aware runtime packs). Clients 3, 4, 7 and 8 resolve exactly this graph from tags. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.1.1 supplies the paint catalog. Keep the explicit root trait for the mixed path graph while investigating transitive resolution. A tagged client needs a compatible semantic version of Typography and its dependencies before release.
+Use fresh build directories to inspect checkouts. The compatibility build uses Swift-Typography 0.2.0, which brings Swift-Fonts 0.3.0 (pack-aware runtime packs). Clients 3, 4, 7 and 8 resolve exactly this graph from tags. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.2.0 supplies the paint catalog and the foundation colour catalogue (`DTCGResolver.foundationWithColorCatalog()`). Keep the explicit root trait for the mixed path graph while investigating transitive resolution. A tagged client needs a compatible semantic version of Typography and its dependencies before release.
 
 ## What the tests establish
 
