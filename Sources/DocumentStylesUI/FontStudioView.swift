@@ -134,7 +134,14 @@ public struct FontStudioView: View {
                              : "The catalog lists this family without files at this revision.")
                             .foregroundStyle(.secondary)
                     } else if faces.isEmpty {
-                        Text("No face of this family matched its recorded digest.").foregroundStyle(.secondary)
+                        let packs = Set(fonts.unavailable.compactMap { id, reason -> String? in
+                            guard id.hasPrefix(item.familyID + "/"), case .packNotLinked(let pack) = reason else { return nil }
+                            return pack
+                        })
+                        Text(packs.isEmpty
+                             ? "No face of this family matched its recorded digest."
+                             : "This family ships in the \(packs.sorted().joined(separator: ", ")) pack, which this app doesn't link.")
+                            .foregroundStyle(.secondary)
                     }
                     ForEach(faces, id: \.faceID) { face in
                         Toggle(isOn: Binding(get: { fonts.contains(face) },

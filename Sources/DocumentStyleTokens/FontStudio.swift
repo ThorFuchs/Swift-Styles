@@ -26,6 +26,8 @@ public struct FontCatalogProjection: Decodable, Equatable, Sendable {
     }
 
     public struct Runtime: Decodable, Equatable, Sendable {
+        /// The opt-in runtime pack that ships the files, such as `sans`; `nil` is the base bundle.
+        public var pack: String?
         public var license: String?
         public var version: String?
         public var faces: [Face]
@@ -49,9 +51,19 @@ public struct FontCatalogProjection: Decodable, Equatable, Sendable {
     public var catalogSource: Source?
     public var families: [Family]
 
-    /// Where the face files live, relative to the provider checkout.
+    /// Where the base bundle's face files live, relative to the provider checkout.
     public static let fontsDirectory = "Sources/Fonts/Resources/Fonts/"
     public static let file = fontsDirectory + "catalog-projection.json"
+
+    /// Where a pack's face files live, relative to the provider checkout: `Sources/FontPacks/Sans/Fonts/`.
+    public static func packDirectory(_ pack: String) -> String {
+        "Sources/FontPacks/\(pack.prefix(1).uppercased() + pack.dropFirst())/Fonts/"
+    }
+
+    /// A face file's path relative to the provider checkout, for the base bundle or its pack.
+    public static func checkoutPath(pack: String?, path: String) -> String {
+        (pack.map(packDirectory) ?? fontsDirectory) + path
+    }
 
     public init(data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
@@ -82,9 +94,12 @@ public struct FontStudioFace: Equatable, Hashable, Sendable {
     public var license: String
     /// Provider URL and revision, or where a personal or downloaded file came from.
     public var provenance: String
+    /// The provider's runtime pack for catalog faces; `nil` for the base bundle and for personal files.
+    /// It locates the file; the identity stays the bytes and face index.
+    public var pack: String?
 
     public init(origin: Origin, familyID: String, familyName: String, faceID: String, file: String, sha256: String,
-                faceIndex: Int, weight: Int, style: String, license: String, provenance: String) {
+                faceIndex: Int, weight: Int, style: String, license: String, provenance: String, pack: String? = nil) {
         self.origin = origin
         self.familyID = familyID
         self.familyName = familyName
@@ -96,6 +111,7 @@ public struct FontStudioFace: Equatable, Hashable, Sendable {
         self.style = style
         self.license = license
         self.provenance = provenance
+        self.pack = pack
     }
 
     /// The resource binding a style project stores for this face.
@@ -105,7 +121,7 @@ public struct FontStudioFace: Equatable, Hashable, Sendable {
         FontResourceBinding(
             provider: provider, revision: revision, catalogRevision: catalogRevision, familyID: familyID,
             familyName: familyName, faceID: faceID, faceIndex: faceIndex, file: file, sha256: sha256,
-            weight: weight, style: style, generic: generic, license: license, alternates: nil)
+            weight: weight, style: style, generic: generic, license: license, alternates: nil, pack: pack)
     }
 }
 
@@ -159,30 +175,71 @@ public struct FontStudio: Sendable {
         projection.families.reduce(into: [:]) { $0[$1.state, default: 0] += 1 }
     }
 
-    /// “Use”: the catalog faces whose files in a local provider checkout match their digests. A
-    /// missing or different file is listed as refused with the reason; no face is offered by name.
-    public func verifiedFaces(fontRoot: URL) -> (faces: [FontStudioFace], refused: [String: String]) {
+    /// Why a catalog face is not offered. Each case is its own state: a pack the host didn't link is
+    /// not a missing file, and neither is a file with other bytes.
+    public enum Unavailable: Equatable, Sendable, CustomStringConvertible {
+        /// The face ships in an opt-in pack the host didn't supply.
+        case packNotLinked(pack: String)
+        /// The file is not where its bundle or pack says it is.
+        case fileMissing(String)
+        /// The file's bytes hash to another digest than the catalog records.
+        case digestMismatch(expected: String, found: String)
+
+        public var description: String {
+            switch self {
+            case .packNotLinked(let pack): "pack \(pack) not linked"
+            case .fileMissing: "file missing"
+            case .digestMismatch(let expected, let found): "digest \(found.prefix(12)), catalog \(expected.prefix(12))"
+            }
+        }
+    }
+
+    /// “Use”: the catalog faces whose files, in the base bundle or a linked pack, match their digests.
+    /// Every other runtime face is listed with why it is unavailable; no face is offered by name, and
+    /// nothing is cached, so a call with more packs linked sees them at once.
+    public func verifiedFaces(files: FontFileRoots) -> (faces: [FontStudioFace], unavailable: [String: Unavailable]) {
         var faces: [FontStudioFace] = []
-        var refused: [String: String] = [:]
+        var unavailable: [String: Unavailable] = [:]
         for family in projection.families where family.state == "runtime" {
+            let pack = family.runtime?.pack
             for face in family.runtime?.faces ?? [] {
-                let file = FontCatalogProjection.fontsDirectory + face.path
-                guard let data = try? Data(contentsOf: fontRoot.appendingPathComponent(file)) else {
-                    refused[face.faceID] = "file missing"
+                let directory: URL
+                if let pack {
+                    guard let root = files.packs[pack] else {
+                        unavailable[face.faceID] = .packNotLinked(pack: pack)
+                        continue
+                    }
+                    directory = root
+                } else {
+                    guard let base = files.base else {
+                        unavailable[face.faceID] = .fileMissing(face.path)
+                        continue
+                    }
+                    directory = base
+                }
+                guard let data = try? Data(contentsOf: directory.appendingPathComponent(face.path)) else {
+                    unavailable[face.faceID] = .fileMissing(face.path)
                     continue
                 }
                 let digest = ResourceDigest.sha256(data)
                 guard digest == face.sha256 else {
-                    refused[face.faceID] = "digest \(digest.prefix(12)), catalog \(face.sha256.prefix(12))"
+                    unavailable[face.faceID] = .digestMismatch(expected: face.sha256, found: digest)
                     continue
                 }
                 faces.append(FontStudioFace(
                     origin: .catalog, familyID: family.familyID, familyName: family.displayName, faceID: face.faceID,
-                    file: file, sha256: digest, faceIndex: face.faceIndex, weight: face.weight, style: face.style,
-                    license: family.runtime?.license ?? "", provenance: "\(provider)@\(revision)"))
+                    file: FontCatalogProjection.checkoutPath(pack: pack, path: face.path), sha256: digest,
+                    faceIndex: face.faceIndex, weight: face.weight, style: face.style,
+                    license: family.runtime?.license ?? "", provenance: "\(provider)@\(revision)", pack: pack))
             }
         }
-        return (faces, refused)
+        return (faces, unavailable)
+    }
+
+    /// The faces of a whole provider checkout: the base bundle and every pack found in it.
+    public func verifiedFaces(fontRoot: URL) -> (faces: [FontStudioFace], refused: [String: String]) {
+        let result = verifiedFaces(files: .checkout(fontRoot))
+        return (result.faces, result.unavailable.mapValues(\.description))
     }
 
     /// A personal or downloaded face, admitted only by explicit choice, with license, provenance and
@@ -282,7 +339,44 @@ extension FontStudioFace {
     public init(binding: FontResourceBinding) {
         self.init(origin: .catalog, familyID: binding.familyID, familyName: binding.familyName, faceID: binding.faceID,
                   file: binding.file, sha256: binding.sha256, faceIndex: binding.faceIndex, weight: binding.weight,
-                  style: binding.style, license: binding.license, provenance: "\(binding.provider)@\(binding.revision)")
+                  style: binding.style, license: binding.license, provenance: "\(binding.provider)@\(binding.revision)",
+                  pack: binding.pack)
+    }
+}
+
+/// Where the host has the provider's face files: the base bundle and each runtime pack it links.
+///
+/// The host decides which packs exist at runtime, for example from the resource bundles of the pack
+/// products it links. Discovery never depends on this; only verification does. Nothing is copied
+/// into the base bundle and nothing is downloaded.
+public struct FontFileRoots: Equatable, Sendable {
+    /// The base bundle's font directory, or `nil` when the host has none.
+    public var base: URL?
+    /// Each linked pack's font directory by pack ID, such as `sans`.
+    public var packs: [String: URL]
+
+    public init(base: URL?, packs: [String: URL] = [:]) {
+        self.base = base
+        self.packs = packs
+    }
+
+    /// A provider checkout: the base bundle plus the packs in `linked`, or every pack directory
+    /// present in the checkout when `linked` is `nil`.
+    public static func checkout(_ root: URL, linked: Set<String>? = nil) -> FontFileRoots {
+        let base = root.appendingPathComponent(FontCatalogProjection.fontsDirectory)
+        var packs: [String: URL] = [:]
+        let packsDirectory = root.appendingPathComponent("Sources/FontPacks")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: packsDirectory.path)) ?? []
+        for name in names {
+            let pack = name.lowercased()
+            guard linked.map({ $0.contains(pack) }) ?? true else { continue }
+            let directory = root.appendingPathComponent(FontCatalogProjection.packDirectory(pack))
+            var isDirectory: ObjCBool = false
+            if FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue {
+                packs[pack] = directory
+            }
+        }
+        return FontFileRoots(base: base, packs: packs)
     }
 }
 

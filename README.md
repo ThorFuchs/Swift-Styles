@@ -39,6 +39,7 @@ swift test --package-path Clients/3-FontResolution --disable-dependency-cache
 PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
 swift test --package-path Clients/5-Petrol --disable-dependency-cache
 swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
+swift run --package-path Clients/8-FontPacks font-packs <out-dir>
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 ```
@@ -57,6 +58,8 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 - On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Command-S and Option-Command-S undo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
 
 - Client 7 shapes “B O office” in Source Sans 3 Regular through Swift-Typography (98e9ccc, HarfBuzz and FreeType) and fills the line with the Petrol header surface through `GlyphSurface`. It checks nine glyphs for ten characters with UTF-8 clusters 0–5 and 7–9 (the ff ligature), three contours for B, two for O, a space with an advance and no contour, one fill for the line, the stroke after the fill and the text kept in the SVG. The package keeps its own Typography pin at `65d86b5`; only the client uses the newer revision. Color emoji and band geometry are not covered.
+
+- Font Studio reads the projection's `runtime.pack` and verifies each face in the base bundle or in the pack the host links (`FontFileRoots`). A face of an unlinked pack is `packNotLinked`, distinct from a missing file or other bytes; discovery never depends on what is linked. Bindings keep `pack`. Client 8 links the Sans pack from Swift-Fonts and checks IBM Plex Sans Italic against Swift-Typography's resolver, with both revisions pinned together (Swift-Fonts `b6f6d64`, whose sources equal main `24c97bf`, and Swift-Typography `4f51934`).
 
 ## Before adoption
 

@@ -157,10 +157,12 @@ public struct FontResourceBinding: Codable, Equatable, Sendable {
     /// Other bound faces of the same family, by selector, such as the bold cut. They are named
     /// explicitly: two bindings never form a family just because their names agree.
     public var alternates: [String]?
+    /// The provider's opt-in runtime pack that ships the file, such as `sans`; `nil` for the base bundle.
+    public var pack: String?
 
     public init(provider: String, revision: String, catalogRevision: String?, familyID: String, familyName: String,
                 faceID: String, faceIndex: Int, file: String, sha256: String, weight: Int, style: String,
-                generic: GenericFontFamily, license: String, alternates: [String]? = nil) {
+                generic: GenericFontFamily, license: String, alternates: [String]? = nil, pack: String? = nil) {
         self.provider = provider
         self.revision = revision
         self.catalogRevision = catalogRevision
@@ -175,6 +177,7 @@ public struct FontResourceBinding: Codable, Equatable, Sendable {
         self.generic = generic
         self.license = license
         self.alternates = alternates
+        self.pack = pack
     }
 }
 

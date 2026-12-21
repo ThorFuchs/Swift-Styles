@@ -42,22 +42,34 @@ public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
 public final class FontSessionModel {
     public private(set) var faces: [FontStudioFace] = []
     public let studio: FontStudio?
-    /// The faces of the catalog whose bytes were checked, and those refused with the reason.
-    public let verified: [FontStudioFace]
-    public let refused: [String: String]
+    /// The faces of the catalog whose bytes were checked, and why each other runtime face isn't offered.
+    public private(set) var verified: [FontStudioFace] = []
+    public private(set) var unavailable: [String: FontStudio.Unavailable] = [:]
+    public var refused: [String: String] { unavailable.mapValues(\.description) }
 
     /// - Parameters:
     ///   - studio: The provider catalog, or `nil` when the host has none.
-    ///   - fontRoot: The provider checkout the catalog's files are relative to.
-    public init(studio: FontStudio?, fontRoot: URL?) {
+    ///   - files: The base bundle and the runtime packs the host links.
+    public init(studio: FontStudio?, files: FontFileRoots?) {
         self.studio = studio
-        if let studio, let fontRoot {
-            let result = studio.verifiedFaces(fontRoot: fontRoot)
+        relink(files)
+    }
+
+    /// A provider checkout with every pack it contains.
+    public convenience init(studio: FontStudio?, fontRoot: URL?) {
+        self.init(studio: studio, files: fontRoot.map { FontFileRoots.checkout($0) })
+    }
+
+    /// Verifies again with other linked packs, for example after the host loaded one. Faces already
+    /// in the session stay; nothing from an earlier answer is kept.
+    public func relink(_ files: FontFileRoots?) {
+        if let studio, let files {
+            let result = studio.verifiedFaces(files: files)
             verified = result.faces
-            refused = result.refused
+            unavailable = result.unavailable
         } else {
             verified = []
-            refused = [:]
+            unavailable = [:]
         }
     }
 

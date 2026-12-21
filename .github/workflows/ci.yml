@@ -52,6 +52,11 @@ jobs:
       - name: Glyph fill with real shaping (Swift-Typography 98e9ccc)
         working-directory: Swift-Styles
         run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
+      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
+          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
       - name: Font provider at the bound revision
         uses: actions/checkout@v4
         with:
@@ -108,6 +113,11 @@ jobs:
       - name: Petrol client
         working-directory: Swift-Styles
         run: swift test --package-path Clients/5-Petrol
+      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
+          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
       - name: Font provider at the bound revision
         uses: actions/checkout@v4
         with:
