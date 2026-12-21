@@ -57,6 +57,7 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 
 - Every one of the 58 catalog fills, bound through the Surface Studio channels, compiles with text contrast of at least 4.5:1 and reaches CSS, Typst and SVG in light and dark (`everyCatalogFillReachesEveryTargetInBothModes`).
 - The Graphics-Design foundation scale (75 tokens, paths unchanged) resolves strictly as DTCG 2025.10; its ten semantic colours resolve only against a supplied colour source and map to the `StyleTheme` colours of every built-in theme.
+- The six built-in themes and four reader presets export as DTCG 2025.10 resolver documents, resolve strictly in both modes (rem on a 16 px base) and read back byte-identical (`StyleThemeDTCG`).
 - Color, Scale, Surface and Font edits share one draft with undo and redo; a refused edit records nothing.
 
 - On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Shift-Command-Z, Command-S and Option-Command-S undo, redo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.

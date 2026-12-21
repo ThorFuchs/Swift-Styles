@@ -54,6 +54,9 @@ it, Swift-Fonts `b6f6d64`, swift-crypto and swift-asn1. `Scripts/check-graph.py`
 - `MediaAvailability` has new cases; a tampered file reports `digestMismatch` instead of `fileUnverified`.
 - The Graphics-Design foundation scale is available as `DTCGResolver.foundation()`, paths unchanged.
   Its semantic colours need a colour source: `foundation(colors:)`.
+- `StyleThemeDTCG.export(_:)` writes any `StyleTheme` as a DTCG 2025.10 resolver document (light and dark
+  through a `mode` modifier, rem kept as rem); `import(_:)` reads it back equal to the original. All six
+  built-in themes and four reader presets are tested both ways.
 
 ## Blockers and changes in adjacent repositories
 
