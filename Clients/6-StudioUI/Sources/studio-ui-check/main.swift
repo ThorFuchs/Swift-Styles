@@ -209,7 +209,9 @@ Task { @MainActor in
         // Keyboard: undo, apply for all uses, apply only here.
         await key("z", code: 6, .command, in: reportWindow)
         check(!report.hasChanges, "Command-Z undoes in the key window", report.message ?? "draft still changed")
+        // A real Shift-Command-Z reports "Z" or "z" depending on the layout; try the shifted form first.
         await key("Z", code: 6, [.command, .shift], in: reportWindow)
+        if !report.canUndo { await key("z", code: 6, [.command, .shift], in: reportWindow) }
         check(report.hasChanges && report.hex("color.pattern", .dark) == "#335C62" && !report.canRedo,
               "Shift-Command-Z redoes the undone edit", report.message ?? "redo did not restore the edit")
         report.edit { try $0.setColor("color.pattern", mode: .dark, hex: "#335C62") }
