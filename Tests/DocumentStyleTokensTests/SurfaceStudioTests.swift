@@ -205,11 +205,17 @@ private let channelTokens: [String: TokenPath] = [
     #expect(abs(rotated.cellWidth - 19) < 1e-9 && abs(rotated.cellHeight - 12) < 1e-9)
     #expect(abs(rotated.placement.rotation - 23) < 1e-9 && abs(rotated.placement.anchorX - direct.anchorX) < 1e-9
             && abs(rotated.placement.anchorY - direct.anchorY) < 1e-9)
-    do {
-        _ = try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, basis: (12, 0), (3, 12))
+    // A plain Result instead of a typed `catch .shear`: Xcode's Swift 6.3 crashes on that pattern in SILGen.
+    let sheared = Result { try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, basis: (12, 0), (3, 12)) }
+    switch sheared {
+    case .failure(let error as TilePlacement.Invalid):
+        if case .shear(let degrees) = error {
+            #expect(abs(degrees - atan(3.0 / 12) * 180 / .pi) < 1e-9)
+        } else {
+            Issue.record("expected a shear, got \(error)")
+        }
+    default:
         Issue.record("a sheared basis was accepted")
-    } catch .shear(let degrees) {
-        #expect(abs(degrees - atan(3.0 / 12) * 180 / .pi) < 1e-9)
     }
     #expect(throws: TilePlacement.Invalid.mirrored) {
         try TilePlacement.fromRhoe(anchorX: 0, anchorY: 0, phaseX: 0, phaseY: 0, basis: (12, 0), (0, -12))
