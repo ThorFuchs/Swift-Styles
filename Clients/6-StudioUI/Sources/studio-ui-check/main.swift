@@ -209,6 +209,9 @@ Task { @MainActor in
         // Keyboard: undo, apply for all uses, apply only here.
         await key("z", code: 6, .command, in: reportWindow)
         check(!report.hasChanges, "Command-Z undoes in the key window", report.message ?? "draft still changed")
+        await key("Z", code: 6, [.command, .shift], in: reportWindow)
+        check(report.hasChanges && report.hex("color.pattern", .dark) == "#335C62" && !report.canRedo,
+              "Shift-Command-Z redoes the undone edit", report.message ?? "redo did not restore the edit")
         report.edit { try $0.setColor("color.pattern", mode: .dark, hex: "#335C62") }
         await key("s", code: 1, .command, in: reportWindow)
         check(report.lastResult?.revision == 1 && !report.hasChanges, "Command-S applies to all uses",
@@ -260,7 +263,7 @@ Task { @MainActor in
             snapshot(reportWindow, "report-\(section.rawValue)")
         }
         // Toolbar items bridged into NSToolbar are found by their names; identifiers inside the content.
-        for name in ["All Uses", "Only Here", "Undo", "Cancel", "Discover"] {
+        for name in ["All Uses", "Only Here", "Undo", "Redo", "Cancel", "Discover"] {
             check(labels.contains(name), "“\(name)” is reachable for assistive technology")
         }
         for id in ["style-studio.diagnostics", "font-studio.tab"] {

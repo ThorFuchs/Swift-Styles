@@ -75,6 +75,11 @@ public struct StyleStudioView: View {
                 .disabled(!model.canUndo)
                 .help("Undo the last edit of this window")
                 .accessibilityIdentifier("style-studio.undo")
+            Button("Redo", systemImage: "arrow.uturn.forward") { model.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!model.canRedo)
+                .help("Redo the last undone edit of this window")
+                .accessibilityIdentifier("style-studio.redo")
         }
         ToolbarItem(placement: .cancellationAction) {
             Button("Cancel") { if model.hasChanges { confirmCancel = true } }

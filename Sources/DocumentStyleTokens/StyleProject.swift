@@ -55,6 +55,7 @@ public enum StyleProjectError: Error, Equatable, Sendable {
     case notATypography(String)
     case paintNotFound(String)
     case nothingToUndo
+    case nothingToRedo
     case revisionConflict(expected: Int, found: Int)
     case damaged(String)
 }
@@ -94,6 +95,7 @@ public struct StyleProjectDraft: Sendable {
     /// The revision the draft was opened at; saving checks it.
     public let baseRevision: Int
     private var history: [StyleProjectSources] = []
+    private var future: [StyleProjectSources] = []
 
     public init(sources: StyleProjectSources, baseRevision: Int = 0) {
         self.sources = sources
@@ -101,7 +103,17 @@ public struct StyleProjectDraft: Sendable {
     }
 
     public var canUndo: Bool { !history.isEmpty }
+    public var canRedo: Bool { !future.isEmpty }
     public var hasChanges: Bool { !history.isEmpty }
+
+    /// Runs one edit on a copy. Only an edit that succeeds is recorded; it clears what undo took back.
+    private mutating func record(_ change: (inout StyleProjectSources) throws -> Void) throws {
+        var next = sources
+        try change(&next)
+        history.append(sources)
+        future.removeAll()
+        sources = next
+    }
 
     /// Where a token is defined: a set source, or a context of a modifier.
     private func locations(of path: TokenPath, context: (modifier: String, name: String)?) -> [[String]] {
@@ -160,8 +172,7 @@ public struct StyleProjectDraft: Sendable {
         guard let location = locations(of: path, context: context).last else {
             throw StyleProjectError.tokenNotFound(path.description)
         }
-        history.append(sources)
-        try Self.replace(&sources.resolver, location + ["$value"], with: value)
+        try record { try Self.replace(&$0.resolver, location + ["$value"], with: value) }
     }
 
     /// Sets one member of a `typography` token, such as `fontSize`.
@@ -173,17 +184,17 @@ public struct StyleProjectDraft: Sendable {
         guard Self.navigate(sources.resolver, location + ["$value", member]) != nil else {
             throw StyleProjectError.notATypography(path.description)
         }
-        history.append(sources)
-        try Self.replace(&sources.resolver, location + ["$value", member], with: value)
+        try record { try Self.replace(&$0.resolver, location + ["$value", member], with: value) }
     }
 
     /// Points a paint binding at another tile of the catalog; ID and key change together.
     public mutating func setTile(_ binding: String, pattern idOrKey: String, catalog: TileCatalog? = nil) throws {
         guard sources.resources["paints"]?[binding] != nil else { throw StyleProjectError.paintNotFound(binding) }
         let pattern = try (catalog ?? TileCatalog.bundled()).pattern(idOrKey)
-        history.append(sources)
-        try sources.resources.set(["paints", binding, "pattern"][...], to: .string(pattern.id))
-        try sources.resources.set(["paints", binding, "key"][...], to: .string(pattern.key))
+        try record {
+            try $0.resources.set(["paints", binding, "pattern"][...], to: .string(pattern.id))
+            try $0.resources.set(["paints", binding, "key"][...], to: .string(pattern.key))
+        }
     }
 
     /// Binds one channel of a tile to a color token, or removes the binding with `nil`. The compile
@@ -212,10 +223,11 @@ public struct StyleProjectDraft: Sendable {
     /// this explicit step; nothing is adopted by opening or previewing.
     public mutating func setFontBinding(_ selector: String, _ binding: FontResourceBinding) throws {
         let value = try JSONValue(data: JSONEncoder().encode(binding))
-        history.append(sources)
-        var fonts = sources.resources["fonts"]?.objectValue ?? [:]
-        fonts[selector] = value
-        try sources.resources.set(["fonts"][...], to: .object(fonts))
+        try record {
+            var fonts = $0.resources["fonts"]?.objectValue ?? [:]
+            fonts[selector] = value
+            try $0.resources.set(["fonts"][...], to: .object(fonts))
+        }
     }
 
     /// Sets the cell size tokens. Without `height` the cell is square.
@@ -230,15 +242,22 @@ public struct StyleProjectDraft: Sendable {
         guard case .object(var paint)? = sources.resources["paints"]?[binding] else {
             throw StyleProjectError.paintNotFound(binding)
         }
-        history.append(sources)
         change(&paint)
-        try sources.resources.set(["paints", binding][...], to: .object(paint))
+        try record { try $0.resources.set(["paints", binding][...], to: .object(paint)) }
     }
 
     /// Takes back the last edit.
     public mutating func undo() throws {
         guard let previous = history.popLast() else { throw StyleProjectError.nothingToUndo }
+        future.append(sources)
         sources = previous
+    }
+
+    /// Makes the last undone edit again. A new edit after an undo drops what could be redone.
+    public mutating func redo() throws {
+        guard let next = future.popLast() else { throw StyleProjectError.nothingToRedo }
+        history.append(sources)
+        sources = next
     }
 }
 

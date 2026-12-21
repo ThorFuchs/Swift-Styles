@@ -44,3 +44,39 @@ import Testing
     #expect(abs(try #require(StudioColor.contrast("#000000", "#FFFFFF")) - 21) < 0.001)
     #expect(try #require(StudioColor.contrast("#0B3C44", "#F5F9F9")) > 4.5)
 }
+
+@Test func everyStudioSharesOneUndoAndRedoHistory() throws {
+    let original = try Petrol.sources()
+    var draft = StyleProjectDraft(sources: original)
+    try draft.setColor("color.pattern", mode: .dark, hex: "#335c62")          // Color Studio
+    let afterColor = draft.sources
+    try draft.setDimension("space.paragraph", mode: .light, value: 10)         // Scale Studio
+    let afterScale = draft.sources
+    try draft.setTilePlacement("surface.header", TilePlacement(phaseX: 0.25))  // Surface Studio
+    let afterSurface = draft.sources
+
+    try draft.undo()
+    try draft.undo()
+    #expect(draft.sources == afterColor && draft.canRedo)
+    try draft.redo()
+    #expect(draft.sources == afterScale)
+    try draft.redo()
+    #expect(draft.sources == afterSurface && !draft.canRedo)
+    #expect(throws: StyleProjectError.nothingToRedo) { try draft.redo() }
+
+    // A new edit after an undo drops what could be redone.
+    try draft.undo()
+    try draft.setFontSize("font.heading.1", mode: .dark, value: 28)
+    #expect(!draft.canRedo)
+
+    // A refused edit records nothing: undo then takes back the last real edit.
+    let before = draft.sources
+    #expect(throws: StudioEditError.self) { try draft.setDimension("space.paragraph", mode: .light, value: -1) }
+    #expect(throws: (any Error).self) { try draft.setTile("surface.header", pattern: "no-such-tile") }
+    #expect(draft.sources == before)
+    try draft.undo()
+    #expect(draft.sources == afterScale)
+    try draft.undo()
+    try draft.undo()
+    #expect(draft.sources == original && !draft.hasChanges && draft.canRedo)
+}

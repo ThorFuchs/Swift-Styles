@@ -97,6 +97,11 @@ provider later resolves the same reference without any stale state.
 `search(_:collection:)` lists admitted motifs with a ready reference, in provider order and then manifest
 order, without reading files. `preview(_:)` resolves the motif's preview variant for a picker.
 
+`MediaPicker` holds one window's picker state over a shared registry: `MediaCategory` groups provider
+IDs (for example stickers and illustrations), with collection, query, results and the chosen reference.
+Categories whose provider isn't linked are hidden. Choosing changes nothing until the host stores the
+reference in the document; the style draft and its undo history never contain motifs.
+
 ## Changes from the first version
 
 - New optional fields on references, items and variants; new `MediaStatus`.

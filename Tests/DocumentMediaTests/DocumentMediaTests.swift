@@ -173,3 +173,27 @@ private func stickers() throws -> URL {
     registry.register(try OfflineMediaProvider(directory: try stickers()))
     #expect(registry.resolve(stored).availability == .available)
 }
+
+@Test func aPickerFiltersByCategoryAndStoresOnlyWhatTheWindowChose() throws {
+    let registry = MediaRegistry([try OfflineMediaProvider(directory: try stickers())])
+    let categories = [MediaCategory(id: "stickers", title: "Stickers", providers: ["test-stickers"]),
+                      MediaCategory(id: "illustrations", title: "Illustrations", providers: ["test-illustrations"])]
+    var report = MediaPicker(registry: registry, categories: categories)
+    var letter = report
+    #expect(report.availableCategories.map(\.id) == ["stickers"], "a category without a linked provider is hidden")
+    report.category = "illustrations"
+    #expect(report.results.isEmpty)
+    report.category = "stickers"
+    #expect(report.collections == ["business-studio"])
+    report.query = "chair"
+    let hit = try #require(report.results.first)
+    let stored = report.choose(hit)
+    #expect(stored.sha256 != nil && report.chosenAvailability == .available)
+    #expect(letter.chosen == nil, "another window's picker is untouched")
+    letter.query = "lanyard"
+    #expect(letter.results.isEmpty, "candidates stay hidden in production")
+    report.clear()
+    #expect(report.chosen == nil)
+    // A model client without providers gets an empty picker, not an error.
+    #expect(MediaPicker(registry: MediaRegistry(), categories: categories).results.isEmpty)
+}

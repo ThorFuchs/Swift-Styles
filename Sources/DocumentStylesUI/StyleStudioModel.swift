@@ -119,6 +119,7 @@ public final class StyleStudioModel {
 
     public var hasChanges: Bool { session.hasChanges }
     public var canUndo: Bool { session.draft.canUndo }
+    public var canRedo: Bool { session.draft.canRedo }
     public var canApply: Bool { session.hasChanges && preview.canApply }
     public var otherUsages: [String] { session.otherUsages }
     public var sources: StyleProjectSources { session.draft.sources }
@@ -144,6 +145,10 @@ public final class StyleStudioModel {
 
     public func undo() {
         edit { try $0.undo() }
+    }
+
+    public func redo() {
+        edit { try $0.redo() }
     }
 
     /// Drops every edit of this window.
@@ -205,6 +210,8 @@ public final class StyleStudioModel {
                 + "Your edits are kept; reload to start from the saved style."
         case StyleProjectError.nothingToUndo:
             "Nothing to undo."
+        case StyleProjectError.nothingToRedo:
+            "Nothing to redo."
         default:
             "\(error)"
         }
