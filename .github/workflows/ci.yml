@@ -63,6 +63,16 @@ jobs:
           repository: ThorFuchs/Swift-Fonts
           ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
           path: Swift-Fonts
+      - name: Foundation tokens source at the imported revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Graphics-Design
+          ref: f37d13760d7980f4716add0dc89656b4e5244676
+          path: Swift-Graphics-Design
+          sparse-checkout: Sources/GraphicsDesign/Resources/foundation.tokens.json
+          sparse-checkout-cone-mode: false
+      - name: Bundled foundation tokens equal their source
+        run: python3 Swift-Styles/Scripts/foundation-import.py check Swift-Graphics-Design/Sources/GraphicsDesign/Resources/foundation.tokens.json
       - name: Typst and Chromium
         run: |
           curl -sSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \

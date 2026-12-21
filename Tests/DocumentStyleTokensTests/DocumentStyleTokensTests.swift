@@ -2,6 +2,7 @@
 import DesignTokensCore
 import DocumentStyles
 import DocumentStyleTokens
+import Foundation
 import Testing
 
 @Test func bodyRoleTakesFamilyNameAndSizeFromTheToken() throws {
@@ -32,5 +33,48 @@ import Testing
     }
     #expect(throws: DocumentStyleTokenError.roleWithoutStyle(.emphasis)) {
         try DocumentStyleTokenMap(typography: [.emphasis: "font.emphasis"]).overrides(for: BuiltinThemes.all[0], tokens: tokens)
+    }
+}
+
+/// A test-only colour source for the foundation's semantic aliases; not the provider's values.
+private func foundationTokens(ink: String, paper: String) throws -> PortableTheme {
+    func color(_ hex: String) -> JSONValue {
+        let rgb = stride(from: 1, to: 7, by: 2).map { i -> JSONValue in
+            let start = hex.index(hex.startIndex, offsetBy: i)
+            return .number(Double(Int(hex[start..<hex.index(start, offsetBy: 2)], radix: 16)!) / 255)
+        }
+        return .object(["$type": .string("color"),
+                        "$value": .object(["colorSpace": .string("srgb"), "components": .array(rgb), "alpha": .number(1)])])
+    }
+    let ramps: [String: [String: String]] = ["slate": ["950": ink, "700": "#404040", "200": "#D0D0D0"],
+                                             "blue": ["600": "#0000C0"], "teal": ["600": "#008080"], "green": ["700": "#008000"],
+                                             "red": ["700": "#C00000"], "amber": ["700": "#C08000"], "gray": ["300": "#B0B0B0"]]
+    let colors = JSONValue.object(["color": .object([
+        "named": .object(["white": color(paper)]), "ramp": .object(ramps.mapValues { .object($0.mapValues(color)) })])])
+    return try DTCGResolver.foundation(colors: colors).resolveStrict()
+}
+
+@Test func theFoundationCrosswalkPatchesEveryBuiltInTheme() throws {
+    let light = try foundationTokens(ink: "#101010", paper: "#FFFFFF")
+    let dark = try foundationTokens(ink: "#F0F0F0", paper: "#121212")
+    for theme in BuiltinThemes.all {
+        let overrides = try DocumentStyleTokenMap.foundation.overrides(for: theme, tokens: light, dark: dark)
+        #expect(overrides.colors["color/ink"] == .init(light: "#101010", dark: "#F0F0F0"), "\(theme.name)")
+        #expect(overrides.colors["color/paper"] == .init(light: "#FFFFFF", dark: "#121212"))
+        #expect(overrides.colors["color/accent"]?.light == "#0000C0")
+        #expect(overrides.scales["scale/body"] == 16 && overrides.scales["scale/heading-1"] == 32)
+        let resolved = try DocumentStyleTokenMap.foundation.resolve(light, dark: dark, in: theme)
+        #expect(resolved.light.style(for: .body).font?.family == "Source Sans 3")
+        // Aliases of a mapped colour, such as heading → accent, follow it.
+        #expect(resolved.dark.style(for: .body).foreground?.hex == "#F0F0F0")
+    }
+    #expect(DocumentStyleTokenMap.foundation.colors.count + DocumentStyleTokenMap.foundationTokenOnlyColors.count == 10)
+    // Without a colour source the crosswalk refuses instead of keeping the theme's colours silently.
+    #expect(throws: DocumentStyleTokenError.missingColor("color.semantic.accent")) {
+        try DocumentStyleTokenMap.foundation.overrides(for: BuiltinThemes.all[0], tokens: try DTCGResolver.foundation().resolveStrict())
+    }
+    #expect(throws: DocumentStyleTokenError.colorNotInTheme("color/missing")) {
+        try DocumentStyleTokenMap(typography: [:], colors: ["color/missing": "color.semantic.missing"])
+            .overrides(for: BuiltinThemes.all[0], tokens: light)
     }
 }

@@ -46,6 +46,26 @@ public struct DTCGResolver: Sendable {
         try DTCGResolver(data: Bundle.module.resourceData("ct-d01-typography"))
     }
 
+    /// The foundation scale of Swift-Graphics-Design (DTCG 2025.10, paths verbatim): font sizes, spacing,
+    /// stroke, marker and radius dimensions, family display names, font roles, weights and six
+    /// typography composites. 75 tokens.
+    ///
+    /// - Parameter colors: A DTCG token source with the concrete colours (`color.named.*`,
+    ///   `color.ramp.*`). With it the ten semantic colour aliases (`color.semantic.*`) are added and
+    ///   resolved against it. Concrete colour values belong to the colour provider, so none is bundled.
+    public static func foundation(colors: JSONValue? = nil) throws -> DTCGResolver {
+        let document = try JSONValue(data: Bundle.module.resourceData("foundation-resolver"))
+        guard let colors, case .object(var root) = document, case .object(var sets)? = root["sets"],
+              case .object(var foundation)? = sets["foundation"], let scale = foundation["sources"]?.arrayValue else {
+            return DTCGResolver(document: document)
+        }
+        let semantic = try JSONValue(data: Bundle.module.resourceData("foundation-semantic-colors"))
+        foundation["sources"] = .array([colors] + scale + [semantic])
+        sets["foundation"] = .object(foundation)
+        root["sets"] = .object(sets)
+        return DTCGResolver(document: .object(root))
+    }
+
     /// Modifier name → available context names.
     public var modifiers: [String: [String]] {
         (document["modifiers"]?.objectValue ?? [:]).mapValues { ($0["contexts"]?.objectValue ?? [:]).keys.sorted() }

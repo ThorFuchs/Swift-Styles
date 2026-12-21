@@ -1,0 +1,46 @@
+{
+  "color": {
+    "semantic": {
+      "paper": {
+        "$type": "color",
+        "$value": "{color.named.white}"
+      },
+      "ink": {
+        "$type": "color",
+        "$value": "{color.ramp.slate.950}"
+      },
+      "muted": {
+        "$type": "color",
+        "$value": "{color.ramp.slate.700}"
+      },
+      "rule": {
+        "$type": "color",
+        "$value": "{color.ramp.slate.200}"
+      },
+      "accent": {
+        "$type": "color",
+        "$value": "{color.ramp.blue.600}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{color.ramp.teal.600}"
+      },
+      "positive": {
+        "$type": "color",
+        "$value": "{color.ramp.green.700}"
+      },
+      "negative": {
+        "$type": "color",
+        "$value": "{color.ramp.red.700}"
+      },
+      "warning": {
+        "$type": "color",
+        "$value": "{color.ramp.amber.700}"
+      },
+      "missing": {
+        "$type": "color",
+        "$value": "{color.ramp.gray.300}"
+      }
+    }
+  }
+}

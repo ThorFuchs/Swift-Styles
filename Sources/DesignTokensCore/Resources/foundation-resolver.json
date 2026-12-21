@@ -1,0 +1,506 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "version": "2025.10",
+  "name": "foundation",
+  "description": "Graphics-Design foundation scale, families, roles, weights and typography (verbatim paths).",
+  "sets": {
+    "foundation": {
+      "sources": [
+        {
+          "dimension": {
+            "font": {
+              "2xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 10,
+                  "unit": "px"
+                }
+              },
+              "xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 12,
+                  "unit": "px"
+                }
+              },
+              "s": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 14,
+                  "unit": "px"
+                }
+              },
+              "m": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 16,
+                  "unit": "px"
+                }
+              },
+              "l": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 20,
+                  "unit": "px"
+                }
+              },
+              "xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 24,
+                  "unit": "px"
+                }
+              },
+              "2xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 32,
+                  "unit": "px"
+                }
+              }
+            },
+            "space": {
+              "2xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 2,
+                  "unit": "px"
+                }
+              },
+              "xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 4,
+                  "unit": "px"
+                }
+              },
+              "s": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 8,
+                  "unit": "px"
+                }
+              },
+              "m": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 12,
+                  "unit": "px"
+                }
+              },
+              "l": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 16,
+                  "unit": "px"
+                }
+              },
+              "xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 24,
+                  "unit": "px"
+                }
+              },
+              "2xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 32,
+                  "unit": "px"
+                }
+              },
+              "none": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 0,
+                  "unit": "px"
+                }
+              }
+            },
+            "stroke": {
+              "2xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 0.5,
+                  "unit": "px"
+                }
+              },
+              "xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 0.75,
+                  "unit": "px"
+                }
+              },
+              "s": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 1,
+                  "unit": "px"
+                }
+              },
+              "m": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 1.5,
+                  "unit": "px"
+                }
+              },
+              "l": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 2,
+                  "unit": "px"
+                }
+              },
+              "xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 3,
+                  "unit": "px"
+                }
+              },
+              "2xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 4,
+                  "unit": "px"
+                }
+              }
+            },
+            "marker": {
+              "2xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 3,
+                  "unit": "px"
+                }
+              },
+              "xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 4,
+                  "unit": "px"
+                }
+              },
+              "s": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 6,
+                  "unit": "px"
+                }
+              },
+              "m": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 8,
+                  "unit": "px"
+                }
+              },
+              "l": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 12,
+                  "unit": "px"
+                }
+              },
+              "xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 16,
+                  "unit": "px"
+                }
+              },
+              "2xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 24,
+                  "unit": "px"
+                }
+              }
+            },
+            "radius": {
+              "2xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 1,
+                  "unit": "px"
+                }
+              },
+              "xs": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 2,
+                  "unit": "px"
+                }
+              },
+              "s": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 3,
+                  "unit": "px"
+                }
+              },
+              "m": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 4,
+                  "unit": "px"
+                }
+              },
+              "l": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 6,
+                  "unit": "px"
+                }
+              },
+              "xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 8,
+                  "unit": "px"
+                }
+              },
+              "2xl": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 12,
+                  "unit": "px"
+                }
+              },
+              "none": {
+                "$type": "dimension",
+                "$value": {
+                  "value": 0,
+                  "unit": "px"
+                }
+              }
+            }
+          },
+          "font": {
+            "family": {
+              "source-sans-3": {
+                "$type": "fontFamily",
+                "$value": "Source Sans 3"
+              },
+              "noto-serif": {
+                "$type": "fontFamily",
+                "$value": "Noto Serif"
+              },
+              "cascadia-mono": {
+                "$type": "fontFamily",
+                "$value": "Cascadia Mono"
+              },
+              "stix-two-math": {
+                "$type": "fontFamily",
+                "$value": "STIX Two Math"
+              },
+              "noto-sans-symbols": {
+                "$type": "fontFamily",
+                "$value": "Noto Sans Symbols"
+              },
+              "noto-sans-symbols-2": {
+                "$type": "fontFamily",
+                "$value": "Noto Sans Symbols 2"
+              },
+              "inter": {
+                "$type": "fontFamily",
+                "$value": "Inter"
+              },
+              "ibm-plex-sans": {
+                "$type": "fontFamily",
+                "$value": "IBM Plex Sans"
+              },
+              "noto-sans": {
+                "$type": "fontFamily",
+                "$value": "Noto Sans"
+              },
+              "work-sans": {
+                "$type": "fontFamily",
+                "$value": "Work Sans"
+              },
+              "space-grotesk": {
+                "$type": "fontFamily",
+                "$value": "Space Grotesk"
+              },
+              "archivo": {
+                "$type": "fontFamily",
+                "$value": "Archivo"
+              },
+              "eb-garamond": {
+                "$type": "fontFamily",
+                "$value": "EB Garamond"
+              },
+              "bitter": {
+                "$type": "fontFamily",
+                "$value": "Bitter"
+              },
+              "playfair-display": {
+                "$type": "fontFamily",
+                "$value": "Playfair Display"
+              },
+              "ibm-plex-mono": {
+                "$type": "fontFamily",
+                "$value": "IBM Plex Mono"
+              },
+              "roboto-condensed": {
+                "$type": "fontFamily",
+                "$value": "Roboto Condensed"
+              },
+              "mali": {
+                "$type": "fontFamily",
+                "$value": "Mali"
+              }
+            },
+            "role": {
+              "label": {
+                "$type": "fontFamily",
+                "$value": "{font.family.source-sans-3}"
+              },
+              "heading": {
+                "$type": "fontFamily",
+                "$value": "{font.family.source-sans-3}"
+              },
+              "body": {
+                "$type": "fontFamily",
+                "$value": "{font.family.source-sans-3}"
+              },
+              "caption": {
+                "$type": "fontFamily",
+                "$value": "{font.family.source-sans-3}"
+              },
+              "editorial": {
+                "$type": "fontFamily",
+                "$value": "{font.family.noto-serif}"
+              },
+              "code": {
+                "$type": "fontFamily",
+                "$value": "{font.family.cascadia-mono}"
+              },
+              "math": {
+                "$type": "fontFamily",
+                "$value": "{font.family.stix-two-math}"
+              },
+              "sans": {
+                "$type": "fontFamily",
+                "$value": "{font.family.source-sans-3}"
+              },
+              "serif": {
+                "$type": "fontFamily",
+                "$value": "{font.family.noto-serif}"
+              },
+              "monospace": {
+                "$type": "fontFamily",
+                "$value": "{font.family.cascadia-mono}"
+              }
+            },
+            "weight": {
+              "regular": {
+                "$type": "fontWeight",
+                "$value": 400
+              },
+              "medium": {
+                "$type": "fontWeight",
+                "$value": 500
+              },
+              "semibold": {
+                "$type": "fontWeight",
+                "$value": 600
+              },
+              "bold": {
+                "$type": "fontWeight",
+                "$value": 700
+              }
+            }
+          },
+          "typography": {
+            "caption": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.caption}",
+                "fontSize": "{dimension.font.xs}",
+                "fontWeight": "{font.weight.regular}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "label": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.label}",
+                "fontSize": "{dimension.font.s}",
+                "fontWeight": "{font.weight.regular}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "body": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.body}",
+                "fontSize": "{dimension.font.m}",
+                "fontWeight": "{font.weight.regular}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "title": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.heading}",
+                "fontSize": "{dimension.font.xl}",
+                "fontWeight": "{font.weight.semibold}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "display": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.heading}",
+                "fontSize": "{dimension.font.2xl}",
+                "fontWeight": "{font.weight.bold}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            },
+            "code": {
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "{font.role.code}",
+                "fontSize": "{dimension.font.s}",
+                "fontWeight": "{font.weight.regular}",
+                "letterSpacing": {
+                  "value": 0,
+                  "unit": "px"
+                },
+                "lineHeight": 1.25
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/foundation"
+    }
+  ]
+}
