@@ -52,7 +52,8 @@ public struct DTCGResolver: Sendable {
     ///
     /// - Parameter colors: A DTCG token source with the concrete colours (`color.named.*`,
     ///   `color.ramp.*`). With it the ten semantic colour aliases (`color.semantic.*`) are added and
-    ///   resolved against it. Concrete colour values belong to the colour provider, so none is bundled.
+    ///   resolved against it, with a `mode` modifier: `light` (default) is the Graphics-Design definition,
+    ///   `dark` uses other ramp steps. Concrete colour values belong to the colour provider, so none is bundled.
     public static func foundation(colors: JSONValue? = nil) throws -> DTCGResolver {
         let document = try JSONValue(data: Bundle.module.resourceData("foundation-resolver"))
         guard let colors, case .object(var root) = document, case .object(var sets)? = root["sets"],
@@ -60,9 +61,16 @@ public struct DTCGResolver: Sendable {
             return DTCGResolver(document: document)
         }
         let semantic = try JSONValue(data: Bundle.module.resourceData("foundation-semantic-colors"))
+        let dark = try JSONValue(data: Bundle.module.resourceData("foundation-semantic-dark"))
         foundation["sources"] = .array([colors] + scale + [semantic])
         sets["foundation"] = .object(foundation)
         root["sets"] = .object(sets)
+        // Light is the unchanged default; dark points the same ten roles at other ramp steps.
+        root["modifiers"] = .object(["mode": .object([
+            "default": .string("light"),
+            "contexts": .object(["light": .array([]), "dark": .array([dark])]),
+        ])])
+        root["resolutionOrder"] = .array((root["resolutionOrder"]?.arrayValue ?? []) + [.object(["$ref": .string("#/modifiers/mode")])])
         return DTCGResolver(document: .object(root))
     }
 

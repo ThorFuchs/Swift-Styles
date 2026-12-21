@@ -69,6 +69,11 @@ private func foundationTokens(ink: String, paper: String) throws -> PortableThem
         #expect(resolved.dark.style(for: .body).foreground?.hex == "#F0F0F0")
     }
     #expect(DocumentStyleTokenMap.foundation.colors.count + DocumentStyleTokenMap.foundationTokenOnlyColors.count == 10)
+    // What a StyleTheme cannot carry is listed: 23 of the 37 dimensions, code, caption and label, five colours.
+    let lost = DocumentStyleTokenMap.foundation.notCarried(light).map(\.description)
+    #expect(lost.filter { $0.hasPrefix("dimension.") }.count == 23)
+    #expect(lost.contains("typography.code") && lost.contains("typography.caption") && lost.contains("typography.label"))
+    #expect(Set(lost.filter { $0.hasPrefix("color.semantic.") }) == Set(DocumentStyleTokenMap.foundationTokenOnlyColors.map(\.description)))
     // Without a colour source the crosswalk refuses instead of keeping the theme's colours silently.
     #expect(throws: DocumentStyleTokenError.missingColor("color.semantic.accent")) {
         try DocumentStyleTokenMap.foundation.overrides(for: BuiltinThemes.all[0], tokens: try DTCGResolver.foundation().resolveStrict())

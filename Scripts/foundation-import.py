@@ -46,4 +46,36 @@ for name, value in files.items():
         failed = True
         print("DIFF", name)
     print(name, hashlib.sha256(text.encode()).hexdigest())
+
+# Contrast of the semantic roles on the real colours, against the paper they are composed on.
+# Light is the Graphics-Design definition and is reported; dark is chosen here and must hold.
+def resolve(path, overrides):
+    node = overrides.get(path)
+    if node is None:
+        node = doc
+        for key in path.split("."):
+            node = node[key]
+        node = node["$value"]
+    return resolve(node[1:-1], overrides) if isinstance(node, str) else node["components"]
+
+def luminance(c):
+    f = lambda x: x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4
+    r, g, b = map(f, c)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+def contrast(a, b):
+    hi, lo = sorted([luminance(a), luminance(b)], reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+dark_file = json.loads((resources / "foundation-semantic-dark.json").read_text())["color"]["semantic"]
+modes = {"light": {}, "dark": {f"color.semantic.{k}": v["$value"] for k, v in dark_file.items() if not k.startswith("$")}}
+text_roles = ["ink", "muted", "accent", "secondary", "positive", "negative", "warning"]
+for mode, overrides in modes.items():
+    paper = resolve("color.semantic.paper", overrides)
+    for role in text_roles + ["rule", "missing"]:
+        ratio = contrast(resolve(f"color.semantic.{role}", overrides), paper)
+        need = 4.5 if role in text_roles else None
+        ok = need is None or ratio >= need or mode == "light"
+        failed |= not ok
+        print(f"{'ok  ' if ok else 'LOW '} {mode} {role} on paper {ratio:.2f}:1" + (f" (text, ≥ {need})" if need else " (not text)"))
 sys.exit(1 if failed else 0)

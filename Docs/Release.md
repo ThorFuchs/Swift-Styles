@@ -57,20 +57,25 @@ it, Swift-Fonts `b6f6d64`, swift-crypto and swift-asn1. `Scripts/check-graph.py`
 
 ## Blockers and changes in adjacent repositories
 
-1. **Swift-Color:** a DTCG colour resource for `color.named` and `color.ramp` (and the palettes, gradients
-   and paint presets now in Graphics-Design). Until then the foundation's semantic colours resolve only
-   against a host-supplied source. Graphics-Design keeps a duplicate of the 58-pattern catalogue that is
-   byte-identical to Swift-Color's.
-2. **Foundation dark mode:** the foundation has light semantic colours only; a `mode` modifier with dark
-   values is needed before it can drive documents alone.
-3. **Swift-DesignTokens PR #6** pins Swift-Typography `65d86b5`; it must move to `4f51934` together with
-   any consumer that also depends on Swift-Styles.
-4. **Swift-Typography and Swift-Fonts** have no semantic versions that SwiftPM can resolve from a tag;
-   a tagged Swift-Styles needs them, since a tagged package cannot depend on a bare revision.
-5. **StyleTheme scale kinds:** radius, stroke and marker are not theme scale kinds, and spacing must be
-   above zero. 22 foundation dimensions stay DTCG-only until a format change is agreed.
-6. **Built-in themes** share `scale/body` between body text and code, so a 14 px code composite cannot be
-   applied without a separate code step.
+1. **Swift-Color:** a DTCG projection of the 149 `color.named` and 180 `color.ramp` values with unchanged
+   paths, plus the palettes, gradients and paint presets now in Graphics-Design, is requested in
+   [Swift-Color #5](https://github.com/ThorFuchs/Swift-Color/issues/5). Until then the foundation's semantic
+   colours resolve only against a host-supplied source. Graphics-Design keeps a duplicate of the
+   58-pattern catalogue that is byte-identical to Swift-Color's.
+2. **Foundation dark mode (done):** with a colour source the foundation has a `mode` modifier; `light`
+   is the unchanged default and `dark` puts the ten roles on other ramp steps. CI checks every text role
+   at 4.5:1 or more against the dark paper on the real ramp values.
+3. **Swift-DesignTokens:** the CT-D01 candidate (PR #6) pins Swift-Typography `65d86b5` and main pins
+   `119a54f`; consumers that also depend on Swift-Styles must move together.
+4. **Tags:** Swift-Fonts 0.3.0 is tagged. Swift-Typography and client 8 still pin Fonts `b6f6d64`; they
+   move to the tag first, then Swift-Typography is versioned and Swift-Styles resolves from tags. A
+   tagged package cannot depend on a bare revision. Hosts that cap Fonts at 0.2.x must lift that cap.
+5. **StyleTheme scale kinds (decided: format stays):** radius, stroke and marker are not theme scale kinds,
+   and spacing must be above zero, so 23 of the 37 foundation dimensions (22 plus `dimension.space.none`)
+   stay DTCG-only. The Scale and Surface Studio read them from DTCG.
+6. **Built-in themes** share `scale/body` between body text and code. `typography.code` keeps 14 px and is
+   not bent onto that step; `DocumentStyleTokenMap.notCarried(_:)` lists it and everything else a
+   `StyleTheme` cannot carry, for a legacy export to report as lost.
 7. **DTCG reader:** `rem` dimensions, `fontFamily` stacks and group `$type` inheritance are not read yet;
    the reader presets need `rem` for a DTCG form.
 8. **Native output** draws text runs only; tables and tile surfaces are reported as not drawn. Variable

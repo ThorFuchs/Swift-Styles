@@ -30,6 +30,20 @@ public struct DocumentStyleTokenMap: Hashable, Sendable {
         colors: ["color/paper": "color.semantic.paper", "color/ink": "color.semantic.ink", "color/muted": "color.semantic.muted",
                  "color/rule": "color.semantic.rule", "color/accent": "color.semantic.accent"])
 
+    /// The foundation tokens a `StyleTheme` cannot carry: radius, stroke and marker dimensions, the
+    /// zero spacing step, typography composites without a mapped role, and semantic colours without a
+    /// theme colour. A legacy export lists them as lost instead of dropping them silently.
+    public func notCarried(_ tokens: PortableTheme) -> [TokenPath] {
+        let mapped = Set(typography.values).union(colors.values)
+        return tokens.values.keys.filter { path in
+            let text = path.description
+            if mapped.contains(path) { return false }
+            if ["dimension.radius.", "dimension.stroke.", "dimension.marker."].contains(where: text.hasPrefix) { return true }
+            if text == "dimension.space.none" { return true }
+            return text.hasPrefix("typography.") || text.hasPrefix("color.semantic.")
+        }.sorted { $0.description < $1.description }
+    }
+
     /// Foundation semantic colours that have no `StyleTheme` colour yet.
     public static let foundationTokenOnlyColors: [TokenPath] = [
         "color.semantic.secondary", "color.semantic.positive", "color.semantic.negative",

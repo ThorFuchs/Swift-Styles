@@ -40,18 +40,44 @@ import Testing
                         "$value": .object(["colorSpace": .string("srgb"), "components": .array(rgb), "alpha": .number(1)])])
     }
     // Test-only values, not the provider's.
-    let ramps: [String: [String: String]] = ["slate": ["950": "#101010", "700": "#404040", "200": "#D0D0D0"],
-                                             "blue": ["600": "#0000C0"], "teal": ["600": "#008080"], "green": ["700": "#008000"],
-                                             "red": ["700": "#C00000"], "amber": ["700": "#C08000"], "gray": ["300": "#B0B0B0"]]
+    let ramps: [String: [String: String]] = [
+        "slate": ["950": "#101010", "800": "#303030", "700": "#404040", "300": "#A0A0A0", "200": "#D0D0D0", "50": "#F8F8F8"],
+        "blue": ["600": "#0000C0", "400": "#6060FF"], "teal": ["600": "#008080", "400": "#40C0C0"],
+        "green": ["700": "#008000", "400": "#40C040"], "red": ["700": "#C00000", "400": "#FF6060"],
+        "amber": ["700": "#C08000", "400": "#FFC040"], "gray": ["300": "#B0B0B0", "700": "#505050"]]
     let colors = JSONValue.object(["color": .object([
         "named": .object(["white": color("#FFFFFF")]),
         "ramp": .object(ramps.mapValues { .object($0.mapValues(color)) }),
     ])])
-    let theme = try DTCGResolver.foundation(colors: colors).resolveStrict()
+    let resolver = try DTCGResolver.foundation(colors: colors)
+    #expect(resolver.modifiers == ["mode": ["dark", "light"]])
+    let theme = try resolver.resolveStrict()
+    #expect(try resolver.resolveStrict(context: ["mode": "light"]) == theme, "light is the default")
     let semantic = theme.values.keys.filter { $0.description.hasPrefix("color.semantic.") }
-    #expect(semantic.count == 10 && theme.values.count == 75 + 10 + 10, "scale, semantic aliases and the ten supplied colours")
+    #expect(semantic.count == 10 && theme.values.count == 75 + 10 + 19, "scale, semantic aliases and the supplied colours")
     #expect(theme.color("color.semantic.ink") == theme.color("color.ramp.slate.950"))
     #expect(theme.color("color.semantic.paper") == theme.color("color.named.white"))
+
+    // Dark: the same ten roles, each on another ramp step, none left on its light value.
+    let dark = try resolver.resolveStrict(context: ["mode": "dark"])
+    let roles = ["paper", "ink", "muted", "rule", "accent", "secondary", "positive", "negative", "warning", "missing"]
+    for role in roles {
+        let path = TokenPath("color.semantic.\(role)")
+        #expect(dark.color(path) != nil && dark.color(path) != theme.color(path), "\(role) has its own dark value")
+    }
+    #expect(dark.color("color.semantic.paper") == dark.color("color.ramp.slate.950"))
+    #expect(dark.color("color.semantic.ink") == dark.color("color.ramp.slate.50"))
+    #expect(dark.values.count == theme.values.count, "dark changes values, not paths")
+
+    // A colour source that lacks a step only dark uses fails in dark, visibly; light still resolves.
+    var lightOnly = ramps
+    lightOnly["slate"]?["50"] = nil
+    let noDarkInk = JSONValue.object(["color": .object([
+        "named": .object(["white": color("#FFFFFF")]), "ramp": .object(lightOnly.mapValues { .object($0.mapValues(color)) })])])
+    #expect(throws: DesignTokenError.missingAlias("color.ramp.slate.50")) {
+        try DTCGResolver.foundation(colors: noDarkInk).resolveStrict(context: ["mode": "dark"])
+    }
+    #expect(try DTCGResolver.foundation(colors: noDarkInk).resolveStrict(context: ["mode": "light"]).values.count == 75 + 10 + 18)
 
     // A colour source that lacks a referenced ramp is an error, never a guessed colour.
     let partial = JSONValue.object(["color": .object(["named": .object(["white": color("#FFFFFF")])])])
