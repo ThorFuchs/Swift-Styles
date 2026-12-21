@@ -349,7 +349,8 @@ private struct Compiler {
                 throw StyleCompileError.failed([StyleDiagnostic(
                     .error, "mode-context-missing", subject: "\(axis)=\(name)", "the mode axis needs this context")])
             }
-            tokens[mode] = try resolver.resolveStrict(context: [axis: name])
+            // `rem` dimensions use the profile's own base, the same one the CSS target writes.
+            tokens[mode] = try resolver.resolveStrict(context: [axis: name], pxPerRem: sheet.targets.css.pxPerRem)
         }
     }
 

@@ -91,3 +91,29 @@ private func resolve(_ tokens: String) throws -> PortableTheme {
     #expect(theme.typography("font.code")
         == TypographyStyle(fontFamily: "Cascadia Mono", fontSize: 14, fontWeight: 400, letterSpacing: 0, lineHeight: 1.4))
 }
+
+@Test func remNeedsAnExplicitBaseAndBecomesPx() throws {
+    let json = ##"{"sets": {"s": {"sources": [{"measure": {"$type": "dimension", "$value": {"value": 36, "unit": "rem"}}}]}}, "resolutionOrder": [{"$ref": "#/sets/s"}]}"##
+    let resolver = try DTCGResolver(data: Data(json.utf8))
+    #expect(throws: DesignTokenError.invalidValue("measure", "rem needs a px-per-rem base")) { try resolver.resolvePortable() }
+    #expect(try resolver.resolvePortable(pxPerRem: 16).dimension("measure") == 576)
+    #expect(try resolver.resolvePortable(pxPerRem: 17).dimension("measure") == 612)
+    #expect(throws: DesignTokenError.self) { try resolver.resolvePortable(pxPerRem: 0) }
+    #expect(throws: DesignTokenError.self) {
+        try resolve(#"{"a": {"$type": "dimension", "$value": {"value": 2, "unit": "em"}}}"#)
+    }
+}
+
+@Test func groupTypeIsInheritedAndATokenTypeWins() throws {
+    let theme = try resolve(##"""
+    {"space": {"$type": "dimension", "$description": "Spacing",
+               "s": {"$value": {"value": 8, "unit": "px"}},
+               "inner": {"m": {"$value": {"value": 12, "unit": "px"}}},
+               "ratio": {"$type": "number", "$value": 1.5}}}
+    """##)
+    #expect(theme.dimension("space.s") == 8 && theme.dimension("space.inner.m") == 12)
+    #expect(theme.number("space.ratio") == 1.5)
+    // Without any type the token is refused, never guessed.
+    #expect(throws: DesignTokenError.self) { try resolve(#"{"a": {"$value": 2}}"#) }
+    #expect(throws: DesignTokenError.self) { try resolve(#"{"g": {"$extends": "{x}", "a": {"$type": "number", "$value": 2}}}"#) }
+}

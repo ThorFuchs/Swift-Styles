@@ -84,7 +84,13 @@ public struct DTCGResolver: Sendable {
     ///
     /// The theme is named after the chosen contexts, for example
     /// `theme=midnight`.
-    public func resolvePortable(context: [String: String] = [:]) throws -> PortableTheme {
+    ///
+    /// `pxPerRem` lets `rem` dimensions be read and converts them to CSS px with this base. Without it a
+    /// `rem` dimension is refused, because the portable value is in px.
+    public func resolvePortable(context: [String: String] = [:], pxPerRem: Double? = nil) throws -> PortableTheme {
+        if let pxPerRem, !(pxPerRem.isFinite && pxPerRem > 0) {
+            throw DesignTokenError.invalidValue("pxPerRem", "a positive finite base")
+        }
         let known = Set(modifiers.keys)
         if let unknown = context.keys.sorted().first(where: { !known.contains($0) }) {
             throw DesignTokenError.unknownContext(unknown)
@@ -120,7 +126,7 @@ public struct DTCGResolver: Sendable {
                 throw DesignTokenError.unsupported("invalid resolver target \(ref)")
             }
             for source in sources {
-                for (path, token) in try Self.flatten(source, prefix: "") {
+                for (path, token) in try Self.flatten(source, prefix: "", inheritedType: nil) {
                     if let existing = raw[path], existing.type != token.type {
                         throw DesignTokenError.typeChangingOverride(path)
                     }
@@ -128,7 +134,7 @@ public struct DTCGResolver: Sendable {
                 }
             }
         }
-        var state = Resolution(raw: raw)
+        var state = Resolution(raw: raw, pxPerRem: pxPerRem)
         for path in raw.keys.sorted() {
             _ = try state.token(path, stack: [], expected: nil)
         }
@@ -160,33 +166,42 @@ public struct DTCGResolver: Sendable {
     }
 
     /// Resolves a document that declares DTCG 2025.10. An unversioned legacy document is refused.
-    public func resolveStrict(context: [String: String] = [:]) throws -> PortableTheme {
+    public func resolveStrict(context: [String: String] = [:], pxPerRem: Double? = nil) throws -> PortableTheme {
         guard try profile() == .resolver2025_10 else {
             throw DesignTokenError.unsupported("resolver version missing; only the legacy profile reads it")
         }
-        return try resolvePortable(context: context)
+        return try resolvePortable(context: context, pxPerRem: pxPerRem)
     }
 
-    private static func flatten(_ node: JSONValue, prefix: String) throws -> [(String, RawToken)] {
+    private static func flatten(_ node: JSONValue, prefix: String, inheritedType: String?) throws -> [(String, RawToken)] {
         guard let members = node.objectValue else { throw DesignTokenError.unsupported("token or group required at \(prefix)") }
         var out: [(String, RawToken)] = []
+        // A group's `$type` applies to every token below it that names no type of its own (DTCG 2025.10).
+        let groupType: String?
+        if let declared = members["$type"] {
+            guard let type = declared.stringValue else { throw DesignTokenError.unsupported("group $type at \(prefix)") }
+            groupType = type
+        } else {
+            groupType = inheritedType
+        }
         for (name, value) in members.sorted(by: { $0.key < $1.key }) {
-            // Descriptive metadata is kept in the source document and ignored here. Group-level
-            // `$type` inheritance and other group properties stay unsupported.
+            // Descriptive metadata is kept in the source document and ignored here. Other group
+            // properties (such as `$extends`) stay unsupported.
             if name.hasPrefix("$") {
-                if Self.descriptiveMembers.contains(name) { continue }
+                if Self.descriptiveMembers.contains(name) || name == "$type" { continue }
                 throw DesignTokenError.unsupported("group metadata \(name) at \(prefix)")
             }
             let path = prefix.isEmpty ? name : "\(prefix).\(name)"
             guard let fields = value.objectValue else { throw DesignTokenError.unsupported("token or group required at \(path)") }
             if let tokenValue = fields["$value"] {
-                guard Set(fields.keys).subtracting(Self.descriptiveMembers.union(["$deprecated"])) == ["$type", "$value"],
-                      let type = fields["$type"]?.stringValue else {
-                    throw DesignTokenError.unsupported("token fields other than $type/$value at \(path)")
+                let keys = Set(fields.keys).subtracting(Self.descriptiveMembers.union(["$deprecated"]))
+                guard keys == ["$type", "$value"] || keys == ["$value"],
+                      let type = fields["$type"] != nil ? fields["$type"]?.stringValue : groupType else {
+                    throw DesignTokenError.unsupported("token fields other than $type/$value, or no type, at \(path)")
                 }
                 out.append((path, RawToken(type: type, value: tokenValue)))
             } else {
-                out += try flatten(value, prefix: path)
+                out += try flatten(value, prefix: path, inheritedType: groupType)
             }
         }
         return out
@@ -211,6 +226,7 @@ private struct RawToken {
 
 private struct Resolution {
     let raw: [String: RawToken]
+    let pxPerRem: Double?
     var cache: [String: PortableTokenValue] = [:]
 
     static let typographyParts: [(String, String)] = [
@@ -236,7 +252,7 @@ private struct Resolution {
                 if let alias = Self.alias(part) {
                     values[key] = try token(alias, stack: stack + [path], expected: type)
                 } else {
-                    values[key] = try Self.literal(part, type: type, path: "\(path).\(key)")
+                    values[key] = try Self.literal(part, type: type, path: "\(path).\(key)", pxPerRem: pxPerRem)
                 }
             }
             guard case .fontFamily(let family) = values["fontFamily"],
@@ -249,7 +265,7 @@ private struct Resolution {
             resolved = .typography(TypographyStyle(fontFamily: family, fontSize: size, fontWeight: weight,
                                                    letterSpacing: spacing, lineHeight: lineHeight))
         } else {
-            resolved = try Self.literal(entry.value, type: entry.type, path: path)
+            resolved = try Self.literal(entry.value, type: entry.type, path: path, pxPerRem: pxPerRem)
         }
         cache[path] = resolved
         return resolved
@@ -261,7 +277,7 @@ private struct Resolution {
         return inner.contains("{") || inner.contains("}") ? nil : String(inner)
     }
 
-    static func literal(_ value: JSONValue, type: String, path: String) throws -> PortableTokenValue {
+    static func literal(_ value: JSONValue, type: String, path: String, pxPerRem: Double?) throws -> PortableTokenValue {
         func finite(_ v: JSONValue?) -> Double? { v?.numberValue.flatMap { $0.isFinite ? $0 : nil } }
         switch type {
         case "color":
@@ -278,10 +294,16 @@ private struct Resolution {
             return .color(RGBColor(red: components[0], green: components[1], blue: components[2], alpha: alpha))
         case "dimension":
             guard let fields = value.objectValue, Set(fields.keys) == ["value", "unit"],
-                  fields["unit"]?.stringValue == "px", let px = finite(fields["value"]), px >= 0 else {
-                throw DesignTokenError.invalidValue(path, "only nonnegative finite px")
+                  let amount = finite(fields["value"]), amount >= 0 else {
+                throw DesignTokenError.invalidValue(path, "nonnegative finite value and unit")
             }
-            return .dimension(px)
+            switch fields["unit"]?.stringValue {
+            case "px": return .dimension(amount)
+            case "rem":
+                guard let pxPerRem else { throw DesignTokenError.invalidValue(path, "rem needs a px-per-rem base") }
+                return .dimension(amount * pxPerRem)
+            default: throw DesignTokenError.invalidValue(path, "unit px or rem")
+            }
         case "number":
             guard let number = finite(value) else { throw DesignTokenError.invalidValue(path, "finite number") }
             return .number(number)

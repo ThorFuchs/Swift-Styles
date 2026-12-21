@@ -76,8 +76,9 @@ it, Swift-Fonts `b6f6d64`, swift-crypto and swift-asn1. `Scripts/check-graph.py`
 6. **Built-in themes** share `scale/body` between body text and code. `typography.code` keeps 14 px and is
    not bent onto that step; `DocumentStyleTokenMap.notCarried(_:)` lists it and everything else a
    `StyleTheme` cannot carry, for a legacy export to report as lost.
-7. **DTCG reader:** `rem` dimensions, `fontFamily` stacks and group `$type` inheritance are not read yet;
-   the reader presets need `rem` for a DTCG form.
+7. **DTCG reader:** `rem` dimensions are read with an explicit base (`pxPerRem`; style projects use their
+   CSS target's base) and group `$type` is inherited. `fontFamily` stacks are still refused: a portable
+   family is one display name, and faces come from explicit font bindings.
 8. **Native output** draws text runs only; tables and tile surfaces are reported as not drawn. Variable
    faces are verified and resolved (client 8) but not rendered natively.
 9. **Media providers:** Swift-Stickers and Swift-Illustrations have no package on their default branch yet.
