@@ -97,6 +97,7 @@ func key(_ characters: String, code: UInt16, _ flags: NSEvent.ModifierFlags = []
 
 struct Node {
     var role: String
+    var subrole: String
     var label: String
     var identifier: String
 }
@@ -112,10 +113,11 @@ func attribute(_ object: NSObject, _ selector: String) -> Any? {
 func walk(_ object: NSObject, depth: Int = 0, into nodes: inout [Node], seen: inout Set<ObjectIdentifier>) {
     guard depth < 80, seen.insert(ObjectIdentifier(object)).inserted else { return }
     let role = attribute(object, "accessibilityRole") as? String ?? ""
+    let subrole = attribute(object, "accessibilitySubrole") as? String ?? ""
     let label = [attribute(object, "accessibilityLabel"), attribute(object, "accessibilityTitle")]
         .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
     let identifier = attribute(object, "accessibilityIdentifier") as? String ?? ""
-    if !role.isEmpty { nodes.append(Node(role: role, label: label, identifier: identifier)) }
+    if !role.isEmpty { nodes.append(Node(role: role, subrole: subrole, label: label, identifier: identifier)) }
     for child in attribute(object, "accessibilityChildren") as? [Any] ?? [] {
         if let child = child as? NSObject { walk(child, depth: depth + 1, into: &nodes, seen: &seen) }
     }
@@ -129,6 +131,8 @@ func tree(_ window: NSWindow) -> [Node] {
     return nodes
 }
 
+/// The window's own title bar buttons are AppKit's, not the studio's.
+let windowButtons: Set<String> = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"]
 let controlRoles: Set<String> = ["AXButton", "AXCheckBox", "AXPopUpButton", "AXTextField", "AXIncrementor",
                                  "AXSlider", "AXRadioButton", "AXColorWell", "AXMenuButton", "AXComboBox"]
 
@@ -169,9 +173,12 @@ Task { @MainActor in
         check(report.lastResult?.revision == 1 && !report.hasChanges, "Command-S applies to all uses",
               report.message ?? "result \(String(describing: report.lastResult))")
         letter.edit { try $0.setDimension("space.paragraph", mode: .light, value: 12) }
+        await pause()
         await key("s", code: 1, .command, in: letterWindow)
+        let keyName = app.keyWindow?.identifier?.rawValue ?? "none"
         check(letter.hasChanges && (letter.message ?? "").contains("Another window saved"),
-              "the second window cannot overwrite the first", letter.message ?? "no message")
+              "the second window cannot overwrite the first",
+              "\(letter.message ?? "no message"); key window \(keyName), can apply \(letter.canApply), active \(app.isActive)")
         await key("s", code: 1, [.command, .option], in: letterWindow)
         check(letter.lastResult?.project == "petrol-letter" && (try? library.project(for: "report")) == "petrol",
               "Option-Command-S applies only here", letter.message ?? "result \(String(describing: letter.lastResult))")
@@ -196,23 +203,28 @@ Task { @MainActor in
 
         // Accessibility: every control in every section has a name.
         var identifiers = Set<String>()
+        var labels = Set<String>()
         for section in StyleStudioSection.allCases {
             report.section = section
             await pause(600)
             let nodes = tree(reportWindow)
             identifiers.formUnion(nodes.map(\.identifier))
-            let controls = nodes.filter { controlRoles.contains($0.role) }
+            labels.formUnion(nodes.map(\.label))
+            let controls = nodes.filter { controlRoles.contains($0.role) && !windowButtons.contains($0.subrole) }
             let unnamed = controls.filter { $0.label.trimmingCharacters(in: .whitespaces).isEmpty }
             check(!controls.isEmpty, "\(section.title): the accessibility tree lists controls", "\(nodes.count) nodes")
             check(unnamed.isEmpty, "\(section.title): every control has an accessible name",
-                  unnamed.map { "\($0.role) \($0.identifier)" }.joined(separator: ", "))
+                  unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
             snapshot(reportWindow, "report-\(section.rawValue)")
         }
-        for id in ["style-studio.apply-all", "style-studio.apply-only-here", "style-studio.undo", "style-studio.cancel",
-                   "font-studio.tab"] {
+        // Toolbar items bridged into NSToolbar are found by their names; identifiers inside the content.
+        for name in ["All Uses", "Only Here", "Undo", "Cancel", "Discover"] {
+            check(labels.contains(name), "“\(name)” is reachable for assistive technology")
+        }
+        for id in ["style-studio.diagnostics", "font-studio.tab"] {
             check(identifiers.contains(id), "\(id) is reachable for assistive technology")
         }
-
+        print("identifiers seen: " + identifiers.filter { !$0.isEmpty }.sorted().prefix(40).joined(separator: ", "))
         // One font selection for every window.
         if let face = fonts.verified.first {
             fonts.add(face)
