@@ -170,7 +170,9 @@ func axWalk(_ element: AXUIElement, depth: Int = 0, into nodes: inout [Node]) {
 }
 
 /// The window's own title bar buttons are AppKit's, not the studio's.
-let windowButtons: Set<String> = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"]
+/// Scroll bar and stepper arrows are parts of AppKit controls that VoiceOver names by their role.
+let windowButtons: Set<String> = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton",
+                                  "AXIncrementArrow", "AXDecrementArrow", "AXIncrementPage", "AXDecrementPage"]
 let controlRoles: Set<String> = ["AXButton", "AXCheckBox", "AXPopUpButton", "AXTextField", "AXIncrementor",
                                  "AXSlider", "AXRadioButton", "AXColorWell", "AXMenuButton", "AXComboBox"]
 

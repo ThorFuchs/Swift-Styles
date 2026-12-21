@@ -286,6 +286,8 @@ private struct SurfaceBindingEditor: View {
                         }
                     }
                 }
+                .accessibilityLabel("Pattern")
+                .accessibilityValue(binding.pattern.label)
                 .accessibilityIdentifier("surface.pattern")
                 LabeledContent("Catalog key", value: binding.pattern.key)
             }

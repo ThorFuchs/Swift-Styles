@@ -74,6 +74,7 @@ public struct FontStudioView: View {
                 HStack {
                     TextField("Search families", text: $query)
                         .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("Search font families")
                         .accessibilityIdentifier("font-studio.search")
                     Picker("State", selection: $state) {
                         Text("All").tag(String?.none)
@@ -82,6 +83,7 @@ public struct FontStudioView: View {
                         }
                     }
                     .frame(maxWidth: 200)
+                    .accessibilityLabel("Catalog state")
                     .accessibilityIdentifier("font-studio.state")
                 }
                 .padding(8)
