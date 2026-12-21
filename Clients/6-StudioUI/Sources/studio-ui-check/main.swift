@@ -6,6 +6,7 @@
 // Usage: studio-ui-check <Examples/Petrol> <output-dir> [--font-root <Swift-Fonts checkout> --font-revision <sha>]
 #if os(macOS)
 import AppKit
+import ApplicationServices
 import DesignTokensCore
 import DocumentStyleTokens
 import DocumentStyles
@@ -79,6 +80,8 @@ func pause(_ milliseconds: Int = 400) async {
     try? await Task.sleep(for: .milliseconds(milliseconds))
 }
 
+/// Sends a key to a window as AppKit would for the key window. CI runners often can't activate
+/// the app, so key equivalents go through the window's own `performKeyEquivalent`.
 @MainActor
 func key(_ characters: String, code: UInt16, _ flags: NSEvent.ModifierFlags = [], in window: NSWindow) async {
     window.makeKeyAndOrderFront(nil)
@@ -88,7 +91,11 @@ func key(_ characters: String, code: UInt16, _ flags: NSEvent.ModifierFlags = []
             with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil, characters: characters,
             charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code) else { continue }
-        app.sendEvent(event)
+        if type == .keyDown, !flags.intersection([.command, .option, .control]).isEmpty || code == 53 {
+            if !window.performKeyEquivalent(with: event) { window.sendEvent(event) }
+        } else {
+            window.sendEvent(event)
+        }
     }
     await pause()
 }
@@ -128,7 +135,38 @@ func tree(_ window: NSWindow) -> [Node] {
     var nodes: [Node] = []
     var seen = Set<ObjectIdentifier>()
     walk(window, into: &nodes, seen: &seen)
+    if nodes.count < 20, AXIsProcessTrusted() {
+        nodes = []
+        axWalk(AXUIElementCreateApplication(getpid()), into: &nodes)
+    }
     return nodes
+}
+
+/// Asks SwiftUI to build its accessibility tree as it does for VoiceOver.
+@MainActor
+func enableAccessibility() {
+    let element = AXUIElementCreateApplication(getpid())
+    for name in ["AXEnhancedUserInterface", "AXManualAccessibility"] {
+        AXUIElementSetAttributeValue(element, name as CFString, kCFBooleanTrue)
+    }
+    print("accessibility: process trusted \(AXIsProcessTrusted())")
+}
+
+func axString(_ element: AXUIElement, _ name: String) -> String {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return "" }
+    return value as? String ?? ""
+}
+
+func axWalk(_ element: AXUIElement, depth: Int = 0, into nodes: inout [Node]) {
+    guard depth < 80 else { return }
+    let label = [axString(element, "AXDescription"), axString(element, "AXTitle")].first { !$0.isEmpty } ?? ""
+    nodes.append(Node(role: axString(element, "AXRole"), subrole: axString(element, "AXSubrole"), label: label,
+                      identifier: axString(element, "AXIdentifier")))
+    var children: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, "AXChildren" as CFString, &children) == .success,
+          let list = children as? [AXUIElement] else { return }
+    for child in list { axWalk(child, depth: depth + 1, into: &nodes) }
 }
 
 /// The window's own title bar buttons are AppKit's, not the studio's.
@@ -151,6 +189,7 @@ Task { @MainActor in
         let (report, reportWindow) = try open("report", fonts: fonts, at: NSPoint(x: 40, y: 80))
         let (letter, letterWindow) = try open("letter", fonts: fonts, at: NSPoint(x: 120, y: 40))
         app.activate()
+        enableAccessibility()
         await pause(1200)
 
         // Two windows, two drafts.
@@ -212,7 +251,8 @@ Task { @MainActor in
             labels.formUnion(nodes.map(\.label))
             let controls = nodes.filter { controlRoles.contains($0.role) && !windowButtons.contains($0.subrole) }
             let unnamed = controls.filter { $0.label.trimmingCharacters(in: .whitespaces).isEmpty }
-            check(!controls.isEmpty, "\(section.title): the accessibility tree lists controls", "\(nodes.count) nodes")
+            check(!controls.isEmpty, "\(section.title): the accessibility tree lists controls",
+                  "\(nodes.count) nodes: " + nodes.map { "\($0.role)/\($0.subrole) \($0.label)" }.joined(separator: "; "))
             check(unnamed.isEmpty, "\(section.title): every control has an accessible name",
                   unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
             snapshot(reportWindow, "report-\(section.rawValue)")
