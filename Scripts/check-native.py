@@ -14,7 +14,8 @@ def check(name, ok, detail=""):
     if not ok:
         failures.append(name)
 
-faces = {"heading.1": "SourceSans3-Regular", "paragraph": "SourceSans3-Regular", "strong": "SourceSans3-Bold"}
+faces = {"heading.1": "SourceSans3-Regular", "paragraph": "SourceSans3-Regular", "strong": "SourceSans3-Bold",
+         "emphasis": "SourceSans3-It"}
 pages = 0
 for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
     protocol = json.loads((out / step / "protocol.json").read_text())
@@ -29,6 +30,9 @@ for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
         runs = native["runs"]
         wrong = [f"{r['role']}:{r['postScriptName']}/{r['file']}" for r in runs
                  if r["postScriptName"] != faces.get(r["role"]) or r["file"] != faces.get(r["role"], "") + ".otf"]
+        # Every role of the sample must have been drawn: a missing run is a failure, not a pass.
+        drawn = {r["role"] for r in runs}
+        check(f"{step}/{mode} core text drew every role of the sample", drawn == set(faces), ", ".join(sorted(drawn)))
         check(f"{step}/{mode} core text drew each role with its bound file", runs and not wrong,
               ", ".join(sorted({f"{r['role']} {r['postScriptName']}" for r in runs})) + (f"; wrong {wrong}" if wrong else ""))
         sizes = {r["role"]: r["pointSize"] for r in runs}

@@ -39,7 +39,7 @@ for (const step of ['0-original', '1-edited', '2-tile', '3-surface']) {
     await cdp.send('CSS.enable');
     const { root } = await cdp.send('DOM.getDocument');
     const used = {};
-    for (const [name, selector] of [['paragraph', 'main p'], ['strong', 'main p strong'], ['headerCell', 'main thead th'], ['heading1', 'main h1']]) {
+    for (const [name, selector] of [['paragraph', 'main p'], ['strong', 'main p strong'], ['emphasis', 'main p em'], ['headerCell', 'main thead th'], ['heading1', 'main h1']]) {
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
       const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
       used[name] = fonts.map(f => ({ familyName: f.familyName, postScriptName: f.postScriptName, custom: f.isCustomFont, glyphs: f.glyphCount }));

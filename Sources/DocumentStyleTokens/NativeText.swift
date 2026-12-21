@@ -75,7 +75,7 @@ public struct NativeTextLayout {
 }
 
 extension CompiledStyleProject {
-    /// Lays out `blocks` (role `heading.1` or `paragraph`, text with `**strong**` spans) in `mode`.
+    /// Lays out `blocks` (role `heading.1` or `paragraph`, text with `**strong**` and `_emphasis_` spans) in `mode`.
     /// `fontFiles` maps a bound face ID to the verified file; a missing file is an error, not a fallback.
     public func nativeText(
         mode: ThemeMode, blocks: [(role: DocumentStyleRole, text: String)], fontFiles: [String: URL],
@@ -136,20 +136,29 @@ extension CompiledStyleProject {
             let after = points(style.layout.after) ?? (block.role == .paragraph ? points(chosen.paragraphSpacing) ?? 0 : 0)
             let ink = color(style.foreground ?? chosen.ink)
             let paragraph = paragraphStyle(lineHeight: size * leading, after: after)
-            // `**…**` marks strong spans; the markers are not drawn.
+            // `**…**` marks strong spans and `_…_` emphasis spans; the markers are not drawn.
             let parts = block.text.components(separatedBy: "**")
             let start = text.length
-            for (partIndex, part) in parts.enumerated() where !part.isEmpty {
-                let strong = partIndex % 2 == 1
-                let strongColor = chosen.style(for: .strong).foreground.map(color) ?? ink
-                let partFont = try font(for: strong ? .strong : block.role, size: size)
+            var spans: [(role: DocumentStyleRole, text: String)] = []
+            for (partIndex, part) in parts.enumerated() {
+                if partIndex % 2 == 1 {
+                    spans.append((.strong, part))
+                } else {
+                    for (inner, piece) in part.components(separatedBy: "_").enumerated() {
+                        spans.append((inner % 2 == 1 ? .emphasis : block.role, piece))
+                    }
+                }
+            }
+            for span in spans where !span.text.isEmpty {
+                let inline = span.role == .strong || span.role == .emphasis
+                let spanColor = inline ? chosen.style(for: span.role).foreground.map(color) ?? ink : ink
                 let attributes: [NSAttributedString.Key: Any] = [
-                    NSAttributedString.Key(kCTFontAttributeName as String): partFont,
-                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): strong ? strongColor : ink,
+                    NSAttributedString.Key(kCTFontAttributeName as String): try font(for: span.role, size: size),
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): spanColor,
                     NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraph,
-                    NSAttributedString.Key("swift-styles.role"): strong ? DocumentStyleRole.strong.rawValue : block.role.rawValue,
+                    NSAttributedString.Key("swift-styles.role"): span.role.rawValue,
                 ]
-                text.append(NSAttributedString(string: part, attributes: attributes))
+                text.append(NSAttributedString(string: span.text, attributes: attributes))
             }
             if index < blocks.count - 1 {
                 let attributes = text.attributes(at: text.length - 1, effectiveRange: nil)

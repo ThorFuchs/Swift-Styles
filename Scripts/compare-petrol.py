@@ -76,11 +76,16 @@ for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
         served = all(hashlib.sha256((out / "fonts" / Path(file).name).read_bytes()).hexdigest() == sha for file, sha in bound.items())
         check(f"{step}/{mode} served font files match their bindings", served, f"{len(bound)} files")
         # Loaded: the face Chromium actually drew each element with.
-        expected = {"paragraph": uses["paragraph"], "strong": uses["strong"], "headerCell": uses["table.header-cell"],
-                    "heading1": uses["heading.1"]}
+        expected = {"paragraph": uses["paragraph"], "strong": uses["strong"], "emphasis": uses["emphasis"],
+                    "headerCell": uses["table.header-cell"], "heading1": uses["heading.1"]}
         for name, use in expected.items():
-            want = "SourceSans3-" + ("Bold" if use["requested"]["weight"] == 700 else "Regular")
-            got = [f["postScriptName"] for f in page["platformFonts"][name] if f["glyphs"] > 0]
+            want = "SourceSans3-" + ("Bold" if use["requested"]["weight"] == 700 else "It" if use["requested"]["italic"] else "Regular")
+            glyphs = {f["postScriptName"]: f["glyphs"] for f in page["platformFonts"][name]}
+            if name == "paragraph":
+                # The first paragraph holds the emphasis span; its own text is what remains.
+                for f in page["platformFonts"]["emphasis"]:
+                    glyphs[f["postScriptName"]] = glyphs.get(f["postScriptName"], 0) - f["glyphs"]
+            got = [ps for ps, n in glyphs.items() if n > 0]
             check(f"{step}/{mode} chromium drew {name} with {want}", got == [want], ", ".join(got))
         check(f"{step}/{mode} body size", page["body"]["fontSizePx"] == roles["body"]["size"]["px"], f"{page['body']['fontSizePx']} px")
         check(f"{step}/{mode} heading.1 size", page["h1"]["fontSizePx"] == roles["heading.1"]["size"]["px"], f"{page['h1']['fontSizePx']} px")
@@ -153,7 +158,8 @@ for step in ["0-original", "1-edited", "2-tile", "3-surface"]:
         # Loaded in Typst: only bound faces, and the ones the sample uses.
         section = typst.split(f"== {step}/{mode}\n")[1].split("==")[0]
         embedded = sorted({re.sub(r"^[A-Z]{6}\+", "", l.split()[0]).replace("-Identity-H", "") for l in section.splitlines()[2:] if l.strip()})
-        check(f"{step}/{mode} typst embedded exactly Regular and Bold", embedded == ["SourceSans3-Bold", "SourceSans3-Regular"],
+        check(f"{step}/{mode} typst embedded exactly Regular, Bold and Italic",
+              embedded == ["SourceSans3-Bold", "SourceSans3-It", "SourceSans3-Regular"],
               ", ".join(embedded))
 
 print("\n".join(lines))

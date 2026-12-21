@@ -32,7 +32,7 @@ public enum PetrolScenario {
 
     /// The sample content every step renders.
     static let paragraphs = [
-        "Petrol is a draft style for reading. Body text is Source Sans 3 at 16 px, which is 1 rem in CSS and 12 pt in Typst.",
+        "Petrol is a draft style for reading. Body text is _Source Sans 3_ at 16 px, which is 1 rem in CSS and 12 pt in Typst.",
         "The space after each paragraph, the ink and the header tile come from tokens, so **one edit** reaches every target.",
     ]
     static let table = [["Token", "Light", "Dark"], ["color.ink", "dark petrol", "light"], ["color.paper", "light", "dark petrol"]]
@@ -309,18 +309,14 @@ public enum PetrolScenario {
         #endif
     }
 
-    /// The sample marks strong text as `**…**`; each target writes its own markup.
-    static func strong(_ text: String, open: String, close: String) -> String {
-        var result = ""
-        var inside = false
-        for (index, part) in text.components(separatedBy: "**").enumerated() {
-            if index > 0 {
-                result += inside ? close : open
-                inside.toggle()
-            }
-            result += part
+    /// The sample marks strong text as `**…**` and emphasis as `_…_`; each target writes its own markup.
+    static func markup(_ text: String, strong: (String, String), emphasis: (String, String)) -> String {
+        func spans(_ text: String, _ marker: String, _ tags: (String, String), inner: (String) -> String) -> String {
+            text.components(separatedBy: marker).enumerated().map { index, part in
+                index % 2 == 1 ? tags.0 + inner(part) + tags.1 : inner(part)
+            }.joined()
         }
-        return result
+        return spans(text, "**", strong) { spans($0, "_", emphasis) { $0 } }
     }
 
     /// What differs between two compiled projects: the style identity and, per mode, the first
@@ -352,7 +348,7 @@ public enum PetrolScenario {
             <html><head><meta charset="utf-8"><link rel="stylesheet" href="\(cssFile)"></head>
             <body><main>
             <h1>Petrol draft</h1>
-            \(paragraphs.map { "<p>\(strong($0, open: "<strong>", close: "</strong>"))</p>" }.joined(separator: "\n"))
+            \(paragraphs.map { "<p>\(markup($0, strong: ("<strong>", "</strong>"), emphasis: ("<em>", "</em>")))</p>" }.joined(separator: "\n"))
             <table>\(rows)</table>
             </main></body></html>
 
@@ -368,7 +364,7 @@ public enum PetrolScenario {
 
             = Petrol draft
 
-            \(paragraphs.map { strong($0, open: "*", close: "*") }.joined(separator: "\n\n"))
+            \(paragraphs.map { markup($0, strong: ("*", "*"), emphasis: ("_", "_")) }.joined(separator: "\n\n"))
 
             #table(columns: 3, \(cells))
 

@@ -14,7 +14,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -41,7 +41,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -50,6 +56,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -142,7 +156,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -169,7 +183,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -178,6 +198,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -270,7 +298,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -297,7 +325,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -306,6 +340,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -398,7 +440,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -425,7 +467,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -434,6 +482,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -526,7 +582,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -553,7 +609,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -562,6 +624,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -654,7 +724,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -681,7 +751,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -690,6 +766,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -782,7 +866,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -809,7 +893,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -818,6 +908,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
@@ -910,7 +1008,7 @@
       {
         "family": "Source Sans 3",
         "weight": "400",
-        "status": "unloaded"
+        "status": "loaded"
       }
     ],
     "sourceSansRendered": true,
@@ -937,7 +1035,13 @@
           "familyName": "Source Sans 3",
           "postScriptName": "SourceSans3-Regular",
           "custom": true,
-          "glyphs": 113
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "strong": [
@@ -946,6 +1050,14 @@
           "postScriptName": "SourceSans3-Bold",
           "custom": true,
           "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
         }
       ],
       "headerCell": [
