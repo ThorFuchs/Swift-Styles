@@ -1,0 +1,71 @@
+{
+  "fonts": {
+    "sans.source": {
+      "alternates": [
+        "sans.source.bold",
+        "sans.source.italic"
+      ],
+      "catalogRevision": "R1-VENDOR-R0",
+      "faceID": "source-sans-3/regular",
+      "faceIndex": 0,
+      "familyID": "source-sans-3",
+      "familyName": "Source Sans 3",
+      "file": "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Regular.otf",
+      "generic": "sans-serif",
+      "license": "OFL-1.1",
+      "provider": "https://github.com/ThorFuchs/Swift-Fonts",
+      "revision": "3bc747f0b513def3c78845c85d8a02a4706b5929",
+      "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+      "style": "upright",
+      "weight": 400
+    },
+    "sans.source.bold": {
+      "catalogRevision": "R1-VENDOR-R0",
+      "faceID": "source-sans-3/bold",
+      "faceIndex": 0,
+      "familyID": "source-sans-3",
+      "familyName": "Source Sans 3",
+      "file": "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-Bold.otf",
+      "generic": "sans-serif",
+      "license": "OFL-1.1",
+      "provider": "https://github.com/ThorFuchs/Swift-Fonts",
+      "revision": "3bc747f0b513def3c78845c85d8a02a4706b5929",
+      "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+      "style": "upright",
+      "weight": 700
+    },
+    "sans.source.italic": {
+      "catalogRevision": "R1-VENDOR-R0",
+      "faceID": "source-sans-3/italic",
+      "faceIndex": 0,
+      "familyID": "source-sans-3",
+      "familyName": "Source Sans 3",
+      "file": "Sources/Fonts/Resources/Fonts/SourceSans3/SourceSans3-It.otf",
+      "generic": "sans-serif",
+      "license": "OFL-1.1",
+      "provider": "https://github.com/ThorFuchs/Swift-Fonts",
+      "revision": "3bc747f0b513def3c78845c85d8a02a4706b5929",
+      "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+      "style": "italic",
+      "weight": 400
+    }
+  },
+  "format": "swift-styles.resources/1",
+  "paints": {
+    "surface.header": {
+      "catalog": "swift-color/paint",
+      "catalogDigest": "cf1204562a698a07212dcf4f9df5638b112e069e661fd48265d4b04fb87e67b9",
+      "catalogSHA256": "ac2f0f4fd2f84f6da248999843e068bd4d98baf0b527d2f5f0e09a493b5be9c1",
+      "fallback": "color.paper",
+      "catalogVersion": "0.1.1",
+      "cell": "pattern.cell",
+      "channels": {
+        "background": "color.paper",
+        "primary": "color.pattern"
+      },
+      "key": "dots.fine",
+      "kind": "tile",
+      "pattern": "TIL-0001"
+    }
+  }
+}

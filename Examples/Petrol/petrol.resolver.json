@@ -1,0 +1,178 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+  "description": "Public test data for the Swift-Styles document profile. Light and dark swap paper and ink.",
+  "modifiers": {
+    "mode": {
+      "contexts": {
+        "dark": [
+          {
+            "color": {
+              "ink": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.960784,
+                    0.976471,
+                    0.976471
+                  ],
+                  "hex": "#F5F9F9"
+                }
+              },
+              "paper": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.043137,
+                    0.235294,
+                    0.266667
+                  ],
+                  "hex": "#0B3C44"
+                }
+              },
+              "pattern": {
+                "$description": "Marks of surface tiles behind text: 20% ink over 80% paper.",
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.227451,
+                    0.384314,
+                    0.407843
+                  ],
+                  "hex": "#3A6268"
+                }
+              }
+            }
+          }
+        ],
+        "light": [
+          {
+            "color": {
+              "ink": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.043137,
+                    0.235294,
+                    0.266667
+                  ],
+                  "hex": "#0B3C44"
+                }
+              },
+              "paper": {
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.960784,
+                    0.976471,
+                    0.976471
+                  ],
+                  "hex": "#F5F9F9"
+                }
+              },
+              "pattern": {
+                "$description": "Marks of surface tiles behind text: 20% ink over 80% paper.",
+                "$type": "color",
+                "$value": {
+                  "alpha": 1,
+                  "colorSpace": "srgb",
+                  "components": [
+                    0.776471,
+                    0.827451,
+                    0.835294
+                  ],
+                  "hex": "#C6D3D5"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "default": "light",
+      "description": "Light and dark appearance."
+    }
+  },
+  "name": "Petrol draft",
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/mode"
+    }
+  ],
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "font": {
+            "body": {
+              "$description": "Reading text.",
+              "$type": "typography",
+              "$value": {
+                "fontFamily": "Source Sans 3",
+                "fontSize": {
+                  "unit": "px",
+                  "value": 16
+                },
+                "fontWeight": 400,
+                "letterSpacing": {
+                  "unit": "px",
+                  "value": 0
+                },
+                "lineHeight": 1.5
+              }
+            },
+            "heading": {
+              "1": {
+                "$type": "typography",
+                "$value": {
+                  "fontFamily": "Source Sans 3",
+                  "fontSize": {
+                    "unit": "px",
+                    "value": 24
+                  },
+                  "fontWeight": 400,
+                  "letterSpacing": {
+                    "unit": "px",
+                    "value": 0
+                  },
+                  "lineHeight": 1.25
+                }
+              }
+            }
+          },
+          "pattern": {
+            "cell": {
+              "$description": "Tile cell edge of surface paints.",
+              "$type": "dimension",
+              "$value": {
+                "unit": "px",
+                "value": 12
+              }
+            }
+          },
+          "space": {
+            "paragraph": {
+              "$type": "dimension",
+              "$value": {
+                "unit": "px",
+                "value": 8
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "version": "2025.10"
+}

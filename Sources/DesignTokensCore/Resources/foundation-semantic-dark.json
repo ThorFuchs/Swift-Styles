@@ -1,0 +1,17 @@
+{
+  "color": {
+    "semantic": {
+      "$description": "Dark mode of the foundation's semantic colours, chosen by Swift-Styles on the colour provider's ramps. Light stays the Graphics-Design definition.",
+      "paper": { "$type": "color", "$value": "{color.ramp.slate.950}" },
+      "ink": { "$type": "color", "$value": "{color.ramp.slate.50}" },
+      "muted": { "$type": "color", "$value": "{color.ramp.slate.300}" },
+      "rule": { "$type": "color", "$value": "{color.ramp.slate.800}" },
+      "accent": { "$type": "color", "$value": "{color.ramp.blue.400}" },
+      "secondary": { "$type": "color", "$value": "{color.ramp.teal.400}" },
+      "positive": { "$type": "color", "$value": "{color.ramp.green.400}" },
+      "negative": { "$type": "color", "$value": "{color.ramp.red.400}" },
+      "warning": { "$type": "color", "$value": "{color.ramp.amber.400}" },
+      "missing": { "$type": "color", "$value": "{color.ramp.gray.700}" }
+    }
+  }
+}

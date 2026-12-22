@@ -1,0 +1,7 @@
+font sans.source.bold: https://github.com/ThorFuchs/Swift-Fonts@3bc747f0b513 source-sans-3/bold index 0 sha256 7776ddb9f3eb (the theme keeps the family name)
+font sans.source.italic: https://github.com/ThorFuchs/Swift-Fonts@3bc747f0b513 source-sans-3/italic index 0 sha256 430b9f0eb117 (the theme keeps the family name)
+font sans.source: https://github.com/ThorFuchs/Swift-Fonts@3bc747f0b513 source-sans-3/regular index 0 sha256 08df26640093 (the theme keeps the family name)
+styles: reusable styles and their inheritance (the theme keeps one style per role)
+surface surface.header: TIL-0001 dots.fine cell pattern.cell, background color.paper, primary color.pattern, fallback color.paper (the theme keeps a solid color)
+targets: CSS px per rem and Typst pt per px (the theme uses DocumentStyles' defaults)
+tokens: DTCG source, aliases and the mode modifier (the theme keeps resolved light and dark values)

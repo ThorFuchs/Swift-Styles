@@ -1,0 +1,1138 @@
+{
+  "0-original/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 8,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 24,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
+  },
+  "0-original/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 8,
+      "color": "rgb(245, 249, 249)"
+    },
+    "h1": {
+      "fontSizePx": 24,
+      "color": "rgb(245, 249, 249)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(245, 249, 249)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(245, 249, 249)",
+        "none"
+      ]
+    ]
+  },
+  "1-edited/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
+  },
+  "1-edited/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(207, 231, 233)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(207, 231, 233)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(207, 231, 233)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ]
+    ]
+  },
+  "2-tile/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
+  },
+  "2-tile/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(207, 231, 233)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(207, 231, 233)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "12px 12px"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(207, 231, 233)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ]
+    ]
+  },
+  "3-surface/light": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(11, 60, 68)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(11, 60, 68)"
+    },
+    "paper": "rgb(245, 249, 249)",
+    "headerRow": {
+      "backgroundColor": "rgb(245, 249, 249)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "100% 100%"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(11, 60, 68)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(11, 60, 68)",
+        "none"
+      ]
+    ]
+  },
+  "3-surface/dark": {
+    "faces": [
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "700",
+        "status": "loaded"
+      },
+      {
+        "family": "Source Sans 3",
+        "weight": "400",
+        "status": "loaded"
+      }
+    ],
+    "sourceSansRendered": true,
+    "body": {
+      "fontFamily": "\"Source Sans 3\", sans-serif",
+      "fontSizePx": 16,
+      "lineHeightPx": 24,
+      "marginBottomPx": 12,
+      "color": "rgb(207, 231, 233)"
+    },
+    "h1": {
+      "fontSizePx": 28,
+      "color": "rgb(207, 231, 233)"
+    },
+    "paper": "rgb(11, 60, 68)",
+    "headerRow": {
+      "backgroundColor": "rgb(11, 60, 68)",
+      "backgroundImage": "url(\"data:image/svg+xml,%3Csvg xmlns=%22http://w",
+      "backgroundSize": "100% 100%"
+    },
+    "platformFonts": {
+      "paragraph": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 100
+        },
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "strong": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 8
+        }
+      ],
+      "emphasis": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-It",
+          "custom": true,
+          "glyphs": 13
+        }
+      ],
+      "headerCell": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Bold",
+          "custom": true,
+          "glyphs": 5
+        }
+      ],
+      "heading1": [
+        {
+          "familyName": "Source Sans 3",
+          "postScriptName": "SourceSans3-Regular",
+          "custom": true,
+          "glyphs": 11
+        }
+      ]
+    },
+    "headerCellColor": "rgb(207, 231, 233)",
+    "tableBorders": [
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ],
+      [
+        "none",
+        "none",
+        "1px solid rgb(207, 231, 233)",
+        "none"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "swift-styles.stylesheet/1",
+  "name": "Petrol draft",
+  "profile": "document/1",
+  "resourceNames": {
+    "color.ink": "ink",
+    "color.paper": "paper",
+    "font.body": "body",
+    "font.heading.1": "heading-1",
+    "sans.source": "sans",
+    "space.paragraph": "paragraph",
+    "surface.header": "header"
+  },
+  "styles": {
+    "reading": {
+      "typography": "font.body",
+      "font": "sans.source",
+      "foreground": "color.ink"
+    },
+    "prose": {
+      "inherits": "reading",
+      "spaceAfter": "space.paragraph"
+    },
+    "headline": {
+      "inherits": "reading",
+      "typography": "font.heading.1"
+    },
+    "headerBand": {
+      "surface": "surface.header"
+    }
+  },
+  "paper": {
+    "background": "color.paper"
+  },
+  "assignments": {
+    "body": "reading",
+    "paragraph": "prose",
+    "heading.1": "headline",
+    "table.header-row": "headerBand"
+  },
+  "targets": {
+    "css": { "pxPerRem": 16 },
+    "typst": { "ptPerPx": 0.75 },
+    "paintFallback": "allowed"
+  }
+}

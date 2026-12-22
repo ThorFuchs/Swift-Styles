@@ -1,0 +1,37 @@
+{
+  "bindings": {
+    "component.axisLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      }
+    },
+    "component.codeLabel.typography": {
+      "query": {
+        "familyID": "cascadia-mono"
+      }
+    },
+    "component.dayLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      }
+    },
+    "font.body": {
+      "query": {
+        "selector": "sans.source"
+      }
+    },
+    "font.code": {
+      "query": {
+        "selector": "mono.default"
+      }
+    },
+    "font.emphasis": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "italic"
+    }
+  },
+  "status": "candidate",
+  "version": 1
+}

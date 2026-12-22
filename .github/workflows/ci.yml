@@ -1,0 +1,163 @@
+# SPDX-License-Identifier: Apache-2.0
+name: CI
+
+on:
+  push:
+    branches: [main, "codex/**", "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux · Swift 6.4.2 · package, clients, Petrol render
+    runs-on: ubuntu-24.04
+    container: swift:6.4.2-noble
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Swift-Styles  # the path-based client manifests expect this directory name
+      - name: System packages
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 python3-pil curl xz-utils ca-certificates
+      - name: Toolchain and manifest
+        working-directory: Swift-Styles
+        run: |
+          swift --version
+          swift package dump-package > /dev/null
+      - name: Fresh resolution matches the qualified pins
+        working-directory: Swift-Styles
+        run: |
+          swift package resolve
+          python3 Scripts/check-graph.py . default
+          swift package show-dependencies
+      - name: Default traits
+        working-directory: Swift-Styles
+        run: swift test
+      - name: FontResolution (separate build directory)
+        working-directory: Swift-Styles
+        run: |
+          swift test --traits FontResolution --scratch-path .build-fontresolution
+          python3 Scripts/check-graph.py . fontresolution .build-fontresolution
+      - name: Clients
+        working-directory: Swift-Styles
+        run: |
+          swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
+          swift test --package-path Clients/2-TokenReader --disable-dependency-cache
+          swift test --package-path Clients/3-FontResolution --disable-dependency-cache
+          PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
+          swift test --package-path Clients/5-Petrol --disable-dependency-cache
+      - name: Glyph fill with real shaping (Swift-Typography 0.2.0)
+        working-directory: Swift-Styles
+        run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
+      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
+          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
+      - name: Font provider at the bound revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Fonts
+          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
+          path: Swift-Fonts
+      - name: Foundation tokens source at the imported revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Graphics-Design
+          ref: f37d13760d7980f4716add0dc89656b4e5244676
+          path: Swift-Graphics-Design
+          sparse-checkout: Sources/GraphicsDesign/Resources/foundation.tokens.json
+          sparse-checkout-cone-mode: false
+      - name: Bundled foundation tokens equal their source
+        run: python3 Swift-Styles/Scripts/foundation-import.py check Swift-Graphics-Design/Sources/GraphicsDesign/Resources/foundation.tokens.json
+      - name: Foundation with Swift-Color's catalogue equals all 414 source paths and values
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/9-Foundation foundation-dump > "$RUNNER_TEMP/foundation-dump.json"
+          python3 Scripts/check-foundation.py "$RUNNER_TEMP/foundation-dump.json" ../Swift-Graphics-Design/Sources/GraphicsDesign/Resources/foundation.tokens.json
+      - name: Typst and Chromium
+        run: |
+          curl -sSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
+            | tar xJ --strip-components=1 -C /usr/local/bin typst-x86_64-unknown-linux-musl/typst
+          typst --version
+          # Playwright needs Node 20 or newer; Ubuntu 24.04 ships 18.
+          curl -sSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar xJ --strip-components=1 -C /usr/local
+          node --version
+          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Render and compare Petrol
+        working-directory: Swift-Styles
+        run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/render-petrol.sh "$RUNNER_TEMP/petrol" ../Swift-Fonts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petrol-linux
+          path: ${{ runner.temp }}/petrol
+          if-no-files-found: ignore
+
+  dtcg-schema:
+    name: DTCG 2025.10 resolver schema (official)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the Petrol resolver document
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "jsonschema>=4.18" "referencing>=0.30"
+          "$RUNNER_TEMP/venv/bin/python" Scripts/validate-dtcg.py https://www.designtokens.org/schemas/2025.10/resolver.json \
+            Examples/Petrol/petrol.resolver.json
+
+  apple:
+    name: macOS · Apple products
+    # swift-crypto 5.x (via Swift-Typography) needs tools 6.2; macos-15 defaults to Xcode 16.4 / Swift 6.1.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: Swift-Styles
+      - name: Build including DocumentStylesUI and FontLibraryUI
+        working-directory: Swift-Styles
+        run: |
+          xcodebuild -version
+          swift --version
+          swift build
+          swift test
+      - name: Petrol client
+        working-directory: Swift-Styles
+        run: swift test --package-path Clients/5-Petrol
+      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
+          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
+      - name: Font provider at the bound revision
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Fonts
+          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
+          path: Swift-Fonts
+      - name: Native Core Text output of Petrol
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/5-Petrol petrol-styles Examples/Petrol "$RUNNER_TEMP/petrol" --font-root ../Swift-Fonts
+          python3 Scripts/check-native.py "$RUNNER_TEMP/petrol"
+      - name: Studio windows (two windows, keyboard, accessibility)
+        working-directory: Swift-Styles
+        run: |
+          swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol "$RUNNER_TEMP/studio-ui" \
+            --font-root ../Swift-Fonts --font-revision 3bc747f0b513def3c78845c85d8a02a4706b5929
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-ui-macos
+          path: ${{ runner.temp }}/studio-ui
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: petrol-macos
+          path: ${{ runner.temp }}/petrol
+          if-no-files-found: ignore
