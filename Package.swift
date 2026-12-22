@@ -39,10 +39,11 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ThorFuchs/Swift-Color.git", from: "0.2.0"),
-        // Pack-aware Typography 0.2.0 (exact faces, `packNotLinked`). It brings Swift-Fonts 0.3.0. Consumers that pin
-        // Typography by a bare revision (the CT-D01 candidate in Swift-DesignTokens PR #6 pins 65d86b5) must move
-        // to the tag in the same switch: SwiftPM refuses two revisions of one package.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.2.0")),
+        // Typography 0.3.1 up to the next minor (exact faces, `packNotLinked`, named instances on the exact path).
+        // It brings Swift-Fonts 0.3.x (0.3.1: sans.rounded is Comfortaa). A host that also requires Typography
+        // 0.3.x resolves one provider. Consumers that pin Typography by a bare revision must move to a tag in the
+        // same switch: SwiftPM refuses two revisions of one package.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.1"..<"0.4.0"),
     ],
     targets: [
         .target(name: "DocumentStyles"),

@@ -1,7 +1,19 @@
 # Release preparation
 
-State of the bootstrap on `codex/styles-bootstrap` and what a first tagged release still needs. Nothing
-here tags, publishes or changes another repository.
+State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
+tags, publishes or changes another repository.
+
+## Proposal
+
+- **Version:** `0.1.0`, the first tag. The API is new in this package and still moves with its consumers,
+  so it stays below 1.0; consumers should depend on `.upToNextMinor(from: "0.1.0")`.
+- **Candidate:** the commit named in the pull request for issue #2 and in its CI runs. Tag only that commit
+  after the Linux and macOS jobs are green on it.
+- **Toolchains:** the manifest needs Swift tools 6.1 (package traits). The default graph (Swift-Color 0.2.0,
+  tools 6.0) builds with Swift 6.1 or newer. `FontResolution` adds swift-crypto 5.x and swift-asn1, whose
+  manifests need tools 6.2, so the opt-in graph needs Swift 6.2 or newer. Tested: Swift 6.4.2 on Linux
+  (Ubuntu 24.04) and Xcode's Swift 6.3.3 on macOS 26. Linux needs pkg-config, HarfBuzz and FreeType headers
+  for `FontResolution` only.
 
 ## Products and boundaries
 
@@ -15,16 +27,68 @@ here tags, publishes or changes another repository.
 | `FontLibrary` | Foundation | Personal font library and optional Google Fonts operations. |
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
-The default build fetches only Swift-Color (0.2.0). `FontResolution` adds Swift-Typography `0.2.0` and, through
-it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` checks both graphs in CI.
+The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.0 `e2a41dd`). `FontResolution` adds
+Swift-Typography (`"0.3.1"..<"0.4.0"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
+`d08145f`), swift-crypto and swift-asn1. No dependency is pinned to an exact version or revision.
+`Scripts/check-graph.py` compares a fresh resolution with these tag commits in CI and prints the resolved
+pins, the fetched repositories and the compiled modules per package as separate lists.
+
+## Integration example
+
+A host that renders with its own Typography 0.3.x and enables the facade gets one Typography and one Fonts:
+
+```swift
+// swift-tools-version: 6.1
+import PackageDescription
+
+let package = Package(
+    name: "DiagramHost",
+    platforms: [.macOS(.v15)],
+    dependencies: [
+        .package(url: "https://github.com/ThorFuchs/Swift-Styles.git", .upToNextMinor(from: "0.1.0"),
+                 traits: ["FontResolution"]),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.1"..<"0.4.0"),
+    ],
+    targets: [.executableTarget(name: "DiagramHost", dependencies: [
+        .product(name: "DesignTokens", package: "Swift-Styles"),
+        .product(name: "Typography", package: "Swift-Typography"),
+    ])]
+)
+```
+
+```swift
+import DesignTokens
+import Typography
+
+let theme = try DTCGResolver.typographyCandidate().resolve()
+let faces = try theme.resolveTypography(bindings: FontBindings.candidate(), resolver: FaceResolver.bundled())
+// font.body → source-sans-3/regular, font.code → cascadia-mono/regular, …
+```
+
+Client 4 checks this graph in CI (a root with a direct Typography 0.3.x requirement and the trait on), and
+the same example, with Swift-Styles as a path dependency and an empty scratch path, resolved Color 0.2.0, Typography 0.3.1, Fonts 0.3.1,
+swift-crypto 5.4.0 and swift-asn1 1.8.1. A host that needs no fonts leaves the trait off and imports
+`DesignTokensCore`, `DocumentStyles` or `DocumentStyleTokens`; its graph holds only Swift-Color.
 
 ## Checks
 
-- Linux (Swift 6.4.2): package tests in both trait configurations, clients 1–5, 7 and 8, the foundation
-  source comparison, and the Petrol render in Chromium and Typst with `Scripts/compare-petrol.py`.
+```sh
+swift test                                                              # 180 tests (Linux)
+python3 Scripts/check-graph.py . default                                # only Swift-Color
+swift test --traits FontResolution --scratch-path .build-fontresolution # 188 tests (Linux)
+python3 Scripts/check-graph.py . fontresolution .build-fontresolution   # one Color, Typography, Fonts
+```
+
+- Linux (Swift 6.4.2): package tests in both trait configurations, both graph checks, Swift-DesignTokens
+  0.3.0 against the facade (`Scripts/compare-designtokens.sh`), clients 1–5, client 4's graph, client 7
+  (nine glyph checks), client 8 (18 font pack checks), client 9 with `Scripts/check-foundation.py`, the two
+  external DocumentMedia clients (`Scripts/check-media-clients.sh`), the foundation source comparison, and
+  the Petrol render in Chromium and Typst with `Scripts/compare-petrol.py`.
 - macOS 26 (Xcode Swift 6.3.3): all products including the UI, the Petrol client, client 8, native Core
   Text output with `Scripts/check-native.py`, and client 6 (two studio windows, keys, accessibility).
 - DTCG 2025.10 schema validation of the Petrol resolver.
+- Not run: iOS and visionOS (the package declares them; no simulator job exists), and clients 1–4, 7 and 9 on
+  macOS. Client 6 runs on macOS only.
 
 ## Clients
 
@@ -33,11 +97,11 @@ it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` c
 | 1-DocumentStyles | Styles alone, no tokens or fonts. |
 | 2-TokenReader | Portable tokens without a font provider. |
 | 3-FontResolution | The compatibility facade with exact faces. |
-| 4-Mixed | A graph that enables the trait from the root. |
+| 4-Mixed | A graph that enables the trait from the root and requires Typography 0.3.x directly. |
 | 5-Petrol | DTCG source to CSS, Typst and native output, offline. |
 | 6-StudioUI | Apple studio windows (macOS CI). |
 | 7-Glyphs | Real shaping filled with a Paint surface. |
-| 8-FontPacks | Opt-in font pack with Fonts and Typography pinned together. |
+| 8-FontPacks | Opt-in Sans pack from Fonts 0.3.1 with Typography 0.3.1; revision evidence from its own resolution; `sans.rounded`. |
 | 9-Foundation | The foundation with Swift-Color's catalogue, compared path by path with Graphics-Design. |
 
 ## Migration notes for consumers
@@ -45,13 +109,29 @@ it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` c
 - `Swift-DocStudio` users: the products `DocumentStyles`, `DocumentStylesUI`, `FontLibrary` and
   `FontLibraryUI` keep their names. Switch the package in one step: a graph with both packages has two
   modules of the same name and does not resolve.
-- `Swift-DesignTokens` users: the `DesignTokens` module and API are unchanged with trait `FontResolution`.
-  Without it use `DesignTokensCore` and `PortableTheme`.
+- `Swift-DesignTokens` 0.3.0 users: the `DesignTokens` module keeps its name and API with trait
+  `FontResolution`. All 141 public 0.3.0 symbols are present with the same declarations, the eleven 0.3.0
+  tests (X07B, CT-D01 sidecar JSON, exact faces, typed errors, theme lookup) pass unchanged against the
+  facade, and the four bundled JSON resources are byte-identical. The facade adds 40 symbols
+  (`PortableTheme`, `PortableTokenValue`, `DTCGResolver.Profile`, strict and portable resolution, the
+  foundation). Without the trait use `DesignTokensCore` and `PortableTheme`. Switch in one step: both
+  packages offer a module named `DesignTokens`, so a graph with both does not build. Both require Typography
+  0.3.x, so the switch needs no Typography move.
 - Typst paragraph spacing now equals the CSS output (`leading + after`); DocStudio wrote `after` only.
   The same theme gives larger paragraph gaps in Typst.
 - Fonts in optional packs (for example IBM Plex Sans in the Sans pack, UnifrakturMaguntia in the
   Blackletter pack) report `packNotLinked` until the host links the pack. They are never replaced by
   another face.
+- From Swift-Fonts 0.3.1 on, `sans.rounded` is Comfortaa; Quicksand is no longer in the catalogue. A new
+  selection gets Comfortaa. A stored Quicksand binding reopens with its own bytes where the host still has
+  them (an earlier pack, or a file the person installs), and otherwise reports `notInCatalog` with the
+  binding unchanged (`FontStudio.reopen`). Replacing it is an explicit edit.
+- Font Studio's provider revision: read it from the host's resolution
+  (`FontStudio(projection:packageResolved:)`) and check it with `checkEvidence(resolvedRevision:)` instead
+  of passing a literal. `FontCatalogProjection` records `sha256` of the bytes it was read from and
+  `sourceCommit`.
+- The facade's Typography requirement moved from 0.2.x to `"0.3.1"..<"0.4.0"`. Hosts that pin Typography
+  0.2.x or a bare revision must move to 0.3.x when they take this release.
 - `MediaAvailability` has new cases; a tampered file reports `digestMismatch` instead of `fileUnverified`.
 - The Graphics-Design foundation is available as `DTCGResolver.foundationWithColorCatalog()` (all 414
   paths, light and dark), or `foundation(colors:)` with another colour source. Paths are unchanged.
@@ -59,29 +139,36 @@ it, Swift-Fonts `0.3.0`, swift-crypto and swift-asn1. `Scripts/check-graph.py` c
   through a `mode` modifier, rem kept as rem); `import(_:)` reads it back equal to the original. All six
   built-in themes and four reader presets are tested both ways.
 
-## Blockers and changes in adjacent repositories
+## Tested state of adjacent packages
 
-1. **Swift-Color (done):** Swift-Color 0.2.0 ships the 329 concrete colours (`ColorCatalog.bundledDTCGData()`).
-   `DTCGResolver.foundationWithColorCatalog()` resolves all 414 Graphics-Design paths in both modes;
-   client 9 and `Scripts/check-foundation.py` compare every path and value with the source in CI.
-   Graphics-Design still keeps a duplicate of the 58-pattern catalogue that is byte-identical to Swift-Color's.
-2. **Foundation dark mode (done):** with a colour source the foundation has a `mode` modifier; `light`
-   is the unchanged default and `dark` puts the ten roles on other ramp steps. CI checks every text role
-   at 4.5:1 or more against the dark paper on the real ramp values.
-3. **Swift-DesignTokens:** the CT-D01 candidate (PR #6) pins Swift-Typography `65d86b5` and main pins
-   `119a54f`; consumers that also depend on Swift-Styles must move together.
-4. **Tags (done):** Swift-Fonts 0.3.0 and Swift-Typography 0.2.0 (on Fonts 0.3.0) are tagged. Swift-Styles,
-   client 7 and client 8 resolve both from tags, so no bare revision is left in the font graph. Hosts that
-   cap Fonts at 0.2.x must lift that cap.
-5. **StyleTheme scale kinds (decided: format stays):** radius, stroke and marker are not theme scale kinds,
-   and spacing must be above zero, so 23 of the 37 foundation dimensions (22 plus `dimension.space.none`)
-   stay DTCG-only. The Scale and Surface Studio read them from DTCG.
-6. **Built-in themes** share `scale/body` between body text and code. `typography.code` keeps 14 px and is
-   not bent onto that step; `DocumentStyleTokenMap.notCarried(_:)` lists it and everything else a
-   `StyleTheme` cannot carry, for a legacy export to report as lost.
-7. **DTCG reader:** `rem` dimensions are read with an explicit base (`pxPerRem`; style projects use their
-   CSS target's base) and group `$type` is inherited. `fontFamily` stacks are still refused: a portable
-   family is one display name, and faces come from explicit font bindings.
-8. **Native output** draws text runs only; tables and tile surfaces are reported as not drawn. Variable
+| Package | Revision | Result |
+| --- | --- | --- |
+| Swift-Color | 0.2.0 `e2a41dd` | Default graph; foundation and paint. |
+| Swift-Typography | 0.3.1 `3e729f8` | `FontResolution`, clients 3, 4, 7, 8. |
+| Swift-Fonts | 0.3.1 `d08145f` | Through Typography; client 8 links its Sans pack directly. |
+| Swift-DesignTokens | 0.3.0 `711128d` | Its eleven tests pass against the facade; built separately. |
+| Swift-Illustrations | `727c3d3`, `Clients/3-DocumentMedia` | 12 tests pass with Swift-Styles redirected to the candidate (the client pins `18fa8ce`). |
+| Swift-Stickers | `66deac6`, `Clients/DocumentMediaClient` | 11 checks pass with Swift-Styles redirected to the candidate (the client pins `44bff36`). |
+
+The two media clients keep their own pins; moving them to the tag is their repositories' change. Since
+contract v1 (`18fa8ce`, the Illustrations pin) DocumentMedia only gained `MediaPicker`. The Stickers pin
+`44bff36` predates contract v1; its client passes against the candidate unchanged.
+A later DiagramKit switch from Swift-DesignTokens to this facade can start from the tested state above:
+Typography 0.3.1, Fonts 0.3.1 and the facade with `FontResolution`, as in the integration example.
+
+## Open limits
+
+1. **Native output** draws text runs only; tables and tile surfaces are reported as not drawn. Variable
    faces are verified and resolved (client 8) but not rendered natively.
-9. **Media providers:** Swift-Stickers and Swift-Illustrations have no package on their default branch yet.
+2. **DTCG reader:** `fontFamily` stacks are refused: a portable family is one display name, and faces come
+   from explicit font bindings. `rem` needs an explicit base (`pxPerRem`).
+3. **StyleTheme scale kinds (decided: format stays):** radius, stroke and marker are not theme scale kinds,
+   and spacing must be above zero, so 23 of the 37 foundation dimensions stay DTCG-only.
+   `DocumentStyleTokenMap.notCarried(_:)` lists them, `typography.code` (14 px, not bent onto `scale/body`)
+   and everything else a legacy `StyleTheme` export loses.
+4. **Graphics-Design** still keeps a duplicate of the 58-pattern catalogue, byte-identical to Swift-Color's.
+5. **Platforms:** iOS and visionOS are declared but not built in CI.
+
+Done since the bootstrap: Swift-Color 0.2.0 colours (all 414 foundation paths in light and dark, ten
+semantic roles differ in dark, text contrast at least 4.5:1), foundation dark mode, the Typography 0.3.x and
+Fonts 0.3.1 graph, and media provider packages in Swift-Stickers and Swift-Illustrations.

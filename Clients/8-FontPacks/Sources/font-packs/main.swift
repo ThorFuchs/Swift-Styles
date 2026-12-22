@@ -19,7 +19,20 @@ var lines: [String] = []
 
 let projectionData = try Data(contentsOf: FontLibrary.directory.appendingPathComponent("catalog-projection.json"))
 let projection = try FontCatalogProjection(data: projectionData)
-let studio = FontStudio(projection: projection, revision: "f68485ffdbfa18bd59a9cded4bae3dccc443b748")
+
+// Evidence: the provider revision comes from this client's own resolution (the Swift-Fonts it built and
+// loaded the projection from), never from a literal. A stale literal fails although every face verifies.
+let resolvedURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("../../Package.resolved").standardizedFileURL
+let resolvedRevision = try FontStudio.resolvedRevision(packageResolved: Data(contentsOf: resolvedURL))
+let studio = try FontStudio(projection: projection, packageResolved: Data(contentsOf: resolvedURL))
+print("evidence: swift-fonts \(resolvedRevision), catalogue \(projection.catalogRevision)@\(projection.sourceCommit ?? "-"), "
+      + "projection sha256 \(projection.sha256 ?? "-")")
+check((try? studio.checkEvidence(resolvedRevision: resolvedRevision)) != nil,
+      "the recorded provider revision is the resolved one", studio.revision)
+let staleStudio = FontStudio(projection: projection, revision: "f68485ffdbfa18bd59a9cded4bae3dccc443b748")
+check((try? staleStudio.checkEvidence(resolvedRevision: resolvedRevision)) == nil,
+      "the Swift-Fonts 0.3.0 revision is refused as evidence for this projection")
 let italicID = "ibm-plex-sans/italic"
 let italicSHA = "0b94c5e981993764db32bf9c610ecc60cbd34ad77ec2f10ba03c64ab75124d8e"
 
@@ -63,6 +76,37 @@ do {
     check(false, "Typography reports an unlinked pack", "resolved")
 } catch {
     check("\(error)".contains("packNotLinked"), "Typography reports an unlinked pack as packNotLinked", "\(error)")
+}
+
+// sans.rounded (Swift-Fonts 0.3.1): a new selection resolves Comfortaa; a Quicksand binding saved against
+// 0.3.0 keeps its identity and is reported unavailable, never answered with Comfortaa.
+let rounded = studio.discover(query: "sans.rounded")
+check(rounded.map(\.familyID) == ["comfortaa"] && rounded.first?.state == "runtime", "sans.rounded is Comfortaa", "\(rounded)")
+let comfortaa = linked.faces.first { $0.familyID == "comfortaa" }
+check(comfortaa?.pack == "sans", "Comfortaa verifies in the Sans pack")
+do {
+    let face = try resolver.outlineFace(FaceRequest(.selector("sans.rounded"), size: 12))
+    check(face.face.faceID == comfortaa?.faceID && face.face.sha256 == comfortaa?.sha256,
+          "Typography resolves sans.rounded to the same Comfortaa face", face.face.faceID)
+} catch {
+    check(false, "Typography resolves sans.rounded to the same Comfortaa face", "\(error)")
+}
+// Identity as Swift-Fonts 0.3.0 (f68485f) published it in its catalogue projection.
+let quicksand = FontResourceBinding(
+    provider: studio.provider, revision: "f68485ffdbfa18bd59a9cded4bae3dccc443b748", catalogRevision: "R1-VENDOR-R0",
+    familyID: "quicksand", familyName: "Quicksand", faceID: "quicksand/light", faceIndex: 0,
+    file: FontCatalogProjection.checkoutPath(pack: "sans", path: "quicksand/Quicksand[wght].ttf"),
+    sha256: "39c9b64223561f56aaff6062a6f04063c4fc86809ad6768722c06614d977e1cc", weight: 300, style: "upright",
+    generic: .sansSerif, license: "OFL-1.1", pack: "sans")
+let reopened = studio.reopen(quicksand, files: FontFileRoots(base: FontLibrary.directory, packs: ["sans": sansRoot]))
+check(reopened == .unavailable(quicksand, .notInCatalog(revision: studio.revision)),
+      "a saved Quicksand binding is reported not in the catalogue, binding unchanged", "\(reopened)")
+do {
+    let face = try resolver.outlineFace(.selector("sans.rounded"), sha256: quicksand.sha256, faceIndex: 0)
+    check(false, "Typography refuses the Quicksand identity", "resolved \(face.face.faceID)")
+} catch {
+    check(true, "Typography refuses the Quicksand identity instead of substituting", "\(error)")
+    print("  \(error)")
 }
 
 // The binding keeps the pack; the selection keeps the exact identity.

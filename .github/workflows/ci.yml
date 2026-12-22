@@ -41,6 +41,15 @@ jobs:
         run: |
           swift test --traits FontResolution --scratch-path .build-fontresolution
           python3 Scripts/check-graph.py . fontresolution .build-fontresolution
+      - name: Swift-DesignTokens 0.3.0 for the facade comparison
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-DesignTokens
+          ref: 711128dd4b7f2c42a7a38d902e26e2be893a6513  # tag 0.3.0
+          path: Swift-DesignTokens
+      - name: Facade against Swift-DesignTokens 0.3.0 (separate builds; tests, public API, resources)
+        working-directory: Swift-Styles
+        run: Scripts/compare-designtokens.sh ../Swift-DesignTokens "$RUNNER_TEMP/designtokens-0.3.0"
       - name: Clients
         working-directory: Swift-Styles
         run: |
@@ -48,8 +57,10 @@ jobs:
           swift test --package-path Clients/2-TokenReader --disable-dependency-cache
           swift test --package-path Clients/3-FontResolution --disable-dependency-cache
           PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
+          # Client 4's root also requires Typography 0.3.x directly: one Typography and one Fonts.
+          python3 Scripts/check-graph.py Clients/4-Mixed fontresolution Clients/4-Mixed/.build
           swift test --package-path Clients/5-Petrol --disable-dependency-cache
-      - name: Glyph fill with real shaping (Swift-Typography 0.2.0)
+      - name: Glyph fill with real shaping (Swift-Typography 0.3.x)
         working-directory: Swift-Styles
         run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
       - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
@@ -57,6 +68,21 @@ jobs:
         run: |
           swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
           python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
+      - name: External DocumentMedia clients (Swift-Illustrations)
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Illustrations
+          ref: 727c3d3088bb770a60cd31484ee3b14bbc8b77c0
+          path: Swift-Illustrations
+      - name: External DocumentMedia clients (Swift-Stickers)
+        uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Stickers
+          ref: 66deac6570d24cf092cc2f5bb835d8f8b25536c0
+          path: Swift-Stickers
+      - name: Both external DocumentMedia clients against this candidate
+        working-directory: Swift-Styles
+        run: Scripts/check-media-clients.sh ../Swift-Illustrations ../Swift-Stickers "$RUNNER_TEMP/media-clients"
       - name: Font provider at the bound revision
         uses: actions/checkout@v4
         with:
