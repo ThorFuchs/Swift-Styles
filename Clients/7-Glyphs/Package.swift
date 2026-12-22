@@ -10,7 +10,7 @@ let package = Package(
     products: [.executable(name: "glyph-line", targets: ["glyph-line"])],
     dependencies: [
         .package(path: "../.."),
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.2.0")),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.1"..<"0.4.0"),
     ],
     targets: [
         .executableTarget(name: "glyph-line", dependencies: [

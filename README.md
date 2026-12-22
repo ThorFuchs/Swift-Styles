@@ -32,7 +32,9 @@ Keep the directory name `Swift-Styles` when using the path-based client manifest
 swift --version
 swift package dump-package
 swift test
-swift test --traits FontResolution
+python3 Scripts/check-graph.py . default
+swift test --traits FontResolution --scratch-path .build-fontresolution
+python3 Scripts/check-graph.py . fontresolution .build-fontresolution
 swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
 swift test --package-path Clients/2-TokenReader --disable-dependency-cache
 swift test --package-path Clients/3-FontResolution --disable-dependency-cache
@@ -42,11 +44,13 @@ swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/8-FontPacks font-packs <out-dir>
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
+Scripts/compare-designtokens.sh <Swift-DesignTokens checkout at 0.3.0> <work-dir>
+Scripts/check-media-clients.sh <Swift-Illustrations checkout> <Swift-Stickers checkout> <work-dir>
 ```
 
 Build the `FontResolution` trait in its own `--scratch-path`. A shared `.build` makes `canImport(Typography)` true in a later default build. [Docs/Petrol](Docs/Petrol/README.md) records the first path from a DTCG source to rendered CSS and Typst output.
 
-Use fresh build directories to inspect checkouts. The compatibility build uses Swift-Typography 0.2.0, which brings Swift-Fonts 0.3.0 (pack-aware runtime packs). Clients 3, 4, 7 and 8 resolve exactly this graph from tags. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.2.0 supplies the paint catalog and the foundation colour catalogue (`DTCGResolver.foundationWithColorCatalog()`). Keep the explicit root trait for the mixed path graph while investigating transitive resolution. A tagged client needs a compatible semantic version of Typography and its dependencies before release.
+Use fresh build directories to inspect checkouts. The compatibility build requires Swift-Typography from 0.3.1 up to the next minor, which brings Swift-Fonts 0.3.x (resolved: 0.3.1, pack-aware runtime packs; `sans.rounded` is Comfortaa). Clients 3, 4, 7 and 8 resolve this graph from tags; client 4's root also requires Typography 0.3.x directly, as a diagram host does, and still gets one Typography and one Fonts. `Scripts/check-graph.py` prints the resolved versions and revisions, the fetched repositories and the compiled modules per package as separate lists. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.2.0 supplies the paint catalog and the foundation colour catalogue (`DTCGResolver.foundationWithColorCatalog()`). Keep the explicit root trait for the mixed path graph while investigating transitive resolution.
 
 ## What the tests establish
 
@@ -62,9 +66,13 @@ Use fresh build directories to inspect checkouts. The compatibility build uses S
 
 - On macOS, client 6 opens two Style Studio windows on two documents that share the Petrol style. It checks that the drafts stay apart, that Command-Z, Shift-Command-Z, Command-S and Option-Command-S undo, redo and apply, that the second window cannot overwrite the first, that Escape asks before discarding, that Tab moves the focus and that every control in every section has an accessible name. It writes a screenshot per section.
 
-- Client 7 shapes “B O office” in Source Sans 3 Regular through Swift-Typography (0.2.0, HarfBuzz and FreeType) and fills the line with the Petrol header surface through `GlyphSurface`. It checks nine glyphs for ten characters with UTF-8 clusters 0–5 and 7–9 (the ff ligature), three contours for B, two for O, a space with an advance and no contour, one fill for the line, the stroke after the fill and the text kept in the SVG. The client and the package share the Typography pin. Color emoji and band geometry are not covered.
+- Client 7 shapes “B O office” in Source Sans 3 Regular through Swift-Typography (0.3.x, HarfBuzz and FreeType) and fills the line with the Petrol header surface through `GlyphSurface`. It checks nine glyphs for ten characters with UTF-8 clusters 0–5 and 7–9 (the ff ligature), three contours for B, two for O, a space with an advance and no contour, one fill for the line, the stroke after the fill and the text kept in the SVG. The client and the package share the Typography pin. Color emoji and band geometry are not covered.
 
-- Font Studio reads the projection's `runtime.pack` and verifies each face in the base bundle or in the pack the host links (`FontFileRoots`). A face of an unlinked pack is `packNotLinked`, distinct from a missing file or other bytes; discovery never depends on what is linked. Bindings keep `pack`. Client 8 links the Sans pack from Swift-Fonts and checks IBM Plex Sans Italic against Swift-Typography's resolver, with both revisions pinned together (Swift-Fonts `b6f6d64`, whose sources equal main `24c97bf`, and Swift-Typography `4f51934`).
+- Font Studio reads the projection's `runtime.pack` and verifies each face in the base bundle or in the pack the host links (`FontFileRoots`). A face of an unlinked pack is `packNotLinked`, distinct from a missing file or other bytes; discovery never depends on what is linked. Bindings keep `pack`. Client 8 links the Sans pack from Swift-Fonts 0.3.1 and checks IBM Plex Sans Italic and `sans.rounded` (Comfortaa) against Swift-Typography 0.3.1's resolver. Its provider revision comes from its own `Package.resolved` (`FontStudio(projection:packageResolved:)`), and `checkEvidence(resolvedRevision:)` refuses a stale revision even when every face verifies.
+
+- A stored binding reopens by its bytes and face index (`FontStudio.reopen`): from the catalogue, from a face the person installed, or from the binding's own file where the host still has it. Otherwise it stays unchanged and says why: `notInCatalog`, `packNotLinked` or `digestMismatch`. A Quicksand binding saved against Swift-Fonts 0.3.0 is never answered with Comfortaa, which `sans.rounded` names from 0.3.1 on.
+
+- Swift-DesignTokens 0.3.0's eleven tests run unchanged against the `DesignTokens` facade in a separate build; all 141 public 0.3.0 symbols are present with the same declarations and the four bundled JSON resources are byte-identical (`Scripts/compare-designtokens.sh`).
 
 ## Before adoption
 

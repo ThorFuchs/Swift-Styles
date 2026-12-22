@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Compares a fresh resolution (Package.resolved, written by `swift package resolve`) with the
-# pins this snapshot is qualified with, and lists what was fetched. The repository tracks no
+# pins this snapshot is qualified with, and lists what was fetched and, separately, what was compiled.
+# The pins are the tag commits of the qualified releases; any other version or revision fails. The repository tracks no
 # lockfile, so the expected pins live here.
 #   check-graph.py <package-root> default|fontresolution [<scratch-path>]
 # A fresh default-trait resolution fetches only Swift-Color; FontResolution adds Typography
@@ -11,8 +12,8 @@ from pathlib import Path
 
 expected = {
     "swift-color": {"version": "0.2.0", "revision": "e2a41ddb06c46e7d96a5ddfcf3b45c03d72781ef"},
-    "swift-typography": {"version": "0.2.0", "revision": "1d913ef0ea2123e236057d2e08ba4be3a69e31db"},
-    "swift-fonts": {"version": "0.3.0", "revision": "f68485ffdbfa18bd59a9cded4bae3dccc443b748"},
+    "swift-typography": {"version": "0.3.1", "revision": "3e729f852fa6668bd12d48b75b2cc387dd149529"},
+    "swift-fonts": {"version": "0.3.1", "revision": "d08145f1361886ebb8929092bed45f4689ffdd21"},
 }
 root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 mode = sys.argv[2] if len(sys.argv) > 2 else "default"
@@ -44,4 +45,15 @@ for identity in sorted(forbidden & set(pins)):
     print(f"EXTRA {identity} is resolved without FontResolution")
 checkouts = sorted(p.name for p in (scratch / "checkouts").iterdir()) if (scratch / "checkouts").exists() else []
 print("fetched:", ", ".join(checkouts))
+# What was compiled is a separate fact from what was fetched: a fetched package may contribute no module.
+compiled = {}
+for target in (scratch / "out" / "Intermediates.noindex").glob("*.build/*/*-t.build"):
+    package = target.parent.parent.name.removesuffix(".build")
+    compiled.setdefault(package, set()).add(target.name.removesuffix("-t.build"))
+for target in scratch.glob("*/debug/*.build"):  # the older native build layout has no package level
+    compiled.setdefault("(modules)", set()).add(target.name.removesuffix(".build"))
+for package in sorted(compiled):
+    print(f"compiled: {package}: {', '.join(sorted(compiled[package]))}")
+if not compiled:
+    print("compiled: (nothing built in this scratch path yet)")
 sys.exit(1 if failed else 0)

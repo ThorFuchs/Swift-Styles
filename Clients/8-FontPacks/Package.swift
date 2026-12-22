@@ -12,11 +12,12 @@ let package = Package(
     products: [.executable(name: "font-packs", targets: ["font-packs"])],
     dependencies: [
         .package(path: "../.."),
-        // Swift-Fonts 0.3.0 (runtime packs), the range Swift-Typography 0.2.0 declares. Both come from tags,
-        // so the client and Typography resolve one Fonts version; SwiftPM refuses two revisions of one package.
-        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", .upToNextMinor(from: "0.3.0")),
-        // Swift-Typography 0.2.0: pack-aware resolution with `packNotLinked`, on Fonts 0.3.0.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.2.0")),
+        // Swift-Fonts 0.3.1 (runtime packs; sans.rounded is Comfortaa), inside the range Swift-Typography 0.3.1
+        // declares. Both come from tags, so the client and Typography resolve one Fonts version; SwiftPM refuses
+        // two revisions of one package.
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", "0.3.1"..<"0.4.0"),
+        // Swift-Typography 0.3.1: pack-aware resolution with `packNotLinked` and exact identities, on Fonts 0.3.x.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.1"..<"0.4.0"),
     ],
     targets: [
         .executableTarget(name: "font-packs", dependencies: [

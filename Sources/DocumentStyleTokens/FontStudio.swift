@@ -50,6 +50,14 @@ public struct FontCatalogProjection: Decodable, Equatable, Sendable {
     public var catalogRevision: String
     public var catalogSource: Source?
     public var families: [Family]
+    /// SHA-256 of the bytes this projection was read from; `nil` when it was decoded some other way.
+    public private(set) var sha256: String?
+
+    /// The provider commit of the catalog this projection was built from. Unlike `catalogRevision`,
+    /// which names the catalog schema generation, it changes whenever the catalog does.
+    public var sourceCommit: String? { catalogSource?.commit }
+
+    private enum CodingKeys: String, CodingKey { case schemaVersion, catalogRevision, catalogSource, families }
 
     /// Where the base bundle's face files live, relative to the provider checkout.
     public static let fontsDirectory = "Sources/Fonts/Resources/Fonts/"
@@ -67,6 +75,7 @@ public struct FontCatalogProjection: Decodable, Equatable, Sendable {
 
     public init(data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
+        sha256 = ResourceDigest.sha256(data)
     }
 }
 
@@ -157,6 +166,55 @@ public struct FontStudio: Sendable {
         self.revision = revision
     }
 
+    /// Why recorded provider evidence can't be trusted.
+    public enum EvidenceError: Error, Equatable, Sendable {
+        /// The host's resolution lists no pin for the provider.
+        case providerNotResolved(identity: String)
+        /// The resolution file is not SwiftPM's `Package.resolved`.
+        case unreadableResolution
+        /// The studio records another provider revision than the one the host resolved and loaded.
+        case staleRevision(recorded: String, resolved: String)
+    }
+
+    /// The revision SwiftPM resolved for a package `identity` (lowercased repository name, such as
+    /// `swift-fonts`) in a host's `Package.resolved`.
+    public static func resolvedRevision(of identity: String = "swift-fonts", packageResolved: Data)
+        throws(EvidenceError) -> String {
+        struct Resolved: Decodable {
+            struct Pin: Decodable {
+                struct State: Decodable { var revision: String? }
+                var identity: String
+                var state: State
+            }
+            var pins: [Pin]
+        }
+        guard let resolved = try? JSONDecoder().decode(Resolved.self, from: packageResolved) else {
+            throw .unreadableResolution
+        }
+        guard let revision = resolved.pins.first(where: { $0.identity == identity.lowercased() })?.state.revision else {
+            throw .providerNotResolved(identity: identity)
+        }
+        return revision
+    }
+
+    /// A studio whose provider revision is the one the host resolved, read from its `Package.resolved`,
+    /// so the evidence stored in new bindings names the provider whose projection was loaded.
+    public init(projection: FontCatalogProjection, provider: String = "https://github.com/ThorFuchs/Swift-Fonts",
+                identity: String = "swift-fonts", packageResolved: Data) throws(EvidenceError) {
+        self.init(projection: projection, provider: provider,
+                  revision: try Self.resolvedRevision(of: identity, packageResolved: packageResolved))
+    }
+
+    /// Checks the recorded revision against the provider revision the host resolved. It fails on stale
+    /// evidence even when every face still verifies, because unchanged faces don't prove an unchanged catalog.
+    /// An abbreviated recorded revision matches when it has at least seven characters.
+    public func checkEvidence(resolvedRevision: String) throws(EvidenceError) {
+        let recorded = revision.lowercased(), resolved = resolvedRevision.lowercased()
+        guard recorded.count >= 7, resolved.hasPrefix(recorded) || recorded.hasPrefix(resolved) else {
+            throw .staleRevision(recorded: revision, resolved: resolvedRevision)
+        }
+    }
+
     /// “Discover”: every catalog family with its state at this revision, filtered by name, category and state.
     public func discover(query: String = "", category: String? = nil, state: String? = nil) -> [Family] {
         let needle = query.lowercased()
@@ -177,19 +235,23 @@ public struct FontStudio: Sendable {
 
     /// Why a catalog face is not offered. Each case is its own state: a pack the host didn't link is
     /// not a missing file, and neither is a file with other bytes.
-    public enum Unavailable: Equatable, Sendable, CustomStringConvertible {
+    public enum Unavailable: Error, Equatable, Sendable, CustomStringConvertible {
         /// The face ships in an opt-in pack the host didn't supply.
         case packNotLinked(pack: String)
         /// The file is not where its bundle or pack says it is.
         case fileMissing(String)
         /// The file's bytes hash to another digest than the catalog records.
         case digestMismatch(expected: String, found: String)
+        /// The catalog at this revision lists no face with these bytes, and no installed or linked file has
+        /// them. A stored binding stays as it is; no other face takes its place.
+        case notInCatalog(revision: String)
 
         public var description: String {
             switch self {
             case .packNotLinked(let pack): "pack \(pack) not linked"
             case .fileMissing: "file missing"
             case .digestMismatch(let expected, let found): "digest \(found.prefix(12)), catalog \(expected.prefix(12))"
+            case .notInCatalog(let revision): "not in the catalog at \(revision.prefix(12))"
             }
         }
     }
@@ -201,39 +263,90 @@ public struct FontStudio: Sendable {
         var faces: [FontStudioFace] = []
         var unavailable: [String: Unavailable] = [:]
         for family in projection.families where family.state == "runtime" {
-            let pack = family.runtime?.pack
             for face in family.runtime?.faces ?? [] {
-                let directory: URL
-                if let pack {
-                    guard let root = files.packs[pack] else {
-                        unavailable[face.faceID] = .packNotLinked(pack: pack)
-                        continue
-                    }
-                    directory = root
-                } else {
-                    guard let base = files.base else {
-                        unavailable[face.faceID] = .fileMissing(face.path)
-                        continue
-                    }
-                    directory = base
+                switch verify(face, of: family, files: files) {
+                case .success(let verified): faces.append(verified)
+                case .failure(let reason): unavailable[face.faceID] = reason
                 }
-                guard let data = try? Data(contentsOf: directory.appendingPathComponent(face.path)) else {
-                    unavailable[face.faceID] = .fileMissing(face.path)
-                    continue
-                }
-                let digest = ResourceDigest.sha256(data)
-                guard digest == face.sha256 else {
-                    unavailable[face.faceID] = .digestMismatch(expected: face.sha256, found: digest)
-                    continue
-                }
-                faces.append(FontStudioFace(
-                    origin: .catalog, familyID: family.familyID, familyName: family.displayName, faceID: face.faceID,
-                    file: FontCatalogProjection.checkoutPath(pack: pack, path: face.path), sha256: digest,
-                    faceIndex: face.faceIndex, weight: face.weight, style: face.style,
-                    license: family.runtime?.license ?? "", provenance: "\(provider)@\(revision)", pack: pack))
             }
         }
         return (faces, unavailable)
+    }
+
+    private func verify(_ face: FontCatalogProjection.Face, of family: FontCatalogProjection.Family,
+                        files: FontFileRoots) -> Result<FontStudioFace, Unavailable> {
+        let pack = family.runtime?.pack
+        let directory: URL
+        if let pack {
+            guard let root = files.packs[pack] else { return .failure(.packNotLinked(pack: pack)) }
+            directory = root
+        } else {
+            guard let base = files.base else { return .failure(.fileMissing(face.path)) }
+            directory = base
+        }
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent(face.path)) else {
+            return .failure(.fileMissing(face.path))
+        }
+        let digest = ResourceDigest.sha256(data)
+        guard digest == face.sha256 else { return .failure(.digestMismatch(expected: face.sha256, found: digest)) }
+        return .success(FontStudioFace(
+            origin: .catalog, familyID: family.familyID, familyName: family.displayName, faceID: face.faceID,
+            file: FontCatalogProjection.checkoutPath(pack: pack, path: face.path), sha256: digest,
+            faceIndex: face.faceIndex, weight: face.weight, style: face.style,
+            license: family.runtime?.license ?? "", provenance: "\(provider)@\(revision)", pack: pack))
+    }
+
+    /// What reopening a stored binding found: the exact face with the bound bytes, or the binding
+    /// unchanged with why its face is unavailable.
+    public enum Reopened: Equatable, Sendable {
+        case exact(FontStudioFace)
+        case unavailable(FontResourceBinding, Unavailable)
+
+        public var face: FontStudioFace? { if case .exact(let face) = self { face } else { nil } }
+    }
+
+    /// Reopens a stored binding by its bytes and face index, never by selector or name.
+    ///
+    /// The face is found, in this order, in the catalog at this revision (verified where its bundle or
+    /// pack is linked), among `installed` faces the person admitted (``admit(_:bytes:chosen:)``), or at
+    /// the binding's own file location under `files`. When a selector now names another family, as
+    /// `sans.rounded` names Comfortaa instead of Quicksand from Swift-Fonts 0.3.1 on, the stored face is
+    /// still the one looked for; replacing it is the caller's explicit edit. Nothing is fetched.
+    public func reopen(_ binding: FontResourceBinding, files: FontFileRoots, installed: [FontStudioFace] = [])
+        -> Reopened {
+        func same(_ sha256: String, _ faceIndex: Int) -> Bool {
+            sha256.lowercased() == binding.sha256.lowercased() && faceIndex == binding.faceIndex
+        }
+        var catalogReason: Unavailable?
+        for family in projection.families where family.state == "runtime" {
+            for face in family.runtime?.faces ?? [] where same(face.sha256, face.faceIndex) {
+                switch verify(face, of: family, files: files) {
+                case .success(let verified): return .exact(verified)
+                case .failure(let reason): catalogReason = catalogReason ?? reason
+                }
+            }
+        }
+        if let face = installed.first(where: { same($0.sha256, $0.faceIndex) }) { return .exact(face) }
+        // Not offered by this catalog: the binding's own file, where the host still has it.
+        let directory = binding.pack.map { (FontCatalogProjection.packDirectory($0), files.packs[$0]) }
+            ?? (FontCatalogProjection.fontsDirectory, files.base)
+        if let root = directory.1, binding.file.hasPrefix(directory.0) {
+            let url = root.appendingPathComponent(String(binding.file.dropFirst(directory.0.count)))
+            if let data = try? Data(contentsOf: url) {
+                let digest = ResourceDigest.sha256(data)
+                guard digest == binding.sha256.lowercased() else {
+                    return .unavailable(binding, catalogReason ?? .digestMismatch(expected: binding.sha256, found: digest))
+                }
+                return .exact(FontStudioFace(binding: binding))
+            }
+        }
+        return .unavailable(binding, catalogReason ?? .notInCatalog(revision: revision))
+    }
+
+    /// Reopens every font binding of a stored project, by selector.
+    public func reopen(_ sources: StyleProjectSources, files: FontFileRoots, installed: [FontStudioFace] = [])
+        -> [String: Reopened] {
+        sources.fontBindings.mapValues { reopen($0, files: files, installed: installed) }
     }
 
     /// The faces of a whole provider checkout: the base bundle and every pack found in it.
