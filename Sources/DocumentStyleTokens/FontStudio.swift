@@ -494,8 +494,8 @@ public struct FontFileRoots: Equatable, Sendable {
         let prefix = face.pack.map(FontCatalogProjection.packDirectory) ?? FontCatalogProjection.fontsDirectory
         guard face.file.hasPrefix(prefix) else { return nil }
         let path = String(face.file.dropFirst(prefix.count))
-        let folder = face.pack.map { folder(family: face.familyID, pack: $0, path: path) } ?? base
-        return folder?.appendingPathComponent(path)
+        let root = face.pack.map { folder(family: face.familyID, pack: $0, path: path) } ?? base
+        return root?.appendingPathComponent(path)
     }
 
     /// A provider checkout: the base bundle plus the packs in `linked`, or every pack directory

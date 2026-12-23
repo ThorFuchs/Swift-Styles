@@ -86,7 +86,7 @@ public struct FontStudioView: View {
                     Picker("State", selection: $state) {
                         Text("All").tag(String?.none)
                         ForEach(["runtime", "sourceOnly", "catalogOnly"], id: \.self) { name in
-                            Text("\(Self.stateTitle(name)) (\(fonts.studio?.stateCounts[name] ?? 0))").tag(Optional(name))
+                            Text("\(name == "runtime" && fonts.delivery != nil ? "Available" : Self.stateTitle(name)) (\(fonts.studio?.stateCounts[name] ?? 0))").tag(Optional(name))
                         }
                     }
                     .frame(maxWidth: 200)
@@ -132,7 +132,7 @@ public struct FontStudioView: View {
             let faces = fonts.verified.filter { $0.familyID == item.familyID }
             Form {
                 Section(item.name) {
-                    LabeledContent("State", value: Self.stateTitle(item.state))
+                    LabeledContent("State", value: stateTitle(item, ready: !faces.isEmpty))
                     LabeledContent("Selector", value: item.selector)
                     if let category = item.category { LabeledContent("Category", value: category) }
                 }
