@@ -339,7 +339,7 @@ private struct Resolution {
 
 extension Bundle {
     package func resourceData(_ name: String) throws -> Data {
-        guard let url = url(forResource: name, withExtension: "json", subdirectory: "Resources")
+        guard let url = url(forResource: name, withExtension: "json", subdirectory: "TokenData")
             ?? url(forResource: name, withExtension: "json") else {
             throw DesignTokenError.missingResource("\(name).json")
         }
