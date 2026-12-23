@@ -167,3 +167,85 @@ private struct Fixture {
                 == "https://example.org/v1/files/\(sha(f.font))/Demo%20Regular%5Bwght%5D.ttf")
     }
 }
+
+// MARK: ResourceLoader
+
+@MainActor private func loader(_ f: Fixture, _ source: MemorySource?, packs: [ResourcePack]? = nil) throws -> ResourceLoader {
+    ResourceLoader(index: try ResourceIndex(provider: "fonts", packs: packs ?? [f.pack]), store: ResourceStore(root: f.root), source: source)
+}
+
+@MainActor @Test func theLoaderLoadsOnlyOnRequestAndRemoves() async throws {
+    let f = Fixture()
+    defer { try? FileManager.default.removeItem(at: f.root) }
+    let source = MemorySource([f.font, f.license]), model = try loader(f, source)
+    #expect(model.state(of: "demo") == .notInstalled && model.state(of: "other") == nil && model.directories.isEmpty)
+    #expect(await source.requests == 0)
+    #expect(await model.load("demo"))
+    guard case .installed(let installed) = model.state(of: "demo") else { Issue.record("not installed"); return }
+    #expect(model.directories == ["demo": installed.directory])
+    // A second window's model sees the same installation without a source.
+    let offline = try loader(f, nil)
+    #expect(offline.state(of: "demo") == .installed(installed))
+    try await model.remove("demo")
+    #expect(model.state(of: "demo") == .notInstalled && model.directories.isEmpty)
+    offline.refresh()
+    #expect(offline.state(of: "demo") == .notInstalled)
+    #expect(await !offline.load("demo"))
+    #expect(offline.state(of: "demo") == .failed(.noSource))
+    #expect(await !model.load("other"))
+}
+
+@MainActor @Test func theLoaderReportsAProblemAndCanTryAgain() async throws {
+    let f = Fixture()
+    defer { try? FileManager.default.removeItem(at: f.root) }
+    let source = MemorySource([f.font]), model = try loader(f, source)
+    #expect(await !model.load("demo"))
+    #expect(model.state(of: "demo") == .failed(.notOnServer))
+    await source.replace(sha(f.license), with: Data("another text".utf8))
+    #expect(await !model.load("demo"))
+    #expect(model.state(of: "demo") == .failed(.mismatch) && f.leftovers().isEmpty)
+    await source.replace(sha(f.license), with: f.license)
+    #expect(await model.load("demo"))
+}
+
+@MainActor @Test func twoRequestsShareOneLoadAndCancellingLeavesNothing() async throws {
+    let f = Fixture()
+    defer { try? FileManager.default.removeItem(at: f.root) }
+    let source = MemorySource([f.font, f.license], delay: .milliseconds(50)), model = try loader(f, source)
+    async let first = model.load("demo")
+    async let second = model.load("demo")
+    #expect(await [first, second] == [true, true])
+    #expect(await source.requests == 2)
+    try await model.remove("demo")
+
+    let slow = try loader(f, MemorySource([f.font, f.license], delay: .seconds(30)))
+    let task = Task { await slow.load("demo") }
+    while slow.state(of: "demo") == .notInstalled { await Task.yield() }
+    #expect(slow.state(of: "demo") == .loading(ResourceProgress(completedBytes: 0, totalBytes: 22)))
+    slow.cancel("demo")
+    #expect(await !task.value)
+    #expect(slow.state(of: "demo") == .notInstalled && f.leftovers().isEmpty)
+}
+
+@MainActor @Test func aDamagedInstallationIsReplacedAndSurvivesAFailure() async throws {
+    let f = Fixture()
+    defer { try? FileManager.default.removeItem(at: f.root) }
+    let source = MemorySource([f.font, f.license]), model = try loader(f, source)
+    #expect(await model.load("demo"))
+    let file = try #require(model.directories["demo"]).appendingPathComponent(f.pack.files[0].path)
+    try Data("changed".utf8).write(to: file)
+    await source.replace(sha(f.font), with: nil)
+    #expect(await !model.load("demo"))
+    #expect(model.state(of: "demo") == .failed(.notOnServer))
+    await source.replace(sha(f.font), with: f.font)
+    #expect(await model.load("demo"))
+    #expect(try Data(contentsOf: file) == f.font)
+}
+
+@Test func everyProblemSaysWhatHappened() {
+    #expect(ResourceLoadProblem(ResourceSourceError.unreachable("a")) == .offline)
+    #expect(ResourceLoadProblem(ResourceSourceError.status(302, "a")) == .mismatch)
+    #expect(ResourceLoadProblem(ResourceSourceError.status(503, "a")) == .server(status: 503))
+    #expect(ResourceLoadProblem(ResourceStore.Failure.sizeMismatch(path: "a", expected: 1, found: 2)) == .mismatch)
+    #expect(ResourceLoadProblem(CocoaError(.fileWriteOutOfSpace)) == .storageFull)
+}

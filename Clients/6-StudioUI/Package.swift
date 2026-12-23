@@ -21,6 +21,7 @@ let package = Package(
             .product(name: "DesignTokensCore", package: "Swift-Styles"),
             .product(name: "DocumentStyles", package: "Swift-Styles"),
             .product(name: "DocumentStyleTokens", package: "Swift-Styles"),
+            .product(name: "ResourceDelivery", package: "Swift-Styles"),
         ] + ui),
     ],
     swiftLanguageModes: [.v6]

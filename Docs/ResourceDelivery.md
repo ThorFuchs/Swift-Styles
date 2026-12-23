@@ -1,7 +1,7 @@
 # Loading resources on demand
 
-`ResourceDelivery` loads single packs, such as one font family, into a local store. It is optional:
-no other product depends on it, and opening a document never uses the network.
+`ResourceDelivery` loads single packs, such as one font family, into a local store. Only
+`DocumentStylesUI` uses it, for the Load button in Font Studio. Opening a document never uses the network.
 
 ```swift
 import Fonts
@@ -18,6 +18,24 @@ let installed = try await store.install(pack, provider: index.provider,
 let catalog = try FontCatalog.bundled().adding(families: ["gentium": installed.directory])
 let files = FontFileRoots(base: FontLibrary.directory, families: ["gentium": installed.directory])
 ```
+
+## In Font Studio
+
+`ResourceLoader` keeps the state of every pack (not installed, loading, installed, failed) and is observable.
+Give it to the session model, and Font Studio offers the families that the app doesn't contain:
+
+```swift
+let loader = ResourceLoader(index: index, store: store, source: try HTTPResourceSource(base: hostSetting))
+let fonts = FontSessionModel(studio: studio, files: FontFileRoots(base: FontLibrary.directory), delivery: loader)
+```
+
+- **Discover** shows size and license with a Load button, then progress, Cancel and Remove.
+- **Use** lists fonts that the style binds and this device lacks, with a Load button if the index has the exact files.
+- With `source: nil`, installed families keep working and Font Studio says that no address is set up.
+- Removing a family withdraws its faces from the session. Styles keep their bindings, and the family shows as missing.
+
+A font that isn't loaded is never replaced in the style, and Font Studio registers no font with the system.
+Pack IDs of the index must be the catalog's family IDs, as they are in Swift-Fonts.
 
 ## Rules
 

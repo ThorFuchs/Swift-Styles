@@ -15,6 +15,11 @@ public struct InstalledPack: Hashable, Sendable {
 public struct ResourceProgress: Equatable, Sendable {
     public var completedBytes: Int
     public var totalBytes: Int
+
+    public init(completedBytes: Int, totalBytes: Int) {
+        self.completedBytes = completedBytes
+        self.totalBytes = totalBytes
+    }
 }
 
 /// The host's local folder of loaded packs.

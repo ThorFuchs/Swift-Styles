@@ -10,7 +10,7 @@ let appleProducts: [Product] = [
 ]
 let appleTargets: [Target] = [
     .target(name: "DocumentStylesUI", dependencies: [
-        "DocumentStyles", "DocumentStyleTokens", "DesignTokensCore",
+        "DocumentStyles", "DocumentStyleTokens", "DesignTokensCore", "ResourceDelivery",
         .product(name: "ColorKit", package: "Swift-Color"),
         .product(name: "Paint", package: "Swift-Color"),
     ]),

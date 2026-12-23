@@ -2,6 +2,7 @@
 import DocumentStyleTokens
 import DocumentStyles
 import Foundation
+import ResourceDelivery
 import SwiftUI
 import UniformTypeIdentifiers
 #if canImport(CoreText)
@@ -24,6 +25,9 @@ public enum FontStudioTab: String, CaseIterable, Identifiable, Sendable {
 /// Every window shows the same session faces (`FontSessionModel`), so a face added in one window
 /// is offered in the others. Only faces whose bytes were checked are offered; a personal file needs
 /// an explicit choice, a license and its origin. Faces are told apart by their bytes, never by name.
+///
+/// With a `ResourceLoader` in the session model, families the app doesn't contain show their size and
+/// license and load when the person presses the button. Nothing loads on its own.
 public struct FontStudioView: View {
     private let fonts: FontSessionModel
     private let style: StyleStudioModel?
@@ -37,9 +41,11 @@ public struct FontStudioView: View {
     /// - Parameters:
     ///   - fonts: The session's faces, shared by every window.
     ///   - style: The Style Studio window whose selectors “Use” binds, or `nil` for Font Studio on its own.
-    public init(fonts: FontSessionModel, style: StyleStudioModel? = nil) {
+    ///   - family: The family “Discover” shows first, by its catalog ID.
+    public init(fonts: FontSessionModel, style: StyleStudioModel? = nil, family: String? = nil) {
         self.fonts = fonts
         self.style = style
+        _family = State(initialValue: family)
     }
 
     public var body: some View {
@@ -69,6 +75,7 @@ public struct FontStudioView: View {
 
     private var discover: some View {
         let families = fonts.studio?.discover(query: query, state: state) ?? []
+        let verified = Set(fonts.verified.map(\.familyID))
         return HStack(spacing: 0) {
             VStack(spacing: 0) {
                 HStack {
@@ -88,16 +95,18 @@ public struct FontStudioView: View {
                 }
                 .padding(8)
                 List(families, id: \.familyID, selection: $family) { item in
+                    let ready = verified.contains(item.familyID)
+                    let title = stateTitle(item, ready: ready)
                     HStack {
                         Text(item.name)
                         Spacer()
-                        Text(Self.stateTitle(item.state))
+                        Text(title)
                             .font(.caption)
-                            .foregroundStyle(item.state == "runtime" ? Color.primary : Color.secondary)
+                            .foregroundStyle(ready ? Color.primary : Color.secondary)
                     }
                     .tag(item.familyID)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(item.name), \(Self.stateTitle(item.state))")
+                    .accessibilityLabel("\(item.name), \(title)")
                 }
                 .accessibilityIdentifier("font-studio.families")
                 if let studio = fonts.studio {
@@ -127,6 +136,9 @@ public struct FontStudioView: View {
                     LabeledContent("Selector", value: item.selector)
                     if let category = item.category { LabeledContent("Category", value: category) }
                 }
+                if item.state == "runtime", let delivery = fonts.delivery, let pack = delivery.index.pack(item.familyID) {
+                    FontDeliverySection(pack: pack, fonts: fonts, delivery: delivery, ready: !faces.isEmpty)
+                }
                 Section("Faces") {
                     if item.state != "runtime" {
                         Text(item.state == "sourceOnly"
@@ -138,7 +150,9 @@ public struct FontStudioView: View {
                             guard id.hasPrefix(item.familyID + "/"), case .packNotLinked(let pack) = reason else { return nil }
                             return pack
                         })
-                        Text(packs.isEmpty
+                        Text(fonts.delivery?.index.pack(item.familyID) != nil
+                             ? "Load the family to use its faces."
+                             : packs.isEmpty
                              ? "No face of this family matched its recorded digest."
                              : "This family ships in the \(packs.sorted().joined(separator: ", ")) pack, which this app doesn't link.")
                             .foregroundStyle(.secondary)
@@ -148,6 +162,9 @@ public struct FontStudioView: View {
                                              set: { $0 ? fonts.add(face) : fonts.remove(face) })) {
                             VStack(alignment: .leading) {
                                 Text("\(face.weight) \(face.style)")
+                                if let url = fonts.files?.url(of: face) {
+                                    FontSpecimen(text: face.familyName, url: url, index: face.faceIndex)
+                                }
                                 Text("\(face.faceID) · \(face.sha256.prefix(12))").font(.caption.monospaced())
                                     .foregroundStyle(.secondary)
                             }
@@ -189,6 +206,16 @@ public struct FontStudioView: View {
                 }
             }
             if let style {
+                let missing = fonts.missingFamilies(in: style.sources)
+                if !missing.isEmpty {
+                    Section {
+                        ForEach(missing) { MissingFamilyRow(family: $0, fonts: fonts) }
+                    } header: {
+                        Text("Missing Fonts")
+                    } footer: {
+                        Text("The document keeps these fonts. No other font takes their place in the style.")
+                    }
+                }
                 Section {
                     ForEach(style.fontSelectors, id: \.self) { selector in
                         SelectorPicker(selector: selector, style: style, fonts: fonts, entries: selection.entries)
@@ -216,6 +243,20 @@ public struct FontStudioView: View {
         .formStyle(.grouped)
     }
 
+    /// What a family's row says: whether it can be used now, or what stands in the way.
+    private func stateTitle(_ item: FontStudio.Family, ready: Bool) -> String {
+        guard item.state == "runtime", !ready else { return Self.stateTitle(item.state) }
+        guard let delivery = fonts.delivery, let pack = delivery.index.pack(item.familyID) else { return "Not in this app" }
+        return switch delivery.state(of: pack.id) {
+        case .loading: "Loading…"
+        case .failed: "Not loaded"
+        case .installed: "Not ready"
+        case .notInstalled, nil: Self.size(pack.bytes)
+        }
+    }
+
+    static func size(_ bytes: Int) -> String { Int64(bytes).formatted(.byteCount(style: .file)) }
+
     static func stateTitle(_ state: String) -> String {
         switch state {
         case "runtime": "Ready"
@@ -223,6 +264,140 @@ public struct FontStudioView: View {
         case "catalogOnly": "Listed only"
         default: state
         }
+    }
+}
+
+/// Size, license and the button that loads a family, then progress, problem or removal.
+private struct FontDeliverySection: View {
+    let pack: ResourcePack
+    let fonts: FontSessionModel
+    let delivery: ResourceLoader
+    /// Whether the family has checked faces, from the app itself or from an installation.
+    let ready: Bool
+    @State private var confirming = false
+    @State private var refusal: String?
+
+    var body: some View {
+        let state = delivery.state(of: pack.id)
+        // A family the app links needs no loading.
+        if !ready || state != .notInstalled {
+            Section("Files") {
+                LabeledContent("Size", value: FontStudioView.size(pack.bytes))
+                LabeledContent("License", value: pack.license)
+                switch state {
+                case .loading(let progress):
+                    ProgressView(value: Double(progress.completedBytes), total: Double(max(progress.totalBytes, 1))) {
+                        Text("Loading \(pack.title)")
+                    } currentValueLabel: {
+                        Text("\(FontStudioView.size(progress.completedBytes)) of \(FontStudioView.size(progress.totalBytes))")
+                    }
+                    .accessibilityIdentifier("font-studio.progress")
+                    Button("Cancel") { delivery.cancel(pack.id) }
+                        .accessibilityLabel("Cancel loading \(pack.title)")
+                        .accessibilityIdentifier("font-studio.cancel")
+                case .installed:
+                    if !ready { load("Load Again") }
+                    Button("Remove from This Device…", role: .destructive) { confirming = true }
+                        .accessibilityIdentifier("font-studio.remove")
+                        .confirmationDialog("Remove \(pack.title)?", isPresented: $confirming) {
+                            Button("Remove", role: .destructive, action: remove)
+                        } message: {
+                            Text("Documents that use \(pack.title) keep it in their style. It shows as missing until you load it again.")
+                        }
+                    if let refusal { Text(refusal).foregroundStyle(.red) }
+                case .failed(let problem):
+                    Label(problem.message, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityIdentifier("font-studio.problem")
+                    if delivery.source != nil { load("Try Again") }
+                case .notInstalled, nil:
+                    if delivery.source == nil {
+                        Text(ResourceLoadProblem.noSource.message).foregroundStyle(.secondary)
+                    } else {
+                        load("Load \(pack.title)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func load(_ title: String) -> some View {
+        Button(title, systemImage: "arrow.down.circle") {
+            Task { await fonts.load(pack.id) }
+        }
+        .accessibilityIdentifier("font-studio.load")
+    }
+
+    private func remove() {
+        Task {
+            do {
+                try await fonts.unload(pack.id)
+                refusal = nil
+            } catch {
+                refusal = "The files could not be removed: \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+/// A family the document binds and this device lacks, with its size and a button to load it.
+private struct MissingFamilyRow: View {
+    let family: FontSessionModel.MissingFamily
+    let fonts: FontSessionModel
+
+    var body: some View {
+        let state = family.pack.flatMap { fonts.delivery?.state(of: $0.id) }
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(family.name)
+                Text(detail(state)).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let pack = family.pack, let delivery = fonts.delivery, delivery.source != nil {
+                if case .loading = state {
+                    Button("Cancel") { delivery.cancel(pack.id) }
+                        .accessibilityLabel("Cancel loading \(family.name)")
+                } else {
+                    Button("Load") { Task { await fonts.load(pack.id) } }
+                        .accessibilityLabel("Load \(family.name)")
+                        .accessibilityIdentifier("font-studio.load-missing.\(family.id)")
+                }
+            }
+        }
+    }
+
+    private func detail(_ state: ResourceLoader.State?) -> String {
+        let uses = family.selectors.joined(separator: ", ")
+        guard let pack = family.pack else { return "\(uses) · This app doesn't offer the exact files." }
+        return switch state {
+        case .failed(let problem): "\(uses) · \(problem.message)"
+        case .loading(let progress):
+            "\(uses) · \(FontStudioView.size(progress.completedBytes)) of \(FontStudioView.size(progress.totalBytes))"
+        default: "\(uses) · \(FontStudioView.size(pack.bytes)) · \(pack.license)"
+        }
+    }
+}
+
+/// A line set in the exact file, which isn't registered with the system for it.
+private struct FontSpecimen: View {
+    let text: String
+    let url: URL
+    let index: Int
+    @State private var font: Font?
+
+    var body: some View {
+        Text(text)
+            .font(font ?? .title3)
+            .lineLimit(1)
+            .opacity(font == nil ? 0 : 1)
+            .accessibilityHidden(true)
+            .task(id: url) {
+                #if canImport(CoreText)
+                let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+                font = descriptors.indices.contains(index)
+                    ? Font(CTFontCreateWithFontDescriptor(descriptors[index], 20, nil)) : nil
+                #endif
+            }
     }
 }
 
