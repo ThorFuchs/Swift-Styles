@@ -1,0 +1,54 @@
+{
+  "bindings": {
+    "component.axisLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.chartTitle.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.dayLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.edgeLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.legendLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.mapLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.nodeLabel.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    },
+    "component.swatchCaption.typography": {
+      "query": {
+        "selector": "sans.source"
+      },
+      "slope": "upright"
+    }
+  },
+  "status": "candidate",
+  "version": 1
+}
