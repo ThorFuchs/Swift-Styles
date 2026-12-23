@@ -135,7 +135,8 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         switch self {
         case .quote, .code, .tableHeader, .inlineCode, .checkedMarker, .uncheckedMarker, .table, .tableHeaderRow,
             .tableBodyRow, .tableBodyCell,
-            .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent:
+            .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent,
+            .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
             true
         default: false
         }

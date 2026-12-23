@@ -1,0 +1,42 @@
+# What each target supports
+
+A role permits a set of properties. Not every target can write all of them, and a value that a theme sets must not disappear without a word. `ThemeTarget` answers the question for each pair of role and property:
+
+```swift
+ThemeTarget.typst.support(for: .leading, of: .quote)
+// .unsupported("The Typst module sets the line height only for paragraphs and headings.")
+
+for loss in resolvedTheme.losses(in: .typst) {
+    print(loss.role.rawValue, loss.property.rawValue, loss.reason)
+}
+```
+
+| Answer | Meaning | Reported by `losses(in:)` |
+| --- | --- | --- |
+| `applied` | The style sheet or module carries the value. | no |
+| `external` | Another part of the pipeline takes the value: the page, or the renderer of a diagram. | no |
+| `unsupported` | The projector drops the value. | yes, if the theme sets it |
+
+Defaults that the resolver fills in are never reported. `ResolvedTheme.assignedProperties` lists what the theme and the document's changes set.
+
+A compiled style project turns each loss into the warning `property-not-supported` of its target, with `role.property` as the subject. The Style Studio preview shows it with the other findings. A warning doesn't stop a strict export.
+
+## Current state
+
+| Target | Applied | External | Unsupported |
+| --- | --- | --- | --- |
+| CSS | 244 | 0 | 3 |
+| Typst | 171 | 5 | 71 |
+
+`ThemeTargetSupportTests` sets all 247 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+
+## Limits
+
+- The test compares generated source, not rendered pages. A rule also needs matching markup from the document writer.
+- It sets one value per property. A target that accepts some values of a property and not others counts as `applied`.
+- `theme.typ` is covered. The wrapper `style.typ` of the document profile sets the space above tables and the table rules itself.
+- Native views and the diagram renderers have their own projectors in other packages and aren't covered.
+
+## Alert surfaces
+
+The alert roles list `surface` among their properties, but validation used to reject it. It now accepts it, and the contrast check covers the alert's title and text. Earlier versions of this package refuse a stored theme that sets an alert surface.

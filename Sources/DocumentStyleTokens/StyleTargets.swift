@@ -62,6 +62,15 @@ extension CompiledStyleProject {
             + "<defs>\(pattern)</defs><rect width=\"100%\" height=\"100%\" fill=\"url(#cell)\"/></svg>"
     }
 
+    /// A warning for each value the style sets and the target drops.
+    func lossDiagnostics(_ target: ThemeTarget) -> [StyleDiagnostic] {
+        resolved.losses(in: target).map {
+            StyleDiagnostic(
+                .warning, "property-not-supported", subject: "\($0.role.rawValue).\($0.property.rawValue)",
+                target: target.rawValue, $0.reason)
+        }
+    }
+
     func tileDiagnostics(target: String) -> [StyleDiagnostic] {
         var result: [StyleDiagnostic] = []
         for use in tiles {
@@ -157,7 +166,7 @@ extension CompiledStyleProject {
                     + "/* \(use.binding): \(use.pattern.id) \(use.pattern.key) */\n"
             }
         }
-        return StyleTargetOutput(source: css, diagnostics: tileDiagnostics(target: "css") + tableRuleNote(target: "css"))
+        return StyleTargetOutput(source: css, diagnostics: lossDiagnostics(.css) + tileDiagnostics(target: "css") + tableRuleNote(target: "css"))
     }
 
     /// The table rule of the document profile, in both targets.
@@ -184,6 +193,7 @@ extension CompiledStyleProject {
         var themeDiagnostics = module.diagnostics.map {
             StyleDiagnostic(.warning, $0.issue.rawValue, subject: $0.role.rawValue, target: "typst", $0.detail)
         }
+        themeDiagnostics += lossDiagnostics(.typst)
         for family in module.missingFamilies {
             themeDiagnostics.append(StyleDiagnostic(
                 .warning, "font-family-unavailable", subject: family, target: "typst",
