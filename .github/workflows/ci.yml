@@ -71,6 +71,9 @@ jobs:
         run: |
           swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
           python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
+      - name: Fonts loaded on demand from a local server, then reopened offline
+        working-directory: Swift-Styles
+        run: Scripts/check-resource-delivery.sh "$RUNNER_TEMP/resource-delivery"
       - name: External DocumentMedia clients (Swift-Illustrations)
         uses: actions/checkout@v4
         with:
@@ -192,6 +195,9 @@ jobs:
         run: |
           swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
           python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
+      - name: Fonts loaded on demand from a local server, then reopened offline
+        working-directory: Swift-Styles
+        run: Scripts/check-resource-delivery.sh "$RUNNER_TEMP/resource-delivery"
       - name: Font provider at the bound revision
         uses: actions/checkout@v4
         with:

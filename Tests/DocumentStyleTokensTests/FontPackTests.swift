@@ -105,3 +105,21 @@ private struct PackProvider {
         Issue.record("same name with different bytes must stay ambiguous")
     }
 }
+
+@Test func aSingleInstalledFamilyVerifiesWithoutItsPack() throws {
+    let provider = try PackProvider()
+    let folder = provider.root.appendingPathComponent("Sources/FontPacks/Sans/Fonts")
+    let files = FontFileRoots(base: nil, families: ["plex-demo": folder])
+    let result = provider.studio.verifiedFaces(files: files)
+    #expect(result.faces.map(\.faceID) == ["plex-demo/italic"] && result.faces.first?.pack == "sans")
+    // It fills in for a linked pack that lacks the family; the linked file wins where both exist.
+    let empty = try Petrol.temporaryDirectory()
+    #expect(provider.studio.verifiedFaces(files: FontFileRoots(base: nil, packs: ["sans": empty], families: ["plex-demo": folder]))
+        .faces.map(\.faceID) == ["plex-demo/italic"])
+    #expect(provider.studio.verifiedFaces(files: FontFileRoots(base: nil, packs: ["sans": folder], families: ["plex-demo": empty]))
+        .faces.map(\.faceID) == ["plex-demo/italic"])
+    let binding = try #require(result.faces.first).binding(provider: provider.studio.provider, revision: "abc123",
+                                                           catalogRevision: "R1-TEST", generic: .sansSerif)
+    #expect(provider.studio.reopen(binding, files: files).face?.sha256 == binding.sha256)
+    #expect(provider.studio.reopen(binding, files: FontFileRoots(base: nil)) == .unavailable(binding, .packNotLinked(pack: "sans")))
+}
