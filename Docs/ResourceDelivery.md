@@ -51,7 +51,7 @@ undo before the digest is checked.
 Scripts/check-resource-delivery.sh <new work-dir>
 ```
 
-Client 11 links no font pack. It loads two families from a local server, refuses missing, longer,
+Client 12 links no font pack. It loads two families from a local server, refuses missing, longer,
 redirected and changed files, and reopens the store in a second process with the server stopped.
 It uses Swift-Fonts at a commit until a release has `FontCatalog.adding(families:)`.
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Client 11: a host that links no font pack and loads single families from a file server. It hands
+// Client 12: a host that links no font pack and loads single families from a file server. It hands
 // them to Swift-Fonts, Font Studio and Swift-Typography, which all resolve the same exact faces.
 let package = Package(
     name: "ResourceDeliveryClient",
