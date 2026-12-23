@@ -564,6 +564,12 @@ private struct Compiler {
             error("role-required", "body", "the document profile requires a body style")
             return
         }
+        // The theme needs a color named `ink`, the default for text. When no used token has that name,
+        // for example after the body got another color, it is the body's color.
+        if colors["color/ink"] == nil, let body = styles.first(where: { $0.role == .body })?.foregroundRef,
+           let color = colors[body] {
+            colors["color/ink"] = ThemeColor(id: "color/ink", label: color.label, light: color.light, dark: color.dark)
+        }
     }
 
     mutating func tile(role: DocumentStyleRole, name: String, paint: PaintBinding, catalog: TileCatalog, digest: String)

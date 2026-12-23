@@ -109,6 +109,18 @@ The protocol records `catalogSHA256`, `catalogFile` (`exact`, `changed`, `unveri
 - **Two windows.** The second window to apply over the same revision gets `revisionConflict` and keeps its draft; it can reopen or go “Only here”.
 - **Templates and files.** A built-in template is never edited: `copy(_:as:)` makes a personal project that records the template name and digest. `exportData` writes one project file; `importProject` reads an untrusted file of at most 1 MiB into a new project and never replaces one. A file that does not compile is refused.
 
+### Assigning styles
+
+`RoleStudio` reads which style each document role uses and where every property comes from: set by a style in the chain, removed by one, or left to the profile's default. The Styles section of `StyleStudioView` shows it per role. All edits write `petrol.styles.json` through the draft, are one undo step each and keep members the studio does not know.
+
+- **Assign.** `assignStyle(_:to:)` gives a role a style or takes it away. Paper has no style; `setPaperColor` sets its token.
+- **One role or every use.** `setRoleProperty` changes one role. If the role shares its style, it first gets its own style that inherits from the shared one. `setStyleProperty` changes the style for every role that uses it, also through inheritance; `roles(using:)` lists them. This choice is separate from “Only here” and “For all uses”, which decide the documents.
+- **Inherit, remove, set.** `.inherit` drops the style's own entry, `.remove` writes `null` so that the profile's default applies, and `.value` names a token or resource binding. A value needs the right type: a `color` token for the text color, a `dimension` token for space.
+- **Styles.** `createStyle`, `createStyle(for:)`, `setStyleParent` and `removeStyle` manage the reusable styles. A cycle and the removal of a style in use are refused.
+- **Resource names.** A token used for the first time gets an entry in `resourceNames`, for example `color.pattern` → `pattern`. The name is unique and stays when the token's value changes; existing names stay. Only `paper`, the theme's name for the page color, moves with `setPaperColor`. The compile fills `color/ink` from the body's text color when no used token has the name `ink`.
+
+The compile stays the validator. A text style whose family differs from the bound face, a translucent text color or a size that differs between light and dark is reported and blocks apply. The studio edits the six properties of `StyleDefinition`; weight, slant, alignment and the other role properties still come from the text style token or the profile. It assigns existing tokens and does not create new ones.
+
 ### Surface Studio
 
 `SurfaceStudio` is the model a Surface Studio view shows. It lists the bundled catalog by family (14 families, 58 patterns) and, for one paint binding, each channel as `bound`, `missing` or `unused`, plus the placement. Edits go through the draft and can be undone: `setTile`, `setTileChannel` and `setTilePlacement`.

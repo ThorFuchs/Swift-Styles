@@ -238,6 +238,19 @@ Task { @MainActor in
         reportWindow.attachedSheet.map { reportWindow.endSheet($0) }
         report.cancel()
 
+        // Styles: a change for one role stays with that role and that window.
+        report.edit { try $0.assignStyle("headline", to: .h2) }
+        report.edit { try $0.setRoleProperty(.foreground, for: .h2, to: .value("color.pattern")) }
+        await pause()
+        let resolvedLight = report.preview.compiled?.resolved.light
+        check(report.roles?.style(for: .h2) == "heading-2"
+              && resolvedLight?.style(for: .h2).foreground?.hex == "#C6D3D5"
+              && resolvedLight?.style(for: .h1).foreground?.hex == "#0B3C44",
+              "a style change for Heading 2 leaves Heading 1 alone", report.message ?? "\(report.preview.diagnostics)")
+        check(letter.roles?.style(for: .h2) == nil, "the other window keeps its assignments")
+        report.cancel()
+        check(report.roles?.style(for: .h2) == nil && !report.hasChanges, "Cancel drops the assignment")
+
         // Focus moves with Tab.
         report.section = .scale
         await pause()
@@ -268,7 +281,7 @@ Task { @MainActor in
         for name in ["All Uses", "Only Here", "Undo", "Redo", "Cancel", "Discover"] {
             check(labels.contains(name), "“\(name)” is reachable for assistive technology")
         }
-        for id in ["style-studio.diagnostics", "font-studio.tab"] {
+        for id in ["style-studio.diagnostics", "font-studio.tab", "role.style", "role.foreground"] {
             check(identifiers.contains(id), "\(id) is reachable for assistive technology")
         }
         print("identifiers seen: " + identifiers.filter { !$0.isEmpty }.sorted().prefix(40).joined(separator: ", "))
