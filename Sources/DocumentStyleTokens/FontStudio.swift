@@ -278,7 +278,9 @@ public struct FontStudio: Sendable {
         let pack = family.runtime?.pack
         let directory: URL
         if let pack {
-            guard let root = files.packs[pack] else { return .failure(.packNotLinked(pack: pack)) }
+            guard let root = files.folder(family: family.familyID, pack: pack, path: face.path) else {
+                return .failure(.packNotLinked(pack: pack))
+            }
             directory = root
         } else {
             guard let base = files.base else { return .failure(.fileMissing(face.path)) }
@@ -457,7 +459,8 @@ extension FontStudioFace {
     }
 }
 
-/// Where the host has the provider's face files: the base bundle and each runtime pack it links.
+/// Where the host has the provider's face files: the base bundle, each runtime pack it links and
+/// single families it installed.
 ///
 /// The host decides which packs exist at runtime, for example from the resource bundles of the pack
 /// products it links. Discovery never depends on this; only verification does. Nothing is copied
@@ -467,10 +470,22 @@ public struct FontFileRoots: Equatable, Sendable {
     public var base: URL?
     /// Each linked pack's font directory by pack ID, such as `sans`.
     public var packs: [String: URL]
+    /// Single packed families the host installed itself, by family ID. Each directory holds the
+    /// family's folder, like a pack directory with one family. Linked packs come first.
+    public var families: [String: URL]
 
-    public init(base: URL?, packs: [String: URL] = [:]) {
+    public init(base: URL?, packs: [String: URL] = [:], families: [String: URL] = [:]) {
         self.base = base
         self.packs = packs
+        self.families = families
+    }
+
+    /// Where a packed face is expected: its linked pack if the file is there, else the installed
+    /// family, else the linked pack, so that a file missing from it is reported as missing.
+    func folder(family: String, pack: String, path: String) -> URL? {
+        let linked = packs[pack]
+        if let linked, FileManager.default.fileExists(atPath: linked.appendingPathComponent(path).path) { return linked }
+        return families[family] ?? linked
     }
 
     /// A provider checkout: the base bundle plus the packs in `linked`, or every pack directory

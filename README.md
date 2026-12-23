@@ -9,6 +9,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 | `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
 | `DocumentMedia` | Motifs from optional offline providers (Swift-Illustrations, Swift-Stickers): a stored `MediaReference` (provider ID, ID, revision, variant), a `MediaRegistry` that reports availability, and `OfflineMediaProvider` for a folder with `media-provider.json`, license, provenance and digests. A missing provider keeps the reference; styles never name, replace or recolor a motif. Contract: [Docs/DocumentMedia.md](Docs/DocumentMedia.md) (collections, revisions, digests, admission status, search and preview; every miss has its own state). |
+| `ResourceDelivery` | Load single packs, such as one font family, from fixed addresses into a checked local store, only when a person asks. No server is named or needed to open a document. See [Docs/ResourceDelivery.md](Docs/ResourceDelivery.md). |
 | `FontLibrary` | Personal library, storage, imports and optional Google Fonts operations. |
 | `DocumentStylesUI` | Apple studio windows on the style project model: `StyleStudioView` (uses, colors, scale, surfaces, fonts, light and dark preview, apply only here or for all uses) and `FontStudioView` (discover the catalog, use checked faces, import a personal file with license and origin). `FontSessionModel` gives every window the same session faces. The older `ThemeEditorView` stays. |
 | `FontLibraryUI` | Existing SwiftUI surfaces for the personal font library. |
@@ -44,6 +45,7 @@ PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --
 swift test --package-path Clients/5-Petrol --disable-dependency-cache
 swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/8-FontPacks font-packs <out-dir>
+Scripts/check-resource-delivery.sh <new work-dir>
 Scripts/check-diagram-profile.sh <out-dir> [<Swift-Styles commit on GitHub>]
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>

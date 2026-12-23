@@ -31,6 +31,7 @@ let package = Package(
         .library(name: "DocumentStyleTokens", targets: ["DocumentStyleTokens"]),
         .library(name: "FontLibrary", targets: ["FontLibrary"]),
         .library(name: "DocumentMedia", targets: ["DocumentMedia"]),
+        .library(name: "ResourceDelivery", targets: ["ResourceDelivery"]),
     ] + appleProducts,
     traits: [
         .trait(name: "FontResolution",
@@ -81,6 +82,8 @@ let package = Package(
         ]),
         .target(name: "DocumentMedia", dependencies: ["DocumentStyles"]),
         .testTarget(name: "DocumentMediaTests", dependencies: ["DocumentMedia", "DocumentStyleTokens"]),
+        .target(name: "ResourceDelivery", dependencies: ["DocumentStyles"]),
+        .testTarget(name: "ResourceDeliveryTests", dependencies: ["ResourceDelivery"]),
         .target(name: "FontLibrary", resources: [.copy("Resources/UnicodeBlocks-18.0.0.txt")]),
         .testTarget(name: "FontLibraryTests", dependencies: ["FontLibrary"]),
     ] + appleTargets,
