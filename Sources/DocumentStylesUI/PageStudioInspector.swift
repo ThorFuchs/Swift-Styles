@@ -62,7 +62,7 @@ struct PageStudioInspector: View {
                     Text("I, II, III").tag(PageNumbering.Style.upperRoman)
                 }
                 .accessibilityLabel("Page number style")
-                NumberField(title: "First Number", value: model.binding().numbering.start.asDouble)
+                PageNumberField(title: "First Number", value: model.binding().numbering.start.asDouble)
             }
             if model.style.chapterStart != .running {
                 VariantSettings(
@@ -94,11 +94,11 @@ extension Binding where Value: Sendable {
 extension Binding where Value == Int {
     @MainActor fileprivate var asDouble: Binding<Double> {
         Binding<Double>(
-            get: { Double(self.wrappedValue) }, set: { self.wrappedValue = Int(min(max($0.rounded(), -1), 1_000_000)) })
+            get: { Double(self.wrappedValue) }, set: { self.wrappedValue = Int(Swift.min(Swift.max($0.rounded(), -1), 1_000_000)) })
     }
 }
 
-private struct NumberField: View {
+private struct PageNumberField: View {
     let title: String
     @Binding var value: Double
     var suffix = ""
@@ -310,7 +310,7 @@ private struct WatermarkFields: View {
             get: { watermark.text }, set: { words in model.typing("\(name).words") { watermark.text = words } })
         )
         .accessibilityLabel("\(name) words")
-        NumberField(title: "Angle", value: $watermark.angle, suffix: "°")
+        PageNumberField(title: "Angle", value: $watermark.angle, suffix: "°")
         Picker("Strength", selection: $watermark.opacity) {
             ForEach(strengths, id: \.self) { Text($0.formatted(.percent.precision(.fractionLength(0...1)))).tag($0) }
         }

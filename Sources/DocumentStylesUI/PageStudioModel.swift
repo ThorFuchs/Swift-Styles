@@ -67,7 +67,9 @@ public final class PageStudioModel {
     /// The page style as a binding. Edits with the same field name that follow one another are one
     /// undo step.
     func binding(_ field: String? = nil) -> Binding<PageStyle> {
-        Binding(get: { self.studio.style }, set: { style in self.edit(field) { $0 = style } })
+        Binding(
+            get: { @MainActor in self.studio.style },
+            set: { @MainActor style in self.edit(field) { $0 = style } })
     }
 
     /// Makes the edits of `change`, which go through a nested binding, part of the undo step of a
