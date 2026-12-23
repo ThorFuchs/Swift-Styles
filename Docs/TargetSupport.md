@@ -14,7 +14,7 @@ for loss in resolvedTheme.losses(in: .typst) {
 | Answer | Meaning | Reported by `losses(in:)` |
 | --- | --- | --- |
 | `applied` | The style sheet or module carries the value. | no |
-| `external` | Another part of the pipeline takes the value: the page, or the renderer of a diagram. | no |
+| `external` | Another part of the pipeline takes the value: the page, the module of the page style, or the renderer of a diagram. | no |
 | `unsupported` | The projector drops the value. | yes, if the theme sets it |
 
 Defaults that the resolver fills in are never reported. `ResolvedTheme.assignedProperties` lists what the theme and the document's changes set.
@@ -25,10 +25,12 @@ A compiled style project turns each loss into the warning `property-not-supporte
 
 | Target | Applied | External | Unsupported |
 | --- | --- | --- | --- |
-| CSS | 244 | 0 | 3 |
-| Typst | 171 | 5 | 71 |
+| CSS | 244 | 0 | 23 |
+| Typst | 171 | 25 | 71 |
 
-`ThemeTargetSupportTests` sets all 247 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+`ThemeTargetSupportTests` sets all 267 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+
+Header, footer, page number and watermark account for 20 of these properties. The Typst module of the [page style](PageStyle.md) writes them, and a second test checks that each one reaches it. The style sheet has no pages, so CSS drops them.
 
 ## Limits
 
