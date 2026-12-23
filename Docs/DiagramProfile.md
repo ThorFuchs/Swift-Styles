@@ -1,6 +1,6 @@
 # Diagram profile `diagram-v1`
 
-One theme, eight typography roles and one font binding per role, chosen by name. Status: candidate, unreleased.
+One theme, eight typography roles and one font binding per role, chosen by name. Available from Swift-Styles 0.1.1.
 
 ## What was missing
 
@@ -40,8 +40,8 @@ The result is the same in the default context, `editorial` and `midnight`: 2 of 
 
 ```swift
 // Package.swift, tools 6.1 or newer. FontResolution needs Swift 6.2 or newer, on Linux also pkg-config,
-// HarfBuzz and FreeType headers. Use a commit until a release contains the profile.
-.package(url: "https://github.com/ThorFuchs/Swift-Styles.git", revision: "<candidate commit>",
+// HarfBuzz and FreeType headers.
+.package(url: "https://github.com/ThorFuchs/Swift-Styles.git", .upToNextMinor(from: "0.1.1"),
          traits: ["FontResolution"]),
 .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.2"..<"0.4.0"),
 ```
