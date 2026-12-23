@@ -12,7 +12,7 @@ from pathlib import Path
 mode, source = sys.argv[1], Path(sys.argv[2])
 raw = source.read_bytes()
 doc = json.loads(raw)
-resources = Path(__file__).resolve().parent.parent / "Sources/DesignTokensCore/Resources"
+resources = Path(__file__).resolve().parent.parent / "Sources/DesignTokensCore/TokenData"
 
 scale = {key: doc[key] for key in ("dimension", "font", "typography")}
 semantic = {"color": {"semantic": doc["color"]["semantic"]}}

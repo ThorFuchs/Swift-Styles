@@ -58,8 +58,8 @@ python3 "$styles/Scripts/compare-symbols.py" "$work/symbols-legacy" "$work/symbo
 
 echo "== 4. resources"
 for name in ct-d01-font-bindings ct-d01-typography x07b-bindings x07b-resolver; do
-  ours="$styles/Sources/DesignTokensCore/Resources/$name.json"
-  [ -f "$ours" ] || ours="$styles/Sources/DesignTokens/Resources/$name.json"
+  ours="$styles/Sources/DesignTokensCore/TokenData/$name.json"
+  [ -f "$ours" ] || ours="$styles/Sources/DesignTokens/TokenData/$name.json"
   cmp "$legacy/Sources/DesignTokens/Resources/$name.json" "$ours"
   echo "same  $name.json  $(sha256sum "$ours" | cut -c1-16)"
 done
