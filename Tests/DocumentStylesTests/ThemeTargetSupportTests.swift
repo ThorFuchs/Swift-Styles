@@ -118,8 +118,26 @@ import Testing
                 }
             }
         }
-        #expect(total == 247)
+        #expect(total == 267)
         #expect(applied == [.css: 244, .typst: 171])
+    }
+
+    @Test func thePageModuleWritesThePageRoles() throws {
+        var style = BuiltinPageStyles.book
+        style.header = PageRunningText(PageBand(center: [.documentTitle]))
+        style.footer = PageRunningText(PageBand(center: [.date, .pageNumber]))
+        style.watermark = PageWatermark(text: "Draft")
+        let plain = try TypstPageProjector.module(for: style, theme: Self.theme()).source
+        for role in DocumentStyleRole.allCases where role.isPageFurniture {
+            for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
+                guard case .external? = ThemeTarget.typst.support(for: property, of: role) else {
+                    Issue.record("\(role.rawValue).\(property.rawValue) isn't external")
+                    continue
+                }
+                let source = try TypstPageProjector.module(for: style, theme: Self.theme(role, property)).source
+                #expect(source != plain, "\(role.rawValue).\(property.rawValue)")
+            }
+        }
     }
 
     @Test func defaultsAreNotLosses() throws {
