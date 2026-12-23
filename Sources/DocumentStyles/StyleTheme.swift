@@ -221,14 +221,17 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
     public var marker: StyleMarkerKind?
     /// The palette of the role's data series (format 4).
     public var paletteRef: String?
+    /// Padding, borders and corners (format 5).
+    public var box: SemanticBoxBindings?
 
     public var id: String { role.rawValue }
 
     public init(
         role: DocumentStyleRole, fontRef: String? = nil, foregroundRef: String? = nil, sizeRef: String? = nil,
         surfaceRef: String? = nil, text: SemanticTextOverrides? = nil, layout: SemanticLayoutBindings? = nil,
-        marker: StyleMarkerKind? = nil, paletteRef: String? = nil
+        marker: StyleMarkerKind? = nil, paletteRef: String? = nil, box: SemanticBoxBindings? = nil
     ) {
+        self.box = box
         self.paletteRef = paletteRef
         self.role = role
         self.fontRef = fontRef
@@ -245,7 +248,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 
     /// The oldest format version that can hold the style.
     public var requiredFormatVersion: Int {
-        if role.requiresFormat5 { return 5 }
+        if role.requiresFormat5 || box != nil { return 5 }
         if role.requiresFormat4 || paletteRef != nil || text?.decoration == .lineThrough { return 4 }
         return role.requiresFormat3 || text != nil || layout != nil || marker != nil ? 3 : 1
     }
@@ -254,6 +257,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
     public var explicitProperties: Set<DocumentStyleProperty> {
         var result = text?.properties ?? []
         result.formUnion(layout?.properties ?? [])
+        result.formUnion(box?.properties ?? [])
         if fontRef != nil { result.insert(.font) }
         if foregroundRef != nil { result.insert(.foreground) }
         if sizeRef != nil { result.insert(.size) }
@@ -514,6 +518,15 @@ public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
                 for binding in [layout.firstLineIndent, layout.before, layout.after, layout.indent, layout.itemSpacing]
                 {
                     if case .token(let ref)? = binding { try check(ref, kind: .spacing) }
+                }
+            }
+            if let box = style.box {
+                for binding in [box.paddingBlock, box.paddingInline, box.radius] {
+                    if case .token(let ref)? = binding { try check(ref, kind: .spacing) }
+                }
+                for case .line(let width, let color, _) in box.borders {
+                    try check(width, kind: .spacing)
+                    guard colorIndex[color] != nil else { throw StyleThemeError.missingReference(color) }
                 }
             }
             try check(style.sizeRef, kind: .typeSize)

@@ -76,7 +76,7 @@ public enum CSSThemeProjector {
                     if angle < 0 { angle += 360 }
                     declarations.append("background: linear-gradient(\(number(angle))deg, \(a.hex) 0%, \(b.hex) 100%);")
                 }
-                rule(alert, declarations)
+                rule(alert, declarations + box(style.box))
                 continue
             }
             // Rules and tables use their foreground for lines, not text.
@@ -111,13 +111,21 @@ public enum CSSThemeProjector {
                 declarations.append("background: linear-gradient(\(number(angle))deg, \(a.hex) 0%, \(b.hex) 100%);")
             case nil: break
             }
+            declarations += box(style.box)
+            // A figure's width limit includes its box.
+            if role.isFigure, style.box.paddingInline != nil || style.box.hasLine {
+                declarations.append("box-sizing: border-box;")
+            }
             rule(selector(role, scope: scope), declarations)
             if role == .listItem, let spacing = layout.itemSpacing {
                 rule("\(scope) li + li", ["margin-block-start: \(length(spacing));"])
             }
         }
         rule("\(scope) pre code", ["font: inherit;", "color: inherit;", "background: transparent;", "padding: 0;"])
-        rule("\(scope) blockquote", ["border-inline-start-color: \(chosen.accent.hex);"])
+        // The host draws the bar of a quote; the theme only colors it unless it draws its own.
+        if chosen.style(for: .quote).box.borderStart == nil {
+            rule("\(scope) blockquote", ["border-inline-start-color: \(chosen.accent.hex);"])
+        }
         rule("\(scope) th, \(scope) td", ["border-bottom-color: var(--theme-rule);"])
         return rules.joined(separator: "\n") + "\n"
     }
@@ -167,6 +175,26 @@ public enum CSSThemeProjector {
             return "\(scope) p > img:only-child:not(.math), \(scope) figure img:not(.math)"
         }
         return "\(scope) \(element)"
+    }
+
+    /// Padding, borders and corners, as far as the theme sets them.
+    static func box(_ box: ResolvedRoleBox) -> [String] {
+        var result: [String] = []
+        if let padding = box.paddingBlock { result.append("padding-block: \(length(padding));") }
+        if let padding = box.paddingInline { result.append("padding-inline: \(length(padding));") }
+        for (side, border) in [
+            ("block-start", box.borderTop), ("inline-end", box.borderEnd), ("block-end", box.borderBottom),
+            ("inline-start", box.borderStart),
+        ] {
+            switch border {
+            case .zero?: result.append("border-\(side): 0;")
+            case .line(let width, let color, let style)?:
+                result.append("border-\(side): \(length(width)) \(style.rawValue) \(color.hex);")
+            case nil: break
+            }
+        }
+        if let radius = box.radius { result.append("border-radius: \(length(radius));") }
+        return result
     }
 
     static func text(_ style: ResolvedRoleStyle, marker: Bool = false) -> [String] {

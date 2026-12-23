@@ -45,11 +45,12 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
         public var text: SemanticTextOverrides?
         public var layout: SemanticLayoutBindings?
         public var marker: StyleMarkerKind?
+        public var box: SemanticBoxBindings?
 
         public init(
             fontRef: String? = nil, foregroundRef: String? = nil, sizeRef: String? = nil, surfaceRef: String? = nil,
             paletteRef: String? = nil, text: SemanticTextOverrides? = nil, layout: SemanticLayoutBindings? = nil,
-            marker: StyleMarkerKind? = nil
+            marker: StyleMarkerKind? = nil, box: SemanticBoxBindings? = nil
         ) {
             self.fontRef = fontRef
             self.foregroundRef = foregroundRef
@@ -59,6 +60,7 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
             self.text = text
             self.layout = layout
             self.marker = marker
+            self.box = box
         }
     }
 
@@ -170,6 +172,17 @@ extension StyleTheme {
                 if let binding = value.itemSpacing { layout.itemSpacing = binding }
                 if let position = value.markerPosition { layout.markerPosition = position }
                 style.layout = layout
+            }
+            if let value = patch.box {
+                var box = style.box ?? .init()
+                if let binding = value.paddingBlock { box.paddingBlock = binding }
+                if let binding = value.paddingInline { box.paddingInline = binding }
+                if let border = value.borderTop { box.borderTop = border }
+                if let border = value.borderEnd { box.borderEnd = border }
+                if let border = value.borderBottom { box.borderBottom = border }
+                if let border = value.borderStart { box.borderStart = border }
+                if let binding = value.radius { box.radius = binding }
+                style.box = box
             }
             if let index {
                 result.styles[index] = style

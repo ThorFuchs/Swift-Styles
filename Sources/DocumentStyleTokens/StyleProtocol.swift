@@ -27,6 +27,23 @@ extension CompiledStyleProject {
                 if let leading = style.layout.leading { values["lineHeight"] = .number(leading) }
                 if let after = style.layout.after { values["spaceAfter"] = length(after) }
                 if let before = style.layout.before { values["spaceBefore"] = length(before) }
+                let box = style.box
+                if let padding = box.paddingBlock { values["paddingBlock"] = length(padding) }
+                if let padding = box.paddingInline { values["paddingInline"] = length(padding) }
+                if let radius = box.radius { values["radius"] = length(radius) }
+                for (name, border) in [
+                    ("borderTop", box.borderTop), ("borderEnd", box.borderEnd), ("borderBottom", box.borderBottom),
+                    ("borderStart", box.borderStart),
+                ] {
+                    switch border {
+                    case .line(let width, let color, let style)?:
+                        values[name] = .object([
+                            "width": length(width), "color": .string(color.hex), "style": .string(style.rawValue),
+                        ])
+                    case .zero?: values[name] = .string("none")
+                    case nil: break
+                    }
+                }
                 if let font = style.font { values["fontFamily"] = .string(font.family) }
                 if let weight = style.text.weight { values["weight"] = .string(weight.rawValue) }
                 if let color = style.foreground { values["foreground"] = .string(color.hex) }

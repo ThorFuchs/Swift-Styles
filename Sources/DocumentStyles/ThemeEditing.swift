@@ -117,6 +117,7 @@ extension StyleTheme {
             next.role = role
             if next.text?.properties.isEmpty == true { next.text = nil }
             if next.layout?.properties.isEmpty == true { next.layout = nil }
+            if next.box?.properties.isEmpty == true { next.box = nil }
             if role.requiresFormat3 && next.explicitProperties.isEmpty {
                 if let index { theme.styles.remove(at: index) }
                 return

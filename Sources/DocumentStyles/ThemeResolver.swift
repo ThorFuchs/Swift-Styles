@@ -86,6 +86,46 @@ public struct ResolvedRoleLayout: Equatable, Sendable {
     }
 }
 
+/// A border of one side, in lengths and colors.
+public enum ResolvedBorder: Equatable, Sendable {
+    /// No line, even where the target draws one by default.
+    case zero
+    case line(width: ThemeLength, color: ThemeColorValue, style: StyleBorderStyle)
+}
+
+/// The box of a role. `nil` means the theme doesn't say, so the target's default applies.
+public struct ResolvedRoleBox: Equatable, Sendable {
+    public var paddingBlock: ThemeLength?
+    public var paddingInline: ThemeLength?
+    public var borderTop: ResolvedBorder?
+    public var borderEnd: ResolvedBorder?
+    public var borderBottom: ResolvedBorder?
+    public var borderStart: ResolvedBorder?
+    public var radius: ThemeLength?
+
+    public init(
+        paddingBlock: ThemeLength? = nil, paddingInline: ThemeLength? = nil, borderTop: ResolvedBorder? = nil,
+        borderEnd: ResolvedBorder? = nil, borderBottom: ResolvedBorder? = nil, borderStart: ResolvedBorder? = nil,
+        radius: ThemeLength? = nil
+    ) {
+        self.paddingBlock = paddingBlock
+        self.paddingInline = paddingInline
+        self.borderTop = borderTop
+        self.borderEnd = borderEnd
+        self.borderBottom = borderBottom
+        self.borderStart = borderStart
+        self.radius = radius
+    }
+
+    /// Whether the theme sets nothing of the box.
+    public var isEmpty: Bool { self == ResolvedRoleBox() }
+
+    /// Whether any side has a line.
+    var hasLine: Bool {
+        [borderTop, borderEnd, borderBottom, borderStart].contains { if case .line? = $0 { true } else { false } }
+    }
+}
+
 /// The style of a role with every reference resolved. `nil` means the role
 /// inherits the value from where it appears.
 public struct ResolvedRoleStyle: Equatable, Sendable, Identifiable {
@@ -100,12 +140,15 @@ public struct ResolvedRoleStyle: Equatable, Sendable, Identifiable {
     public var marker: StyleMarkerKind?
     /// The colors of data series, for roles that have them (diagrams).
     public var palette: [ThemeColorValue]?
+    public var box: ResolvedRoleBox
 
     public init(
         role: DocumentStyleRole, font: ResolvedFont? = nil, foreground: ThemeColorValue? = nil,
         size: ThemeLength? = nil, surface: ResolvedSurface? = nil, text: SemanticTextOverrides = .init(),
-        layout: ResolvedRoleLayout = .init(), marker: StyleMarkerKind? = nil, palette: [ThemeColorValue]? = nil
+        layout: ResolvedRoleLayout = .init(), marker: StyleMarkerKind? = nil, palette: [ThemeColorValue]? = nil,
+        box: ResolvedRoleBox = .init()
     ) {
+        self.box = box
         self.palette = palette
         self.role = role
         self.font = font
@@ -199,7 +242,7 @@ public struct ResolvedTheme: Equatable, Sendable {
         var diagnostics: [ThemeDiagnostic] = []
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        // Themes without format 5 roles keep the identity they had before format 5.
+        // Themes that use nothing of format 5 keep the identity they had before format 5.
         let format = max(StyleTheme.baselineFormatVersion, theme.requiredFormatVersion)
         var identity = Data("document-styles/\(format)\n".utf8)
         identity.append(try encoder.encode(theme))
@@ -239,6 +282,14 @@ public struct ResolvedTheme: Equatable, Sendable {
             case nil: nil
             case .zero?: ThemeLength(0)
             case .token(let ref)?: try length(ref, kind: .spacing)
+            }
+        }
+        func border(_ binding: StyleBorderBinding?) throws -> ResolvedBorder? {
+            switch binding {
+            case nil: nil
+            case .zero?: .zero
+            case .line(let width, let ref, let style)?:
+                .line(width: try length(width, kind: .spacing), color: try color(ref), style: style)
             }
         }
         func leading(_ ref: String) throws -> Double {
@@ -374,6 +425,12 @@ public struct ResolvedTheme: Equatable, Sendable {
                 itemSpacing: try spacing(bindings.itemSpacing) ?? (role == .listItem ? ThemeLength(4) : nil),
                 markerPosition: bindings.markerPosition ?? (role.isList ? .outside : nil),
                 measure: role == .body ? nil : try bindings.measureRef.map { try length($0, kind: .measure) })
+            let box = source.box ?? .init()
+            style.box = ResolvedRoleBox(
+                paddingBlock: try spacing(box.paddingBlock), paddingInline: try spacing(box.paddingInline),
+                borderTop: try border(box.borderTop), borderEnd: try border(box.borderEnd),
+                borderBottom: try border(box.borderBottom), borderStart: try border(box.borderStart),
+                radius: try spacing(box.radius))
             if role == .diagram { style.palette = categorical }
 
             if role == .inlineCode && style.size == nil {

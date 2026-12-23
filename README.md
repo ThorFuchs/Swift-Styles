@@ -27,7 +27,7 @@ print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
 
-`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md).
+`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md).
 
 ## Local checks
 

@@ -8,6 +8,7 @@ import Foundation
 /// A property a ``StyleDefinition`` can set, as the studio lists it.
 public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case typography, font, foreground, surface, spaceBefore, spaceAfter
+    case paddingBlock, paddingInline, border, borderTop, borderEnd, borderBottom, borderStart, radius
 
     public var id: String { rawValue }
 
@@ -19,6 +20,14 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .surface: "Surface"
         case .spaceBefore: "Space Before"
         case .spaceAfter: "Space After"
+        case .paddingBlock: "Padding Above and Below"
+        case .paddingInline: "Padding Beside"
+        case .border: "Border"
+        case .borderTop: "Border Top"
+        case .borderEnd: "Border End"
+        case .borderBottom: "Border Bottom"
+        case .borderStart: "Border Start"
+        case .radius: "Corner Radius"
         }
     }
 
@@ -31,6 +40,9 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .surface: .surface
         case .spaceBefore: .before
         case .spaceAfter: .after
+        case .paddingBlock, .paddingInline: .padding
+        case .border, .borderTop, .borderEnd, .borderBottom, .borderStart: .border
+        case .radius: .radius
         }
     }
 
@@ -39,7 +51,8 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         switch self {
         case .typography: .typography
         case .foreground: .color
-        case .spaceBefore, .spaceAfter: .dimension
+        case .spaceBefore, .spaceAfter, .paddingBlock, .paddingInline, .radius: .dimension
+        case .border, .borderTop, .borderEnd, .borderBottom, .borderStart: .border
         case .font, .surface: nil
         }
     }
@@ -52,6 +65,14 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .surface: style.surface
         case .spaceBefore: Self.text(style.spaceBefore)
         case .spaceAfter: Self.text(style.spaceAfter)
+        case .paddingBlock: Self.text(style.paddingBlock)
+        case .paddingInline: Self.text(style.paddingInline)
+        case .border: Self.text(style.border)
+        case .borderTop: Self.text(style.borderTop)
+        case .borderEnd: Self.text(style.borderEnd)
+        case .borderBottom: Self.text(style.borderBottom)
+        case .borderStart: Self.text(style.borderStart)
+        case .radius: Self.text(style.radius)
         }
     }
 
@@ -202,10 +223,12 @@ public struct RoleStudio: Equatable, Sendable {
     func proposedResourceName(for key: String) -> String {
         let parts = key.split(separator: ".").map(String.init)
         let taken = Set(sheet.resourceNames.values)
-        // A typography token `x` also makes the resource `x-leading`.
+        // A typography token `x` also makes the resource `x-leading`, a border token `x-border`.
         func free(_ name: String) -> Bool {
-            !taken.contains(name) && !taken.contains(name + "-leading")
-                && !(name.hasSuffix("-leading") && taken.contains(String(name.dropLast("-leading".count))))
+            !taken.contains(name) && ["-leading", "-border"].allSatisfy { suffix in
+                !taken.contains(name + suffix)
+                    && !(name.hasSuffix(suffix) && taken.contains(String(name.dropLast(suffix.count))))
+            }
         }
         let long = Self.slug(parts.joined(separator: "-"))
         let short = parts.count > 1 ? Self.slug(parts.dropFirst().joined(separator: "-")) : long

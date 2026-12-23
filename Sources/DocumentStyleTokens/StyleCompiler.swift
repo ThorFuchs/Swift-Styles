@@ -401,6 +401,41 @@ private struct Compiler {
         return id
     }
 
+    /// A length of a box, which may be zero. The theme model writes zero without a scale step.
+    mutating func binding(_ path: TokenPath) -> StyleSpacingBinding? {
+        if value(path, .light) == .dimension(0), value(path, .dark) == .dimension(0) { return .zero }
+        return spacing(path).map(StyleSpacingBinding.token)
+    }
+
+    /// A border token as a scale step for its width and a color, both named after the token.
+    mutating func border(_ path: TokenPath) -> StyleBorderBinding? {
+        guard let line = modeInvariant(path, { value -> BorderLine? in
+            if case .border(let border) = value { BorderLine(width: border.width, style: border.style) } else { nil }
+        }, kind: "border width and style") else { return nil }
+        guard line.width > 0 else { return .zero }
+        guard let light = tokens[.light]?.border(path)?.color, let dark = tokens[.dark]?.border(path)?.color,
+              let widthID = resourceID(path.description, prefix: "scale", suffix: "-border"),
+              let colorID = resourceID(path.description, prefix: "color", suffix: "-border") else { return nil }
+        guard light.alpha == 1, dark.alpha == 1 else {
+            error("color-alpha", path.description, "the theme model holds opaque colors")
+            return nil
+        }
+        scales[widthID] = ThemeScale(
+            id: widthID, label: "\(path) width", kind: .spacing, value: line.width / sheet.targets.css.pxPerRem, unit: .rem)
+        colors[colorID] = ThemeColor(id: colorID, label: "\(path) color", light: Self.hex(light), dark: Self.hex(dark))
+        let style: StyleBorderStyle = switch line.style {
+        case .solid: .solid
+        case .dashed: .dashed
+        case .dotted: .dotted
+        }
+        return .line(width: widthID, color: colorID, style: style)
+    }
+
+    private struct BorderLine: Equatable {
+        var width: Double
+        var style: StrokeStyle
+    }
+
     static func hex(_ color: RGBColor) -> String {
         "#" + [color.red, color.green, color.blue]
             .map { String(format: "%02X", Int(($0 * 255).rounded())) }.joined()
@@ -537,6 +572,35 @@ private struct Compiler {
                 out.layout = layout
                 resolution.properties[name] = RolePropertySource(style: by, source: path.description)
             }
+
+            var box = SemanticBoxBindings()
+            for (field, name, needs, keyPath) in [
+                (\StyleDefinition.paddingBlock, "paddingBlock", DocumentStyleProperty.padding,
+                 \SemanticBoxBindings.paddingBlock),
+                (\StyleDefinition.paddingInline, "paddingInline", .padding, \SemanticBoxBindings.paddingInline),
+                (\StyleDefinition.radius, "radius", .radius, \SemanticBoxBindings.radius),
+            ] {
+                guard let (path, by) = lookup(chain, { $0[keyPath: field] }), permit(name, [needs], by),
+                      let binding = binding(path) else { continue }
+                box[keyPath: keyPath] = binding
+                resolution.properties[name] = RolePropertySource(style: by, source: path.description)
+            }
+            // `border` fills the sides; a side's own token, from any style in the chain, replaces it.
+            let sides: [WritableKeyPath<SemanticBoxBindings, StyleBorderBinding?>] = [
+                \.borderTop, \.borderEnd, \.borderBottom, \.borderStart,
+            ]
+            for (field, name, targets) in [
+                (\StyleDefinition.border, "border", sides), (\StyleDefinition.borderTop, "borderTop", [sides[0]]),
+                (\StyleDefinition.borderEnd, "borderEnd", [sides[1]]),
+                (\StyleDefinition.borderBottom, "borderBottom", [sides[2]]),
+                (\StyleDefinition.borderStart, "borderStart", [sides[3]]),
+            ] {
+                guard let (path, by) = lookup(chain, { $0[keyPath: field] }), permit(name, [.border], by),
+                      let binding = border(path) else { continue }
+                for side in targets { box[keyPath: side] = binding }
+                resolution.properties[name] = RolePropertySource(style: by, source: path.description)
+            }
+            if !box.properties.isEmpty { out.box = box }
 
             if let (name, by) = lookup(chain, \.surface), permit("surface", [.surface], by) {
                 if let paint = resources.paints[name] {

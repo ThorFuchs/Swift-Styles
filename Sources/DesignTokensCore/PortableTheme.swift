@@ -18,6 +18,7 @@ public enum PortableTokenValue: Hashable, Sendable, Codable {
     case fontWeight(Int)
     case strokeStyle(StrokeStyle)
     case typography(TypographyStyle)
+    case border(BorderStyle)
 }
 
 /// Resolved portable values by token path.
@@ -49,6 +50,11 @@ public struct PortableTheme: Hashable, Sendable, Codable {
 
     public func typography(_ path: TokenPath) -> TypographyStyle? {
         if case .typography(let value) = values[path] { return value }
+        return nil
+    }
+
+    public func border(_ path: TokenPath) -> BorderStyle? {
+        if case .border(let value) = values[path] { return value }
         return nil
     }
 
