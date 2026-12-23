@@ -3,6 +3,10 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**After 0.1.0** (issue #4, not released): the opt-in [diagram profile](DiagramProfile.md) and client 10. A fresh
+`FontResolution` graph now resolves Swift-Typography 0.3.2 (`6cbd07b`) inside the unchanged range, and
+`Scripts/check-graph.py` expects it. The rest of this file records the 0.1.0 candidate.
+
 ## Proposal
 
 - **Version:** `0.1.0`, the first tag. The API is new in this package and still moves with its consumers,

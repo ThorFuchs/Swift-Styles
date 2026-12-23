@@ -1,0 +1,25 @@
+context	role	label	px	weight	result	pt	index	sha256
+default	component.axisLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.legendLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+default	component.nodeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+default	component.edgeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+default	component.dayLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.mapLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+default	component.swatchCaption.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+default	component.chartTitle.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.axisLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.legendLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.nodeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.edgeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.dayLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.mapLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.swatchCaption.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+editorial	component.chartTitle.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.axisLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.legendLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.nodeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.edgeLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.dayLabel.typography	Liberation Sans	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.mapLabel.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.swatchCaption.typography	Liberation Sans	16.0	400	unboundRole	-	-	-
+midnight	component.chartTitle.typography	Liberation Sans	16.0	400	unboundRole	-	-	-

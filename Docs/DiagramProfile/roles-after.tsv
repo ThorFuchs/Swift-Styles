@@ -1,0 +1,25 @@
+context	role	label	px	weight	result	pt	index	sha256
+default	component.axisLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.legendLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.nodeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.edgeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.dayLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.mapLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.swatchCaption.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+default	component.chartTitle.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.axisLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.legendLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.nodeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.edgeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.dayLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.mapLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.swatchCaption.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+editorial	component.chartTitle.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.axisLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.legendLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.nodeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.edgeLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.dayLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.mapLabel.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.swatchCaption.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6
+midnight	component.chartTitle.typography	Source Sans 3	16.0	400	SourceSans3-Regular	12.0	0	08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6

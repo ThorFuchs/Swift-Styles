@@ -60,6 +60,9 @@ jobs:
           # Client 4's root also requires Typography 0.3.x directly: one Typography and one Fonts.
           python3 Scripts/check-graph.py Clients/4-Mixed fontresolution Clients/4-Mixed/.build
           swift test --package-path Clients/5-Petrol --disable-dependency-cache
+      - name: Diagram profile client (portable, FontResolution, Sans pack)
+        working-directory: Swift-Styles
+        run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
       - name: Glyph fill with real shaping (Swift-Typography 0.3.x)
         working-directory: Swift-Styles
         run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
@@ -129,12 +132,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Validate the Petrol resolver document
+      - name: Validate the Petrol and diagram profile resolver documents
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet "jsonschema>=4.18" "referencing>=0.30"
           "$RUNNER_TEMP/venv/bin/python" Scripts/validate-dtcg.py https://www.designtokens.org/schemas/2025.10/resolver.json \
-            Examples/Petrol/petrol.resolver.json
+            Examples/Petrol/petrol.resolver.json Sources/DesignTokensCore/Resources/diagram-v1-resolver.json
 
   apple:
     name: macOS · Apple products
@@ -151,6 +154,15 @@ jobs:
           swift --version
           swift build
           swift test
+      - name: FontResolution (separate build directory)
+        working-directory: Swift-Styles
+        run: |
+          swift test --traits FontResolution --scratch-path .build-fontresolution
+          python3 Scripts/check-graph.py . fontresolution .build-fontresolution
+          swift test --package-path Clients/3-FontResolution
+      - name: Diagram profile client (portable, FontResolution, Sans pack)
+        working-directory: Swift-Styles
+        run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
       - name: Petrol client
         working-directory: Swift-Styles
         run: swift test --package-path Clients/5-Petrol

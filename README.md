@@ -24,6 +24,8 @@ let theme = try mapping.resolve(values, in: BuiltinThemes.readerPresets[0])
 print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 ```
 
+Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
+
 ## Local checks
 
 Keep the directory name `Swift-Styles` when using the path-based client manifests. The manifest uses Swift tools 6.1 for traits. The development check uses Swift 6.4.2 on Linux. For the optional font build on Linux install pkg-config, HarfBuzz and FreeType development headers. Dependency resolution needs access to the public repositories on a cold machine.
@@ -42,6 +44,7 @@ PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --
 swift test --package-path Clients/5-Petrol --disable-dependency-cache
 swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/8-FontPacks font-packs <out-dir>
+Scripts/check-diagram-profile.sh <out-dir> [<Swift-Styles commit on GitHub>]
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 Scripts/compare-designtokens.sh <Swift-DesignTokens checkout at 0.3.0> <work-dir>
@@ -50,7 +53,7 @@ Scripts/check-media-clients.sh <Swift-Illustrations checkout> <Swift-Stickers ch
 
 Build the `FontResolution` trait in its own `--scratch-path`. A shared `.build` makes `canImport(Typography)` true in a later default build. [Docs/Petrol](Docs/Petrol/README.md) records the first path from a DTCG source to rendered CSS and Typst output.
 
-Use fresh build directories to inspect checkouts. The compatibility build requires Swift-Typography from 0.3.1 up to the next minor, which brings Swift-Fonts 0.3.x (resolved: 0.3.1, pack-aware runtime packs; `sans.rounded` is Comfortaa). Clients 3, 4, 7 and 8 resolve this graph from tags; client 4's root also requires Typography 0.3.x directly, as a diagram host does, and still gets one Typography and one Fonts. `Scripts/check-graph.py` prints the resolved versions and revisions, the fetched repositories and the compiled modules per package as separate lists. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.2.0 supplies the paint catalog and the foundation colour catalogue (`DTCGResolver.foundationWithColorCatalog()`). Keep the explicit root trait for the mixed path graph while investigating transitive resolution.
+Use fresh build directories to inspect checkouts. The compatibility build requires Swift-Typography from 0.3.1 up to the next minor, which brings Swift-Fonts 0.3.x (resolved: Typography 0.3.2 and Fonts 0.3.1, pack-aware runtime packs; `sans.rounded` is Comfortaa). Clients 3, 4, 7, 8 and 10 resolve this graph from tags; client 4's root also requires Typography 0.3.x directly, as a diagram host does, and still gets one Typography and one Fonts. `Scripts/check-graph.py` prints the resolved versions and revisions, the fetched repositories and the compiled modules per package as separate lists. Plex and UnifrakturMaguntia now live in optional packs, so without a linked pack they report `packNotLinked`, never another face. Swift-Color 0.2.0 supplies the paint catalog and the foundation colour catalogue (`DTCGResolver.foundationWithColorCatalog()`). Keep the explicit root trait for the mixed path graph while investigating transitive resolution.
 
 ## What the tests establish
 

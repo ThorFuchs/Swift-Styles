@@ -54,7 +54,10 @@ public struct FontBindings: Hashable, Sendable, Codable {
         }
         status = try c.decode(String.self, forKey: .status)
         let raw = try c.decode([String: FontBinding].self, forKey: .bindings)
-        bindings = Dictionary(uniqueKeysWithValues: raw.map { (TokenPath($0.key), $0.value) })
+        // Two spellings of one path (`a.b`, `a..b`) are refused: neither binding is picked.
+        bindings = try Dictionary(raw.map { (TokenPath($0.key), $0.value) }, uniquingKeysWith: { _, _ in
+            throw DecodingError.dataCorruptedError(forKey: .bindings, in: c, debugDescription: "two bindings for one token path")
+        })
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -127,6 +130,26 @@ extension Theme {
             out.append(try resolveTypography(role, bindings: bindings, resolver: resolver))
         }
         return out
+    }
+
+    /// Resolve exactly `roles`, in their order, for example `StyleBindings.typographyRoles`. Unlike
+    /// ``resolveTypography(bindings:resolver:)`` a required role without a binding is an error
+    /// (`unboundRole`), and bindings of other roles are ignored. Fails on the first error.
+    public func resolveTypography(roles: [TokenPath], bindings: FontBindings, resolver: FaceResolver)
+        throws(TypographyResolutionError) -> [ResolvedTypography] {
+        var out: [ResolvedTypography] = []
+        for role in roles {
+            out.append(try resolveTypography(role, bindings: bindings, resolver: resolver))
+        }
+        return out
+    }
+}
+
+extension DiagramProfile {
+    /// The font bindings made for this profile's theme: one typed binding per typography role.
+    /// Do not combine them with another theme, whose display names may name other families.
+    public func fontBindings() throws -> FontBindings {
+        try JSONDecoder().decode(FontBindings.self, from: Bundle.module.resourceData("\(rawValue)-font-bindings"))
     }
 }
 #endif
