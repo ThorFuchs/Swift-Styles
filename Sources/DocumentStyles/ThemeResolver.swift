@@ -196,7 +196,9 @@ public struct ResolvedTheme: Equatable, Sendable {
         var diagnostics: [ThemeDiagnostic] = []
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var identity = Data("document-styles/\(StyleTheme.currentFormatVersion)\n".utf8)
+        // Themes without format 5 roles keep the identity they had before format 5.
+        let format = max(StyleTheme.baselineFormatVersion, theme.requiredFormatVersion)
+        var identity = Data("document-styles/\(format)\n".utf8)
         identity.append(try encoder.encode(theme))
         styleIdentity = SHA256Digest.hex(of: identity)
         self.overrides = overrides
@@ -304,8 +306,10 @@ public struct ResolvedTheme: Equatable, Sendable {
                 style.foreground = paper
             } else if role == .thematicBreak || role == .table {
                 style.foreground = rule
-            } else if [.figureCaption, .rendererDiagnostic, .unsupportedContent].contains(role) {
+            } else if [.figureCaption, .rendererDiagnostic, .unsupportedContent, .pageHeader, .pageFooter].contains(role) {
                 style.foreground = muted
+            } else if role == .pageWatermark {
+                style.foreground = accent
             } else if role.isTaskMarker {
                 style.foreground = bodyInk
             } else if let kind = role.alertKind, let colors = Self.alertColors[kind] {
@@ -321,7 +325,7 @@ public struct ResolvedTheme: Equatable, Sendable {
                 case .h1: style.size = relative(34)
                 case .h2: style.size = relative(25)
                 case .h3, .h4, .h5: style.size = relative(21)
-                case .figureCaption, .footnote: style.size = relative(14)
+                case .figureCaption, .footnote, .pageHeader, .pageFooter: style.size = relative(14)
                 case .checkedMarker, .uncheckedMarker: style.size = relative(16)
                 default: break
                 }
@@ -388,7 +392,9 @@ public struct ResolvedTheme: Equatable, Sendable {
             // Check the contrast where the background is known: the role's
             // own surface, or the paper.
             let checked = style.foreground ?? (style.surface != nil ? bodyInk : nil)
-            if role != .paper, let foreground = checked {
+            // Page furniture is checked by the page projector, which knows the
+            // background of each kind of page.
+            if role != .paper, !role.isPageFurniture, let foreground = checked {
                 let backgrounds: [ThemeColorValue] =
                     switch style.surface {
                     case .solid(let fill)?: [fill]

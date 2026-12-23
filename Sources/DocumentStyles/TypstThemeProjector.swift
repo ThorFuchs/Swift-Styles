@@ -71,7 +71,7 @@ public enum TypstThemeProjector {
         return writer.write()
     }
 
-    private struct Writer {
+    struct Writer {
         let theme: ResolvedTheme
         let options: TypstThemeOptions
         var families: [String] = []
@@ -426,7 +426,7 @@ public enum TypstThemeProjector {
                 ("paper", rgb(mode.paper)), ("ink", rgb(mode.ink)), ("accent", rgb(mode.accent)),
                 ("muted", rgb(mode.muted)), ("rule", rgb(mode.rule)), ("code", rgb(mode.code)),
             ]
-            for style in mode.styles where style.role != .paper {
+            for style in mode.styles where style.role != .paper && !style.role.isPageFurniture {
                 if let foreground = style.foreground { result.append((colorKey(style.role), rgb(foreground))) }
                 switch style.surface {
                 case .solid(let fill)?: result.append((fillKey(style.role), rgb(fill)))

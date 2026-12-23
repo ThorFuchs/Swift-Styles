@@ -107,6 +107,7 @@ python3 Scripts/check-graph.py . fontresolution .build-fontresolution   # one Co
 | 7-Glyphs | Real shaping filled with a Paint surface. |
 | 8-FontPacks | Opt-in Sans pack from Fonts 0.3.1 with Typography 0.3.1; revision evidence from its own resolution; `sans.rounded`. |
 | 9-Foundation | The foundation with Swift-Color's catalogue, compared path by path with Graphics-Design. |
+| 11-PageStyle | The built-in page styles as Typst projects; `Scripts/check-page-style.sh` measures the pages. |
 
 ## Migration notes for consumers
 

@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Measures the compiled page style samples: paper, text area, headers, footers and backgrounds."""
+import glob
+import re
+import sys
+
+from PIL import Image
+
+out = sys.argv[1]
+MM = 72 / 25.4
+failures = 0
+
+
+def check(name, ok, detail=""):
+    global failures
+    if not ok:
+        failures += 1
+    print(("ok   " if ok else "FAIL ") + name + (f": {detail}" if detail and not ok else ""))
+
+
+def near(a, b, tolerance=0.6):
+    return abs(a - b) <= tolerance
+
+
+class Page:
+    def __init__(self, size, words, top, bottom, image):
+        self.width, self.height = size
+        self.head = [w for w in words if w[3] <= top]
+        self.foot = [w for w in words if w[1] >= self.height - bottom]
+        self.body = [w for w in words if w[3] > top and w[1] < self.height - bottom]
+        self.image = image
+
+    @staticmethod
+    def text(words):
+        return " ".join(w[4] for w in words)
+
+    @property
+    def left(self):
+        return min(w[0] for w in self.body)
+
+
+def pages(case, top, bottom):
+    source = open(f"{out}/{case}/main.html", encoding="utf-8").read()
+    images = sorted(glob.glob(f"{out}/{case}/page-*.png"))
+    result = []
+    for block, image in zip(re.findall(r"<page .*?</page>", source, re.S), images):
+        size = tuple(float(v) for v in re.search(r'width="([\d.]+)" height="([\d.]+)"', block).groups())
+        words = [(*map(float, m[:4]), m[4]) for m in re.findall(
+            r'<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">(.*?)</word>', block)]
+        # The watermark is checked in the picture. Its letters are much taller than any line.
+        words = [w for w in words if w[3] - w[1] < 40]
+        result.append(Page(size, words, top, bottom, Image.open(image).convert("RGB")))
+    return result
+
+
+# The book: cover, empty verso, chapter on recto, mirrored margins, an empty page before the next chapter.
+inside, outside, width = 20 * MM, 28 * MM, 170 * MM
+book = pages("book", 24 * MM, 30 * MM)
+check("book paper", near(book[0].width, width) and near(book[0].height, 240 * MM))
+openers = [i for i, p in enumerate(book, 1) if p.body and p.text(p.body).startswith(("Basics", "Usage"))]
+blanks = [i for i, p in enumerate(book, 1) if not p.body]
+check("chapters on recto", len(openers) == 2 and all(i % 2 for i in openers), openers)
+check("empty pages before the chapters", blanks == [i - 1 for i in openers], blanks)
+check("empty pages have no header or footer", all(not book[i - 1].head and not book[i - 1].foot for i in blanks))
+check("cover without header and footer", not book[0].head and not book[0].foot)
+check("cover in the accent color", book[0].image.getpixel((2, 2)) == (0x17, 0x63, 0x6A), book[0].image.getpixel((2, 2)))
+check("pages in the paper color", book[1].image.getpixel((2, 2)) == (0xF8, 0xF7, 0xF2))
+for number, page in enumerate(book[2:], 3):
+    if number in blanks:
+        continue
+    recto = number % 2 == 1
+    left = inside if recto else outside
+    check(f"book {number} text at the {'inside' if recto else 'outside'} margin", near(page.left, left), page.left)
+    if number in openers:
+        check(f"book {number} opener", not page.head and page.text(page.foot) == str(number)
+              and near((page.foot[0][0] + page.foot[0][2]) / 2, left + (width - inside - outside) / 2))
+        continue
+    chapter = "Basics" if number < openers[1] else "Usage"
+    title = "Handbook “A\\B” #1"
+    check(f"book {number} header", page.text(page.head) == (chapter if recto else title), page.text(page.head))
+    check(f"book {number} page number", page.text(page.foot) == str(number), page.text(page.foot))
+    for part, words in (("header", page.head), ("page number", page.foot)):
+        edge = near(words[-1][2], width - outside) if recto else near(words[0][0], outside)
+        check(f"book {number} {part} at the outside edge", edge, words)
+
+# The draft: bound on the right, two columns, roman numbers from v, a watermark except on openers.
+draft = pages("draft", 24 * MM, 30 * MM)
+roman = "v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii".split()
+last = roman[len(draft) - 1]
+for number, page in enumerate(draft, 1):
+    if not page.body:
+        check(f"draft {number} empty page", number % 2 == 0 and not page.head and not page.foot)
+        continue
+    left = outside if number % 2 else inside
+    check(f"draft {number} mirrored for a right binding", near(page.left, left), page.left)
+    check(f"draft {number} number", page.text(page.foot) == f"{roman[number - 1]} of {last}", page.text(page.foot))
+second = outside + (width - inside - outside + 6 * MM) / 2
+check("draft second column", any(near(w[0], second) for w in draft[0].body), second)
+
+
+def marked(page):
+    """Whether the middle half of a page without much text shows something besides the paper."""
+    paper = page.image.getpixel((2, 2))
+    box = page.image.crop((0, page.image.height // 4, page.image.width, page.image.height * 3 // 4))
+    return sum(1 for p in box.getdata() if p != paper) > 200
+
+
+empty = next(p for p in draft if not p.body)
+check("watermark on the empty page", marked(empty))
+check("no watermark on the book's empty page", not marked(book[blanks[1] - 1]))
+sparse = [p for p in draft if p.text(p.body) == "Last page."]
+check("watermark behind text", len(sparse) == 1 and marked(sparse[0]))
+
+a4 = pages("a4", 25 * MM, 25 * MM)
+check("A4 paper", near(a4[0].width, 210 * MM) and near(a4[0].height, 297 * MM))
+check("A4 margins on every page", all(near(p.left, 22 * MM) and not p.head for p in a4))
+check("A4 numbers", [p.text(p.foot) for p in a4] == [str(i + 1) for i in range(len(a4))])
+letter = pages("letter", 72, 72)
+check("Letter landscape", near(letter[0].width, 792) and near(letter[0].height, 612))
+check("chapters at level 2", [p.text(p.head) for p in letter][0] == "Report"
+      and letter[-1].text(letter[-1].head) == "Report Part", [p.text(p.head) for p in letter])
+
+print(f"{failures} failures")
+sys.exit(1 if failures else 0)

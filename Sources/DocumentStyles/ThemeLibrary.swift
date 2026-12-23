@@ -63,7 +63,7 @@ public struct ThemeLibrary: Sendable {
         }
         var saved = try theme.validated()
         saved.revision += 1
-        saved.formatVersion = StyleTheme.currentFormatVersion
+        saved.formatVersion = max(StyleTheme.baselineFormatVersion, saved.requiredFormatVersion)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try saved.jsonData().write(to: url(of: saved.id), options: .atomic)
         return saved
