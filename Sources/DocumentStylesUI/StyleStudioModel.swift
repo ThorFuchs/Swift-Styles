@@ -9,13 +9,14 @@ import Paint
 
 /// The parts of a Style Studio window, in sidebar order.
 public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
-    case usages, colors, scale, surfaces, fonts
+    case usages, styles, colors, scale, surfaces, fonts
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .usages: "Uses"
+        case .styles: "Styles"
         case .colors: "Colors"
         case .scale: "Scale"
         case .surfaces: "Surfaces"
@@ -26,6 +27,7 @@ public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
     public var systemImage: String {
         switch self {
         case .usages: "doc.on.doc"
+        case .styles: "textformat.alt"
         case .colors: "paintpalette"
         case .scale: "ruler"
         case .surfaces: "square.grid.3x3"
@@ -100,6 +102,8 @@ public final class StyleStudioModel {
     public private(set) var session: StyleStudioSession
     public private(set) var preview: StyleStudioPreview
     public private(set) var tokens: StudioTokens
+    /// The roles and styles of the draft, or `nil` when the style document cannot be read.
+    public private(set) var roles: RoleStudio?
     public var section: StyleStudioSection = .colors
     public var previewMode: ThemeMode = .light
     /// The last refused edit or apply, shown until the next change.
@@ -114,6 +118,7 @@ public final class StyleStudioModel {
         self.session = session
         preview = session.preview()
         tokens = session.draft.studioTokens
+        roles = try? session.draft.roleStudio()
         surface = try? SurfaceStudio()
     }
 
@@ -185,6 +190,7 @@ public final class StyleStudioModel {
     private func refresh() {
         preview = session.preview()
         tokens = session.draft.studioTokens
+        roles = try? session.draft.roleStudio()
     }
 
     /// The resolved hex of a color token in a mode, following aliases.
@@ -204,6 +210,17 @@ public final class StyleStudioModel {
             case .invalidValue(let text): "“\(text)” is not a valid size."
             case .notAColor(let path): "\(path) is not a color."
             case .notADimension(let path): "\(path) is not a size."
+            }
+        case let error as StyleAssignmentError:
+            switch error {
+            case .roleReserved: "The page has no style. Choose its color instead."
+            case .styleNotFound(let name): "There is no style “\(name)”."
+            case .styleExists(let name): "There is already a style “\(name)”."
+            case .invalidStyleName: "A style needs a name without spaces at its ends."
+            case .styleCycle(let name): "“\(name)” can’t inherit from a style that inherits from it."
+            case .styleInUse(let name): "“\(name)” is still in use."
+            case .propertyNotAllowed(let property, let role): "\(role) does not accept \(property)."
+            case .valueNotFound(let property, let value): "“\(value)” can’t be used for \(property)."
             }
         case StyleProjectError.revisionConflict(let expected, let found):
             "Another window saved this style first (revision \(found), this window started at \(expected)). "

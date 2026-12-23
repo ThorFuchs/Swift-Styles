@@ -9,7 +9,7 @@ public struct ThemeTarget: RawRepresentable, Hashable, Codable, Sendable {
 
     /// ``CSSThemeProjector``.
     public static let css = ThemeTarget(rawValue: "css")
-    /// ``TypstThemeProjector``.
+    /// ``TypstThemeProjector``, with ``TypstPageProjector`` for the pages.
     public static let typst = ThemeTarget(rawValue: "typst")
 }
 
@@ -61,18 +61,20 @@ extension ThemeTarget {
     private static func css(
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
+        if role.isPageFurniture { return .unsupported("The style sheet has no pages, so nothing shows this role.") }
         switch (role, property) {
         case (.taskListItem, .itemSpacing):
-            .unsupported("CSS uses the spacing of ordinary list items for task items too.")
+            return .unsupported("CSS uses the spacing of ordinary list items for task items too.")
         case (.checkedMarker, .surface), (.uncheckedMarker, .surface):
-            .unsupported("The browser draws the checkbox and gives its box no background color.")
-        default: .applied
+            return .unsupported("The browser draws the checkbox and gives its box no background color.")
+        default: return .applied
         }
     }
 
     private static func typst(
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
+        if role.isPageFurniture { return .external("The module of the page style writes this role.") }
         if role.isAlert { return .unsupported("The Typst module has no rule for alerts.") }
         switch (role, property) {
         case (.body, .measure): return .external("The page decides the line length in Typst.")
