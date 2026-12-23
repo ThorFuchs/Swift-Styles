@@ -4,7 +4,7 @@ import DocumentStyleTokens
 import DocumentStyles
 import SwiftUI
 
-/// A Style Studio window: one document's style with its uses, colors, scale, surfaces and fonts.
+/// A Style Studio window: one document's style with its uses, styles, colors, scale, surfaces and fonts.
 ///
 /// The sidebar picks the part to edit, the inspector shows light and dark side by side with the
 /// diagnostics. Apply writes either for this document only or for every document that uses the
@@ -61,6 +61,7 @@ public struct StyleStudioView: View {
     @ViewBuilder private var detail: some View {
         switch model.section {
         case .usages: StyleStudioUsagesPane(model: model)
+        case .styles: RoleStudioPane(model: model)
         case .colors: ColorStudioPane(model: model)
         case .scale: ScaleStudioPane(model: model)
         case .surfaces: SurfaceStudioPane(model: model)

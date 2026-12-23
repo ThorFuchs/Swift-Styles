@@ -115,6 +115,14 @@ public struct StyleProjectDraft: Sendable {
         sources = next
     }
 
+    /// Edits the style document as one undo step. An edit that changes nothing is not recorded.
+    mutating func editStyles(_ change: (inout JSONValue) throws -> Void) throws {
+        var styles = sources.styles
+        try change(&styles)
+        guard styles != sources.styles else { return }
+        try record { $0.styles = styles }
+    }
+
     /// Where a token is defined: a set source, or a context of a modifier.
     private func locations(of path: TokenPath, context: (modifier: String, name: String)?) -> [[String]] {
         var candidates: [[String]] = []
