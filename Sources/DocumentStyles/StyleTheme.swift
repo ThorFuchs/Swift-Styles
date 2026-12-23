@@ -245,6 +245,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 
     /// The oldest format version that can hold the style.
     public var requiredFormatVersion: Int {
+        if role.requiresFormat5 { return 5 }
         if role.requiresFormat4 || paletteRef != nil || text?.decoration == .lineThrough { return 4 }
         return role.requiresFormat3 || text != nil || layout != nil || marker != nil ? 3 : 1
     }
@@ -270,8 +271,11 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 /// unknown fields such as native surface effects. Preserve the original
 /// data and check for losses before writing a converted theme.
 public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
-    /// The newest format version, which this package writes.
-    public static let currentFormatVersion = 4
+    /// The newest format version this package reads and writes.
+    public static let currentFormatVersion = 5
+    /// The version new and saved themes have unless they use something newer,
+    /// so that apps with an older release keep reading them.
+    static let baselineFormatVersion = 4
 
     public var formatVersion: Int
     public var id: UUID
@@ -333,13 +337,14 @@ public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
     }
 
     public init(
-        formatVersion: Int = StyleTheme.currentFormatVersion, id: UUID = UUID(), revision: Int = 0,
+        formatVersion: Int? = nil, id: UUID = UUID(), revision: Int = 0,
         origin: ThemeOrigin = .personal, name: String, summary: String = "", category: String = "",
         basedOn: ThemeBasedOn? = nil, fonts: [ThemeFont], colors: [ThemeColor], surfaces: [ThemeSurface],
         scales: [ThemeScale], palettes: [ThemePalette] = [], styles: [ThemeRoleStyle]
     ) {
         self.palettes = palettes
-        self.formatVersion = formatVersion
+        self.formatVersion =
+            formatVersion ?? max(Self.baselineFormatVersion, styles.map(\.requiredFormatVersion).max() ?? 1)
         self.id = id
         self.revision = revision
         self.origin = origin

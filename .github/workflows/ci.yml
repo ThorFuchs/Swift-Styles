@@ -123,11 +123,20 @@ jobs:
       - name: Render and compare Petrol
         working-directory: Swift-Styles
         run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/render-petrol.sh "$RUNNER_TEMP/petrol" ../Swift-Fonts
+      - name: Compile the page styles and measure the pages
+        working-directory: Swift-Styles
+        run: Scripts/check-page-style.sh "$RUNNER_TEMP/page-style"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: petrol-linux
           path: ${{ runner.temp }}/petrol
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-style-linux
+          path: ${{ runner.temp }}/page-style
           if-no-files-found: ignore
 
   dtcg-schema:

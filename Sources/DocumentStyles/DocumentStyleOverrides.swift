@@ -12,6 +12,7 @@ import Foundation
 /// ```yaml
 /// reader:
 ///   theme: Petrol
+///   page: Book 170 × 240
 ///   colors:
 ///     color/accent: { light: "#0B6E75", dark: "#5CC8CF" }
 ///   fonts:
@@ -64,6 +65,9 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
     /// The theme by ID or name; `nil` keeps the app's choice. Finding it is
     /// up to the app, which knows its library.
     public var theme: String?
+    /// The page style by ID or name, for output with pages; `nil` keeps the
+    /// app's choice. It is independent of the theme and changes nothing in it.
+    public var page: String?
     /// New values of existing colors, by ID. An alias becomes a plain color.
     public var colors: [String: ColorValue]
     /// New families of existing fonts, by ID.
@@ -75,9 +79,10 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
 
     public init(
         theme: String? = nil, colors: [String: ColorValue] = [:], fonts: [String: String] = [:],
-        scales: [String: Double] = [:], styles: [String: RolePatch] = [:]
+        scales: [String: Double] = [:], styles: [String: RolePatch] = [:], page: String? = nil
     ) {
         self.theme = theme
+        self.page = page
         self.colors = colors
         self.fonts = fonts
         self.scales = scales
@@ -87,6 +92,7 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         theme = try container.decodeIfPresent(String.self, forKey: .theme)
+        page = try container.decodeIfPresent(String.self, forKey: .page)
         colors = try container.decodeIfPresent([String: ColorValue].self, forKey: .colors) ?? [:]
         fonts = try container.decodeIfPresent([String: String].self, forKey: .fonts) ?? [:]
         scales = try container.decodeIfPresent([String: Double].self, forKey: .scales) ?? [:]
@@ -97,12 +103,14 @@ public struct DocumentStyleOverrides: Codable, Equatable, Sendable {
     public var changesNothing: Bool { colors.isEmpty && fonts.isEmpty && scales.isEmpty && styles.isEmpty }
 
     /// A stable text of the changes, for the style identity. The theme
-    /// choice isn't part of it: the chosen theme's own identity is.
+    /// choice isn't part of it: the chosen theme's own identity is. Neither is
+    /// the page style, which has its own identity.
     var canonicalData: Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         var changes = self
         changes.theme = nil
+        changes.page = nil
         return (try? encoder.encode(changes)) ?? Data()
     }
 }

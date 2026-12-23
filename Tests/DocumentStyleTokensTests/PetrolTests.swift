@@ -382,7 +382,7 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     // The plain theme resolves to the same roles and identity.
     let theme = try StyleTheme.decode(export.data)
     #expect(try ResolvedTheme(theme).styleIdentity == compiled.resolved.styleIdentity)
-    #expect(theme.formatVersion == StyleTheme.currentFormatVersion)
+    #expect(theme.formatVersion == 4)
     // What it cannot hold is listed: bound faces, the tile and the token source.
     #expect(export.lost.contains { $0.hasPrefix("font sans.source.bold: ") && $0.contains("source-sans-3/bold") })
     #expect(export.lost.contains { $0.hasPrefix("surface surface.header: TIL-0001 dots.fine") && $0.contains("primary color.pattern") })

@@ -185,6 +185,9 @@ public struct ResolvedTheme: Equatable, Sendable {
     public let light: ResolvedThemeMode
     public let dark: ResolvedThemeMode
     public let diagnostics: [ThemeDiagnostic]
+    /// The properties the theme and the document's changes set for each role.
+    /// Everything else in `light` and `dark` is a default.
+    public let assignedProperties: [DocumentStyleRole: Set<DocumentStyleProperty>]
 
     public func mode(_ mode: ThemeMode) -> ResolvedThemeMode { mode == .light ? light : dark }
 
@@ -196,13 +199,17 @@ public struct ResolvedTheme: Equatable, Sendable {
         var diagnostics: [ThemeDiagnostic] = []
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var identity = Data("document-styles/\(StyleTheme.currentFormatVersion)\n".utf8)
+        // Themes without format 5 roles keep the identity they had before format 5.
+        let format = max(StyleTheme.baselineFormatVersion, theme.requiredFormatVersion)
+        var identity = Data("document-styles/\(format)\n".utf8)
         identity.append(try encoder.encode(theme))
         styleIdentity = SHA256Digest.hex(of: identity)
         self.overrides = overrides
         id = theme.id
         revision = theme.revision
         name = theme.name
+        assignedProperties = Dictionary(
+            theme.styles.map { ($0.role, $0.explicitProperties) }, uniquingKeysWith: { first, _ in first })
         light = try Self.resolve(theme, mode: .light, diagnostics: &diagnostics)
         dark = try Self.resolve(theme, mode: .dark, diagnostics: &diagnostics)
         self.diagnostics = diagnostics
@@ -304,8 +311,10 @@ public struct ResolvedTheme: Equatable, Sendable {
                 style.foreground = paper
             } else if role == .thematicBreak || role == .table {
                 style.foreground = rule
-            } else if [.figureCaption, .rendererDiagnostic, .unsupportedContent].contains(role) {
+            } else if [.figureCaption, .rendererDiagnostic, .unsupportedContent, .pageHeader, .pageFooter].contains(role) {
                 style.foreground = muted
+            } else if role == .pageWatermark {
+                style.foreground = accent
             } else if role.isTaskMarker {
                 style.foreground = bodyInk
             } else if let kind = role.alertKind, let colors = Self.alertColors[kind] {
@@ -321,7 +330,7 @@ public struct ResolvedTheme: Equatable, Sendable {
                 case .h1: style.size = relative(34)
                 case .h2: style.size = relative(25)
                 case .h3, .h4, .h5: style.size = relative(21)
-                case .figureCaption, .footnote: style.size = relative(14)
+                case .figureCaption, .footnote, .pageHeader, .pageFooter: style.size = relative(14)
                 case .checkedMarker, .uncheckedMarker: style.size = relative(16)
                 default: break
                 }
@@ -388,14 +397,21 @@ public struct ResolvedTheme: Equatable, Sendable {
             // Check the contrast where the background is known: the role's
             // own surface, or the paper.
             let checked = style.foreground ?? (style.surface != nil ? bodyInk : nil)
-            if role != .paper, let foreground = checked {
+            // Page furniture is checked by the page projector, which knows the
+            // background of each kind of page.
+            if role != .paper, !role.isPageFurniture, let foreground = checked {
                 let backgrounds: [ThemeColorValue] =
                     switch style.surface {
                     case .solid(let fill)?: [fill]
                     case .linear(let a, let b, _)?: [a, b]
                     case nil: [paper]
                     }
-                if backgrounds.contains(where: { (ThemeHex.contrast(foreground.hex, $0.hex) ?? 0) < 4.5 }) {
+                // An alert's foreground colors its title; its text keeps the
+                // body color and must be readable on the surface too.
+                let texts = role.isAlert && style.surface != nil ? [foreground, bodyInk] : [foreground]
+                if backgrounds.contains(where: { fill in
+                    texts.contains { (ThemeHex.contrast($0.hex, fill.hex) ?? 0) < 4.5 }
+                }) {
                     diagnostics.append(
                         .init(
                             .lowContrast, role: role, mode: mode,

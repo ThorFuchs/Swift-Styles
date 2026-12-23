@@ -25,7 +25,8 @@ public enum CSSThemeProjector {
         rule(
             scope,
             ["max-width: \(length(chosen.measure));", "line-height: \(number(chosen.leading));"] + text(body))
-        for role in DocumentStyleRole.allCases where role != .paper && role != .body {
+        for role in DocumentStyleRole.allCases
+        where role != .paper && role != .body && !role.isPageFurniture {
             let style = chosen.style(for: role)
             let layout = style.layout
             if role.isList {

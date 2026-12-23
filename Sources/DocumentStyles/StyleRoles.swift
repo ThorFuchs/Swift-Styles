@@ -56,6 +56,13 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     case alertWarning = "alert.warning"
     case alertCaution = "alert.caution"
 
+    // Format 5: what a page style puts around the text of a paged document.
+    // The page style decides where they stand and what they say.
+    case pageHeader = "page.header"
+    case pageFooter = "page.footer"
+    case pageNumber = "page.number"
+    case pageWatermark = "page.watermark"
+
     public var id: String { rawValue }
 
     /// The English name of the role.
@@ -105,6 +112,10 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .alertImportant: "Important Alert"
         case .alertWarning: "Warning Alert"
         case .alertCaution: "Caution Alert"
+        case .pageHeader: "Page Header"
+        case .pageFooter: "Page Footer"
+        case .pageNumber: "Page Number"
+        case .pageWatermark: "Page Watermark"
         }
     }
 
@@ -112,6 +123,14 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     public var requiresFormat4: Bool {
         Self.allCases.firstIndex(of: self)! >= Self.allCases.firstIndex(of: .strikethrough)!
     }
+
+    /// Roles that came with format version 5.
+    public var requiresFormat5: Bool { isPageFurniture }
+
+    /// Whether the role stands around the text of a page, not in it: header,
+    /// footer, page number and watermark. A ``PageStyle`` places them; views
+    /// without pages don't show them.
+    public var isPageFurniture: Bool { rawValue.hasPrefix("page.") }
 
     /// Rich content that stands as a block of its own: display math,
     /// diagrams and images. Engines draw it; the theme places and colors it.
@@ -128,14 +147,17 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     }
 
     /// The oldest format version that has the role.
-    public var formatVersion: Int { requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1 }
+    public var formatVersion: Int {
+        requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
+    }
 
     /// Whether the role can have a background.
     public var permitsSurface: Bool {
         switch self {
         case .quote, .code, .tableHeader, .inlineCode, .checkedMarker, .uncheckedMarker, .table, .tableHeaderRow,
             .tableBodyRow, .tableBodyCell,
-            .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent:
+            .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent,
+            .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
             true
         default: false
         }
@@ -196,6 +218,8 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .rendererDiagnostic, .unsupportedContent: return [.font, .foreground, .size, .surface]
         case .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
             return [.font, .foreground, .size, .surface, .before, .after]
+        case .pageHeader, .pageFooter, .pageNumber, .pageWatermark:
+            return [.font, .foreground, .size, .weight, .slant]
         default: break
         }
         var result: Set<DocumentStyleProperty> = [.font, .foreground, .size, .weight, .slant]
