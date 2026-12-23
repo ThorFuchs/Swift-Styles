@@ -185,6 +185,9 @@ public struct ResolvedTheme: Equatable, Sendable {
     public let light: ResolvedThemeMode
     public let dark: ResolvedThemeMode
     public let diagnostics: [ThemeDiagnostic]
+    /// The properties the theme and the document's changes set for each role.
+    /// Everything else in `light` and `dark` is a default.
+    public let assignedProperties: [DocumentStyleRole: Set<DocumentStyleProperty>]
 
     public func mode(_ mode: ThemeMode) -> ResolvedThemeMode { mode == .light ? light : dark }
 
@@ -205,6 +208,8 @@ public struct ResolvedTheme: Equatable, Sendable {
         id = theme.id
         revision = theme.revision
         name = theme.name
+        assignedProperties = Dictionary(
+            theme.styles.map { ($0.role, $0.explicitProperties) }, uniquingKeysWith: { first, _ in first })
         light = try Self.resolve(theme, mode: .light, diagnostics: &diagnostics)
         dark = try Self.resolve(theme, mode: .dark, diagnostics: &diagnostics)
         self.diagnostics = diagnostics
@@ -401,7 +406,12 @@ public struct ResolvedTheme: Equatable, Sendable {
                     case .linear(let a, let b, _)?: [a, b]
                     case nil: [paper]
                     }
-                if backgrounds.contains(where: { (ThemeHex.contrast(foreground.hex, $0.hex) ?? 0) < 4.5 }) {
+                // An alert's foreground colors its title; its text keeps the
+                // body color and must be readable on the surface too.
+                let texts = role.isAlert && style.surface != nil ? [foreground, bodyInk] : [foreground]
+                if backgrounds.contains(where: { fill in
+                    texts.contains { (ThemeHex.contrast($0.hex, fill.hex) ?? 0) < 4.5 }
+                }) {
                     diagnostics.append(
                         .init(
                             .lowContrast, role: role, mode: mode,

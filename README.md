@@ -26,6 +26,8 @@ print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
 
+`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md).
+
 ## Local checks
 
 Keep the directory name `Swift-Styles` when using the path-based client manifests. The manifest uses Swift tools 6.1 for traits. The development check uses Swift 6.4.2 on Linux. For the optional font build on Linux install pkg-config, HarfBuzz and FreeType development headers. Dependency resolution needs access to the public repositories on a cold machine.
