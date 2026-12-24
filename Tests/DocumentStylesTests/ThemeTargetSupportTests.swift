@@ -9,7 +9,9 @@ import Testing
 @Suite struct ThemeTargetSupportTests {
     static let id = UUID()
 
-    static func theme(_ role: DocumentStyleRole? = nil, _ property: DocumentStyleProperty? = nil) throws -> ResolvedTheme {
+    static func theme(
+        _ role: DocumentStyleRole? = nil, _ property: DocumentStyleProperty? = nil, office: Bool = false
+    ) throws -> ResolvedTheme {
         var paper = ThemeRoleStyle(role: .paper, foregroundRef: "color/paper")
         var body = ThemeRoleStyle(
             role: .body, fontRef: "font/a", foregroundRef: "color/ink", sizeRef: "scale/body")
@@ -17,10 +19,10 @@ import Testing
         if let role, let property {
             switch role {
             case .paper: set(property, on: &paper)
-            case .body: set(property, on: &body)
+            case .body: set(property, on: &body, office: office)
             default:
                 var style = ThemeRoleStyle(role: role)
-                set(property, on: &style)
+                set(property, on: &style, office: office)
                 other = style
             }
         }
@@ -49,8 +51,9 @@ import Testing
             styles: [paper, body] + (other.map { [$0] } ?? [])))
     }
 
-    /// Sets a value that differs from the default of the role.
-    static func set(_ property: DocumentStyleProperty, on style: inout ThemeRoleStyle) {
+    /// Sets a value that differs from the default of the role. `office` avoids two values that word processors
+    /// show as something else: a medium weight, and a line on one side of a word.
+    static func set(_ property: DocumentStyleProperty, on style: inout ThemeRoleStyle, office: Bool = false) {
         let role = style.role
         var text = SemanticTextOverrides()
         var layout = SemanticLayoutBindings()
@@ -61,7 +64,8 @@ import Testing
         case .foreground: style.foregroundRef = role == .paper ? "color/paper" : "color/z"
         case .size: style.sizeRef = "scale/z"
         case .surface: style.surfaceRef = "surface/z"
-        case .weight: text.weight = .medium
+        case .weight:
+            text.weight = !office ? .medium : [.strong, .tableHeader].contains(role) || role.isHeading ? .normal : .bold
         case .slant: text.slant = role == .emphasis ? .normal : .italic
         case .decoration: text.decoration = role == .link || role == .strikethrough ? StyleTextDecoration.none : .underline
         case .leading: layout.leadingRef = "scale/l"
@@ -78,7 +82,7 @@ import Testing
         case .padding: style.box = SemanticBoxBindings(paddingInline: space)
         case .border:
             let line = StyleBorderBinding.line(width: "scale/s", color: "color/z", style: .dashed)
-            style.box = role.isDiagramPart ? SemanticBoxBindings(border: line) : SemanticBoxBindings(borderBottom: line)
+            style.box = role.isDiagramPart || office && role == .inlineCode ? SemanticBoxBindings(border: line) : SemanticBoxBindings(borderBottom: line)
         case .radius: style.box = SemanticBoxBindings(radius: space)
         }
         if !text.properties.isEmpty { style.text = text }
@@ -99,22 +103,38 @@ import Testing
         return function + entries.joined(separator: "\n")
     }
 
+    /// Whether the document differs. A new diagnostic alone changes nothing in it.
+    static func differs(_ a: DOCXThemeParts, _ b: DOCXThemeParts) -> Bool {
+        [a.styles, a.background, a.settings, a.mathAlignment] != [b.styles, b.background, b.settings, b.mathAlignment]
+            || [a.unorderedList, a.orderedList] != [b.unorderedList, b.orderedList]
+            || [a.directProperties, a.mathProperties] != [b.directProperties, b.mathProperties] || a.layout != b.layout
+    }
+
+    static func differs(_ a: ODTThemeParts, _ b: ODTThemeParts) -> Bool {
+        [a.styles, a.tableStyles, a.pageProperties] != [b.styles, b.tableStyles, b.pageProperties] || a.layout != b.layout
+    }
+
     @Test func theTableMatchesWhatTheProjectorsWrite() throws {
         let plain = try Self.theme()
         let plainCSS = CSSThemeProjector.stylesheet(for: plain, mode: .light)
         let plainTypst = try Self.effectiveTypst(plain)
         // The package defines only the colors that a rule uses.
         let plainLaTeX = LaTeXThemeProjector.package(for: plain).source
+        let plainWord = DOCXThemeProjector.parts(for: plain)
+        let plainText = ODTThemeProjector.parts(for: plain)
         var applied: [ThemeTarget: Int] = [:]
         var total = 0
         for role in DocumentStyleRole.allCases {
             for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
                 total += 1
                 let theme = try Self.theme(role, property)
+                let office = try Self.theme(role, property, office: true)
                 for (target, differs) in [
                     (ThemeTarget.css, CSSThemeProjector.stylesheet(for: theme, mode: .light) != plainCSS),
                     (.typst, try Self.effectiveTypst(theme) != plainTypst),
                     (.latex, LaTeXThemeProjector.package(for: theme).source != plainLaTeX),
+                    (.docx, Self.differs(DOCXThemeProjector.parts(for: office), plainWord)),
+                    (.odt, Self.differs(ODTThemeProjector.parts(for: office), plainText)),
                 ] {
                     let support = try #require(target.support(for: property, of: role))
                     #expect(
@@ -127,7 +147,7 @@ import Testing
             }
         }
         #expect(total == 358)
-        #expect(applied == [.css: 285, .typst: 253, .latex: 264])
+        #expect(applied == [.css: 285, .typst: 253, .latex: 264, .docx: 268, .odt: 264])
     }
 
     @Test func thePageProjectorsWriteThePageRoles() throws {
@@ -156,7 +176,7 @@ import Testing
         let plain = try sources(Self.theme())
         for role in DocumentStyleRole.allCases where role.isPageFurniture {
             for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
-                for target in [ThemeTarget.typst, .css, .latex] {
+                for target in [ThemeTarget.typst, .css, .latex, .docx, .odt] {
                     guard case .external? = target.support(for: property, of: role) else {
                         Issue.record("\(target.rawValue) \(role.rawValue).\(property.rawValue) isn't external")
                         continue
@@ -174,6 +194,8 @@ import Testing
         #expect(try Self.theme().losses(in: .typst).isEmpty)
         #expect(try Self.theme().losses(in: .css).isEmpty)
         #expect(try Self.theme().losses(in: .latex).isEmpty)
+        #expect(try Self.theme().losses(in: .docx).isEmpty)
+        #expect(try Self.theme().losses(in: .odt).isEmpty)
     }
 
     @Test func unknownTargetsAndForeignPropertiesHaveNoAnswer() {

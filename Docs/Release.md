@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.3.3**: [release notes](Releases/0.3.3.md) with themes as styles for Word and OpenDocument.
+
 **0.3.2**: [release notes](Releases/0.3.2.md) with a fix: 0.3.1 doesn't build with Swift 6.3.
 
 **0.3.1**: [release notes](Releases/0.3.1.md) with themes as a LaTeX package.
@@ -123,6 +125,7 @@ python3 Scripts/check-graph.py . fontresolution .build-fontresolution   # one Co
 | 11-PageStyle | The built-in page styles for Typst, LaTeX, WeasyPrint and Chromium; `Scripts/check-page-style.sh` measures the pages. |
 | 12-ChartScales | Chart scale colours, with and without `FontResolution`; `Scripts/check-chart-scales.sh` compares them with the recorded values. |
 | 14-LaTeXTheme | A theme as a LaTeX package; `Scripts/check-latex-theme.sh` checks text, fonts and colors of the pages. |
+| 15-OfficeTheme | A theme as Word and OpenDocument styles; `Scripts/check-office-theme.sh` compares the pages with the same sample in HTML. |
 
 ## Migration notes for consumers
 
