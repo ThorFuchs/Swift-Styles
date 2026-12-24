@@ -3,7 +3,7 @@
 import Foundation  // Context.environment
 import PackageDescription
 
-// Client 11: chart scale colours as a chart package uses them, without SwiftUI or Charts.
+// Client 12: chart scale colours as a chart package uses them, without SwiftUI or Charts.
 //   default                  fetches Swift-Color only
 //   --traits FontResolution  the same with the font trait of Swift-Styles on; the colours do not change
 // Give each configuration its own --scratch-path.

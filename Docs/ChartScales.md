@@ -1,8 +1,8 @@
 # Chart scales `chart-scales-v1`
 
 Colours for categories, sequential and diverging scales, missing values, grid lines and reference marks, chosen
-by name. It extends [`diagram-v1`](DiagramProfile.md), whose values and stored selections do not change. Not part
-of a release yet.
+by name. It extends [`diagram-v1`](DiagramProfile.md), whose values and stored selections do not change. Available
+from Swift-Styles 0.2.0.
 
 `ChartScaleProfile`, `ChartScaleBinding`, `ChartScales` and `ChartDomain` are in `DesignTokensCore`, without
 SwiftUI, Charts or a font.
@@ -84,6 +84,6 @@ and a palette with other members, direction or centre are errors too. Each has a
 
 ```sh
 swift test --filter DesignTokensCoreTests
-Scripts/check-chart-scales.sh <work-dir>            # client 11 against this checkout, portable and FontResolution
+Scripts/check-chart-scales.sh <work-dir>            # client 12 against this checkout, portable and FontResolution
 Scripts/check-chart-scales.sh <work-dir> <commit>   # a copy of the client against GitHub
 ```

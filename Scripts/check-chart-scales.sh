@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Runs client 11 without and with the font trait and compares its colours with Docs/ChartScales/values.tsv.
+# Runs client 12 without and with the font trait and compares its colours with Docs/ChartScales/values.tsv.
 #   check-chart-scales.sh <work directory> [<Swift-Styles commit on GitHub>]
 # With a commit, a copy of the client outside this checkout takes Swift-Styles from GitHub.
 set -euo pipefail
 styles=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mkdir -p "$1" && cd "$1" && pwd)
-client="$styles/Clients/11-ChartScales"
+client="$styles/Clients/12-ChartScales"
 unset SWIFT_STYLES_REVISION
 if [ -n "${2:-}" ]; then
   export SWIFT_STYLES_REVISION="$2"
