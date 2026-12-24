@@ -152,7 +152,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet "jsonschema>=4.18" "referencing>=0.30"
           "$RUNNER_TEMP/venv/bin/python" Scripts/validate-dtcg.py https://www.designtokens.org/schemas/2025.10/resolver.json \
-            Examples/Petrol/petrol.resolver.json Sources/DesignTokensCore/TokenData/diagram-v1-resolver.json
+            Examples/Petrol/petrol.resolver.json Sources/DesignTokensCore/TokenData/diagram-v1-resolver.json \
+            Sources/DesignTokensCore/TokenData/diagram-rounded-v1-resolver.json
 
   apple:
     name: macOS · Apple products

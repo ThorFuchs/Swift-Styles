@@ -1,0 +1,47 @@
+{
+ "dataProtection": [
+  "color-design swatch and gradient values",
+  "all data and quantitative scale domains",
+  "geographic subject and dataset identity",
+  "civil-time and chronological data"
+ ],
+ "dimensionPolicy": {
+  "cssPxPerInch": 96,
+  "note": "reference conversion; per-engine actual physical frame contract separately qualified",
+  "pointsPerInch": 72
+ },
+ "palette": {
+  "categorical": [
+   "semantic.color.accent",
+   "semantic.color.secondary",
+   "semantic.color.warm"
+  ],
+  "overflow": "reject-or-explicit-qualified-expansion"
+ },
+ "roleBindings": {
+  "areaFill": "component.area.fill",
+  "background": "component.canvas.fill",
+  "label": "component.axisLabel.typography",
+  "labelColor": "component.axisLabel.color",
+  "markGap": "component.mark.gap",
+  "markGradient": "component.mark.gradient",
+  "markRadius": "component.mark.radius",
+  "nodeBorderWidth": "component.node.borderWidth",
+  "nodeFill": "component.node.fill",
+  "nodeRadius": "component.node.radius",
+  "stroke": "component.edge.color",
+  "strokeWidth": "component.edge.width"
+ },
+ "status": "candidate",
+ "typographyRoles": [
+  "component.axisLabel.typography",
+  "component.legendLabel.typography",
+  "component.nodeLabel.typography",
+  "component.edgeLabel.typography",
+  "component.dayLabel.typography",
+  "component.mapLabel.typography",
+  "component.swatchCaption.typography",
+  "component.chartTitle.typography"
+ ],
+ "version": 1
+}

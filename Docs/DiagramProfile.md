@@ -103,6 +103,47 @@ Nothing falls back to another face, and a failed lookup leaves the stored bindin
 | Two spellings of one path in a binding file | `DecodingError` (0.1.0 stopped the process) |
 | Unknown profile name | `DecodingError` when decoding, `nil` from `DiagramProfile(rawValue:)` |
 
+## The rounded profile `diagram-rounded-v1`
+
+`DiagramProfile.rounded` looks like charts in Apple's apps: rounded marks, small gaps, a light gradient, white or near
+black behind them. It has every role, token and context of `diagram-v1`, so a host switches by changing the profile
+name. `diagram-v1` stays the classic style. Nothing moves a stored document to the new profile.
+
+| | `diagram-v1` | `diagram-rounded-v1` |
+|---|---|---|
+| Categories, `editorial` (light) | green, blue, brown | `#0088FF`, `#34C759`, `#FF8D28` |
+| Categories, `midnight` (dark) | the same hues, lighter | `#0091FF`, `#30D158`, `#FF9230` |
+| Background | `#F7F2E8`, `#222D36` | `#FFFFFF`, `#1C1C1E` |
+| Font | Source Sans 3 | Inter, in the Sans pack of Swift-Fonts |
+| Shape | plain | see below |
+
+The colours are the blue, green and orange of the
+[Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color), read on 2026-12-23.
+They are fixed values here, so a document looks the same everywhere and does not follow later changes of the system.
+
+`StyleBindings.shape(in:)` reads the shape. A profile without shape roles gives `DiagramShape.plain`.
+
+| Role | Value | Use |
+|---|---|---|
+| `markRadius` | 8 px | corners of bars, cells, sectors and swatches |
+| `markGap` | 2.5 px | between marks that touch |
+| `markGradient` | 0.24 | mix with white at the upper end, `DiagramShape.gradientStart(for:)` |
+| `nodeRadius` | 14 px | corners of graph nodes |
+| `nodeBorderWidth` | 0 px | no border |
+| `nodeFill` | `#E0F1FF`, `#16344D` | fill of graph nodes |
+
+Two rules protect data. A colour that stands for a number, as in a heatmap, never gets the gradient. A mark keeps its
+ends on its values, whatever the corners look like.
+
+**Contrast.** Green and orange reach only 2.22 and 2.30 against white, below the 3:1 of `diagram-v1`. That is a
+deliberate exception for this profile. Tell categories apart by a label, shape or line pattern as well. Blue has 3.52,
+and all three have at least 5.26 on the dark background. Text, reference marks and guide lines keep the usual limits.
+
+**Font.** Without the Sans pack every role fails with `packNotLinked(familyID: "inter", pack: "sans")`. San Francisco is
+not used, because it is only available on Apple's platforms.
+
+`chart-scales-v1` accepts both profiles. `DiagramProfile` has the new case `rounded`, so a `switch` over all cases in a host needs it.
+
 ## Reference faces
 
 Resolved with Swift-Typography 0.3.2 and Swift-Fonts 0.3.2. The client reads each file, hashes it and

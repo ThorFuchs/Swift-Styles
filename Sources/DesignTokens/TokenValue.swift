@@ -117,5 +117,10 @@ extension StyleBindings {
     public func categoricalPalette(in theme: Theme) -> [RGBColor] {
         palette.categorical.compactMap(theme.color)
     }
+
+    /// The shape that `theme` gives to diagrams, as ``shape(in:)-(PortableTheme)`` reads it.
+    public func shape(in theme: Theme) throws -> DiagramShape {
+        try shape(in: PortableTheme(name: theme.name, values: theme.values.compactMapValues(\.portable)))
+    }
 }
 #endif

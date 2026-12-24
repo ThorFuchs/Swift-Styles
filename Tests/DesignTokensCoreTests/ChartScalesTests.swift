@@ -84,6 +84,11 @@ private func hex(_ c: RGBColor) -> String {
     }
     check(.unsupportedBinding("chart-scales-v9", version: 1)) { $0.id = "chart-scales-v9" }
     check(.unsupportedBinding("chart-scales-v1", version: 2)) { $0.version = 2 }
+    #expect(throws: ChartScaleError.unsupportedProfile("diagram-rounded-v1")) {
+        var old = good
+        old.diagramProfiles = ["diagram-v1"]
+        _ = try old.scales(for: .rounded)
+    }
     check(.unsupportedProfile("diagram-v1")) { $0.diagramProfiles = [] }
     check(.missingPalette("sequential.unknown")) { $0.sequential.palette = "sequential.unknown" }
     check(.wrongKind("diverging.blue-orange", expected: "sequential", found: "diverging")) { $0.sequential.palette = "diverging.blue-orange" }

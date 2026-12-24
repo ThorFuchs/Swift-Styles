@@ -2,7 +2,7 @@
   "id": "chart-scales-v1",
   "version": 1,
   "status": "candidate-not-color-vision-qualified",
-  "diagramProfiles": ["diagram-v1"],
+  "diagramProfiles": ["diagram-v1", "diagram-rounded-v1"],
   "themes": ["editorial", "midnight"],
   "categorical": {
     "members": ["semantic.color.accent", "semantic.color.secondary", "semantic.color.warm"],

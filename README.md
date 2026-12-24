@@ -25,7 +25,7 @@ let theme = try mapping.resolve(values, in: BuiltinThemes.readerPresets[0])
 print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 ```
 
-Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
+Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. `DiagramProfile.rounded` is a second look with rounded marks, a light gradient and Inter, and `StyleBindings.shape(in:)` reads its corners, gaps and node boxes. See [the diagram profile](Docs/DiagramProfile.md).
 
 Chart hosts add `ChartScaleProfile.v1` for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
 
