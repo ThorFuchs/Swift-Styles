@@ -62,6 +62,7 @@ extension ThemeTarget {
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
         if role.isPageFurniture { return .unsupported("The style sheet has no pages, so nothing shows this role.") }
+        if role.isDiagramPart { return .external("The diagram engine draws the parts of a diagram.") }
         switch (role, property) {
         case (.taskListItem, .itemSpacing):
             return .unsupported("CSS uses the spacing of ordinary list items for task items too.")
@@ -75,6 +76,7 @@ extension ThemeTarget {
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
         if role.isPageFurniture { return .external("The module of the page style writes this role.") }
+        if role.isDiagramPart { return .external("The diagram engine draws the parts of a diagram.") }
         switch (role, property) {
         case (.body, .measure): return .external("The page decides the line length in Typst.")
         case (.diagram, .font), (.diagram, .foreground), (.diagram, .size), (.diagram, .palette):

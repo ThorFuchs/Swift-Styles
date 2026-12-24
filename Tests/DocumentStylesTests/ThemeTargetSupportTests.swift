@@ -77,7 +77,8 @@ import Testing
         case .palette: style.paletteRef = "palette/z"
         case .padding: style.box = SemanticBoxBindings(paddingInline: space)
         case .border:
-            style.box = SemanticBoxBindings(borderBottom: .line(width: "scale/s", color: "color/z", style: .dashed))
+            let line = StyleBorderBinding.line(width: "scale/s", color: "color/z", style: .dashed)
+            style.box = role.isDiagramPart ? SemanticBoxBindings(border: line) : SemanticBoxBindings(borderBottom: line)
         case .radius: style.box = SemanticBoxBindings(radius: space)
         }
         if !text.properties.isEmpty { style.text = text }
@@ -122,7 +123,7 @@ import Testing
                 }
             }
         }
-        #expect(total == 308)
+        #expect(total == 358)
         #expect(applied == [.css: 285, .typst: 253])
     }
 
