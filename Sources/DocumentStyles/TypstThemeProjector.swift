@@ -161,11 +161,15 @@ public enum TypstThemeProjector {
             if !quoteText.isEmpty {
                 lines.append("  show \(quoteSelector): set text(\(quoteText.joined(separator: ", ")))")
             }
-            var quoteBlock = ["width: 100%", "inset: (x: 12pt, y: 8pt)"]
-            if quote.surface != nil { quoteBlock.insert("fill: c.\(fillKey(.quote))", at: 0) }
-            if let before = quote.layout.before { quoteBlock.append("above: \(pt(before))") }
-            if let after = quote.layout.after { quoteBlock.append("below: \(pt(after))") }
-            if quote.surface != nil || quote.layout.before != nil || quote.layout.after != nil {
+            let quoteIsBlock = quote.surface != nil || quote.layout.before != nil || quote.layout.after != nil
+            if quoteIsBlock || !quote.box.isEmpty {
+                var quoteBlock = quote.surface == nil ? [] : ["fill: c.\(fillKey(.quote))"]
+                quoteBlock.append("width: 100%")
+                // Typst indents a quote by 1 em itself. A padding of the theme includes that indent.
+                quoteBlock += box(
+                    quote, inset: quoteIsBlock || quote.box.hasLine ? ("12pt", "8pt") : ("0pt", "0pt"), radius: nil)
+                if let before = quote.layout.before { quoteBlock.append("above: \(pt(before))") }
+                if let after = quote.layout.after { quoteBlock.append("below: \(pt(after))") }
                 lines.append("  show \(quoteSelector): it => block(\(quoteBlock.joined(separator: ", ")), it)")
             }
 
@@ -181,10 +185,9 @@ public enum TypstThemeProjector {
             if !codeText.isEmpty {
                 lines.append("  show raw.where(block: true): set text(\(codeText.joined(separator: ", ")))")
             }
-            if code.surface != nil {
+            if code.surface != nil || !code.box.isEmpty {
                 lines.append(
-                    "  show raw.where(block: true): it => block(fill: c.\(fillKey(.code)), inset: 8pt, radius: 3pt, "
-                        + "width: 100%, it)")
+                    "  show raw.where(block: true): it => block(\(box(code).joined(separator: ", ")), width: 100%, it)")
             }
 
             // Inline code: text and a background box.
@@ -195,9 +198,14 @@ public enum TypstThemeProjector {
                 lines.append("  show raw.where(block: false): set text(\(inlineCodeText.joined(separator: ", ")))")
             }
             if inlineCode.surface != nil {
-                lines.append(
-                    "  show raw.where(block: false): it => box(fill: c.\(fillKey(.inlineCode)), "
-                        + "inset: (x: 2pt), outset: (y: 2pt), radius: 2pt, it)")
+                // As in CSS, the space above and below doesn't move the lines of the paragraph.
+                let inline = inlineCode.box
+                var arguments = ["fill: c.\(fillKey(.inlineCode))"]
+                arguments.append("inset: (x: \(inline.paddingInline.map(pt) ?? "2pt"))")
+                arguments.append("outset: (y: \(inline.paddingBlock.map(pt) ?? "2pt"))")
+                if let stroke = stroke(inline, role: .inlineCode) { arguments.append(stroke) }
+                arguments.append("radius: \(inline.radius.map(pt) ?? "2pt")")
+                lines.append("  show raw.where(block: false): it => box(\(arguments.joined(separator: ", ")), it)")
             }
             inline(.strikethrough, selector: "strike", light: light)
 
@@ -224,6 +232,9 @@ public enum TypstThemeProjector {
             case (let head?, nil): table.append("fill: (_, y) => if y == 0 { \(head) }")
             case (nil, let body?): table.append("fill: (_, y) => if y > 0 { \(body) }")
             case (nil, nil): break
+            }
+            if let inset = cellInset(header: header.box, body: light.style(for: .tableBodyCell).box) {
+                table.append(inset)
             }
             lines.append("  set table(\(table.joined(separator: ", ")))")
             var tableBlock: [String] = []
@@ -296,9 +307,8 @@ public enum TypstThemeProjector {
                 if let alignment = style.layout.alignment, alignment != .center {
                     lines.append("  show \(selector): set align(\(alignment == .end ? "end" : "start"))")
                 }
-                if style.surface != nil {
-                    lines.append(
-                        "  show \(selector): it => block(fill: c.\(fillKey(role)), inset: 8pt, radius: 3pt, it)")
+                if style.surface != nil || !style.box.isEmpty {
+                    lines.append("  show \(selector): it => block(\(box(style).joined(separator: ", ")), it)")
                 }
             }
             let caption = light.style(for: .figureCaption)
@@ -377,6 +387,53 @@ public enum TypstThemeProjector {
             }
         }
 
+        /// The arguments that draw the box of a block: background, padding, borders and corners. What the
+        /// theme doesn't set keeps the module's default, which is 8 pt of padding and 3 pt corners for a
+        /// box that shows and nothing for one that doesn't.
+        func box(_ style: ResolvedRoleStyle) -> [String] {
+            let shows = style.surface != nil || style.box.hasLine
+            let fill = style.surface == nil ? [] : ["fill: c.\(fillKey(style.role))"]
+            return fill + box(
+                style, inset: shows ? ("8pt", "8pt") : ("0pt", "0pt"), radius: style.surface == nil ? nil : "3pt")
+        }
+
+        func box(_ style: ResolvedRoleStyle, inset: (x: String, y: String), radius: String?) -> [String] {
+            let own = style.role == .quote ? " - 1em" : ""
+            let x = style.box.paddingInline.map { pt($0) + own } ?? inset.x
+            let y = style.box.paddingBlock.map(pt) ?? inset.y
+            var result = [x == y ? "inset: \(x)" : "inset: (x: \(x), y: \(y))"]
+            if let stroke = stroke(style.box, role: style.role) { result.append(stroke) }
+            if let radius = style.box.radius.map(pt) ?? radius { result.append("radius: \(radius)") }
+            return result
+        }
+
+        /// The lines of a box. Typst has no names for start and end here, so start is left.
+        func stroke(_ box: ResolvedRoleBox, role: DocumentStyleRole) -> String? {
+            let sides = borders(box).compactMap { side, border -> String? in
+                guard case .line(let width, _, let style) = border else { return nil }
+                let color = "c.\(borderKey(role, side))"
+                return style == .solid
+                    ? "\(side): \(pt(width)) + \(color)"
+                    : "\(side): (paint: \(color), thickness: \(pt(width)), dash: \"\(style.rawValue)\")"
+            }
+            return sides.isEmpty ? nil : "stroke: (\(sides.joined(separator: ", ")))"
+        }
+
+        func borders(_ box: ResolvedRoleBox) -> [(String, ResolvedBorder?)] {
+            [("top", box.borderTop), ("right", box.borderEnd), ("bottom", box.borderBottom), ("left", box.borderStart)]
+        }
+
+        func borderKey(_ role: DocumentStyleRole, _ side: String) -> String { "\(colorKey(role))-border-\(side)" }
+
+        /// The padding of header and body cells, which Typst sets on the table. 5 pt is Typst's default.
+        func cellInset(header: ResolvedRoleBox, body: ResolvedRoleBox) -> String? {
+            guard !header.isEmpty || !body.isEmpty else { return nil }
+            func inset(_ box: ResolvedRoleBox) -> String {
+                "(x: \(box.paddingInline.map(pt) ?? "5pt"), y: \(box.paddingBlock.map(pt) ?? "5pt"))"
+            }
+            return "inset: (_, y) => if y == 0 { \(inset(header)) } else { \(inset(body)) }"
+        }
+
         /// Font, size, weight and slant of a role.
         mutating func textArguments(_ style: ResolvedRoleStyle, role: DocumentStyleRole) -> [String] {
             var result: [String] = []
@@ -434,6 +491,11 @@ public enum TypstThemeProjector {
                     result.append(
                         (fillKey(style.role), "gradient.linear(\(rgb(a)), \(rgb(b)), angle: \(number(degrees))deg)"))
                 case nil: break
+                }
+                for (side, border) in borders(style.box) {
+                    if case .line(_, let color, _)? = border {
+                        result.append((borderKey(style.role, side), rgb(color)))
+                    }
                 }
             }
             return result

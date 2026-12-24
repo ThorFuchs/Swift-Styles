@@ -162,6 +162,16 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         default: false
         }
     }
+    /// Whether the role is a box that can have padding, borders and rounded corners: quotes, code,
+    /// alerts, figures and placeholders. Table cells only permit padding.
+    public var permitsBox: Bool {
+        switch self {
+        case .quote, .code, .inlineCode, .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent,
+            .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
+            true
+        default: false
+        }
+    }
     /// Whether the role is a heading.
     public var isHeading: Bool { headingLevel != nil }
     /// Whether the role is a GitHub alert (note, tip, important, warning,
@@ -191,6 +201,14 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// The properties a theme may set for the role.
     public var properties: Set<DocumentStyleProperty> {
+        var result = contentProperties
+        if permitsBox { result.formUnion([.padding, .border, .radius]) }
+        if self == .tableHeader || self == .tableBodyCell { result.insert(.padding) }
+        return result
+    }
+
+    /// The properties of the role without those of its box.
+    private var contentProperties: Set<DocumentStyleProperty> {
         if self == .paper { return [.foreground] }
         if isList { return [.indent, .before, .after, .markerPosition] }
         if isMarker { return [.font, .foreground, .size, .weight, .markerKind] }
@@ -240,6 +258,8 @@ public enum DocumentStyleProperty: String, CaseIterable, Codable, Hashable, Send
     case indent, itemSpacing, markerPosition, markerKind
     /// The colors of data series, such as in a chart (format 4).
     case palette
+    /// The box around a role: the space inside it, its lines and its rounded corners (format 5).
+    case padding, border, radius
 }
 
 /// A font weight.
@@ -357,6 +377,70 @@ public struct SemanticLayoutBindings: Codable, Equatable, Sendable {
         if indent != nil { result.insert(.indent) }
         if itemSpacing != nil { result.insert(.itemSpacing) }
         if markerPosition != nil { result.insert(.markerPosition) }
+        return result
+    }
+}
+
+/// The pattern of a border line. The names are those of CSS and of DTCG's `strokeStyle`.
+public enum StyleBorderStyle: String, CaseIterable, Codable, Sendable {
+    case solid, dashed, dotted
+}
+
+/// A border of one side of a role: no line, or a line whose width is a spacing step and whose color is
+/// a color of the theme.
+public enum StyleBorderBinding: Codable, Equatable, Sendable {
+    case zero
+    case line(width: String, color: String, style: StyleBorderStyle)
+}
+
+/// The box a role sets, by reference to the theme's resources (format 5). What isn't set keeps the
+/// default of the target.
+///
+/// Start and end follow the writing direction, as in CSS. Block is the direction in which paragraphs
+/// follow each other, inline the direction of a line of text.
+public struct SemanticBoxBindings: Codable, Equatable, Sendable {
+    /// The space inside the box above and below its content.
+    public var paddingBlock: StyleSpacingBinding?
+    /// The space inside the box beside its content.
+    public var paddingInline: StyleSpacingBinding?
+    public var borderTop: StyleBorderBinding?
+    public var borderEnd: StyleBorderBinding?
+    public var borderBottom: StyleBorderBinding?
+    public var borderStart: StyleBorderBinding?
+    /// The radius of all four corners.
+    public var radius: StyleSpacingBinding?
+
+    public init(
+        paddingBlock: StyleSpacingBinding? = nil, paddingInline: StyleSpacingBinding? = nil,
+        borderTop: StyleBorderBinding? = nil, borderEnd: StyleBorderBinding? = nil,
+        borderBottom: StyleBorderBinding? = nil, borderStart: StyleBorderBinding? = nil,
+        radius: StyleSpacingBinding? = nil
+    ) {
+        self.paddingBlock = paddingBlock
+        self.paddingInline = paddingInline
+        self.borderTop = borderTop
+        self.borderEnd = borderEnd
+        self.borderBottom = borderBottom
+        self.borderStart = borderStart
+        self.radius = radius
+    }
+
+    /// The same padding and the same border on every side.
+    public init(padding: StyleSpacingBinding? = nil, border: StyleBorderBinding?, radius: StyleSpacingBinding? = nil) {
+        self.init(
+            paddingBlock: padding, paddingInline: padding, borderTop: border, borderEnd: border,
+            borderBottom: border, borderStart: border, radius: radius)
+    }
+
+    /// The borders that are set, clockwise from the top.
+    var borders: [StyleBorderBinding] { [borderTop, borderEnd, borderBottom, borderStart].compactMap { $0 } }
+
+    /// The properties that are set.
+    public var properties: Set<DocumentStyleProperty> {
+        var result = Set<DocumentStyleProperty>()
+        if paddingBlock != nil || paddingInline != nil { result.insert(.padding) }
+        if !borders.isEmpty { result.insert(.border) }
+        if radius != nil { result.insert(.radius) }
         return result
     }
 }

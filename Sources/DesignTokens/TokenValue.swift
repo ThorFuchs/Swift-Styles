@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Published API of Swift-DesignTokens main c8b2f10, kept unchanged behind the trait
-// FontResolution: same cases in the same order, synthesized Codable, so the JSON of
+// Published API of Swift-DesignTokens main c8b2f10, kept behind the trait FontResolution:
+// same cases in the same order, then `border`, which is new here. Synthesized Codable, so the JSON of
 // `TokenValue.font` and every other case stays byte-identical (Golden/main-c8b2f10.txt).
 #if FontResolution
 import ColorKit
@@ -21,6 +21,8 @@ public enum TokenValue: Hashable, Sendable, Codable {
     case fontWeight(Int)
     case strokeStyle(StrokeStyle)
     case typography(TypographyStyle)
+    /// A DTCG `border` value.
+    case border(BorderStyle)
 }
 
 /// A theme: resolved values by token path.
@@ -70,6 +72,7 @@ extension TokenValue {
         case .fontWeight(let v): self = .fontWeight(v)
         case .strokeStyle(let v): self = .strokeStyle(v)
         case .typography(let v): self = .typography(v)
+        case .border(let v): self = .border(v)
         }
     }
 
@@ -85,6 +88,7 @@ extension TokenValue {
         case .fontWeight(let v): .fontWeight(v)
         case .strokeStyle(let v): .strokeStyle(v)
         case .typography(let v): .typography(v)
+        case .border(let v): .border(v)
         }
     }
 }

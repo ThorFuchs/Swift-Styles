@@ -75,6 +75,10 @@ import Testing
         case .markerPosition: layout.markerPosition = .inside
         case .markerKind: style.marker = role == .orderedMarker ? .upperRoman : .square
         case .palette: style.paletteRef = "palette/z"
+        case .padding: style.box = SemanticBoxBindings(paddingInline: space)
+        case .border:
+            style.box = SemanticBoxBindings(borderBottom: .line(width: "scale/s", color: "color/z", style: .dashed))
+        case .radius: style.box = SemanticBoxBindings(radius: space)
         }
         if !text.properties.isEmpty { style.text = text }
         if !layout.properties.isEmpty { style.layout = layout }
@@ -118,8 +122,8 @@ import Testing
                 }
             }
         }
-        #expect(total == 267)
-        #expect(applied == [.css: 244, .typst: 171])
+        #expect(total == 308)
+        #expect(applied == [.css: 285, .typst: 191])
     }
 
     @Test func thePageModuleWritesThePageRoles() throws {
