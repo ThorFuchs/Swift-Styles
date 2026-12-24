@@ -27,6 +27,8 @@ print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
 
+Chart hosts add `ChartScaleProfile.v1` for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
+
 `ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md).
 
 ## Local checks
@@ -49,6 +51,7 @@ swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/8-FontPacks font-packs <out-dir>
 Scripts/check-resource-delivery.sh <new work-dir>
 Scripts/check-diagram-profile.sh <out-dir> [<Swift-Styles commit on GitHub>]
+Scripts/check-chart-scales.sh <out-dir> [<Swift-Styles commit on GitHub>]
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 Scripts/check-page-style.sh <out-dir>
