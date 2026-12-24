@@ -13,6 +13,10 @@ public struct ThemeTarget: RawRepresentable, Hashable, Codable, Sendable {
     public static let typst = ThemeTarget(rawValue: "typst")
     /// ``LaTeXThemeProjector``, with ``LaTeXPageProjector`` for the pages.
     public static let latex = ThemeTarget(rawValue: "latex")
+    /// ``DOCXThemeProjector``, with ``DOCXPageProjector`` for the pages.
+    public static let docx = ThemeTarget(rawValue: "docx")
+    /// ``ODTThemeProjector``, with ``ODTPageProjector`` for the pages.
+    public static let odt = ThemeTarget(rawValue: "odt")
 }
 
 /// What a target does with a property that a role permits.
@@ -57,6 +61,8 @@ extension ThemeTarget {
         case .css: return Self.css(property, of: role)
         case .typst: return Self.typst(property, of: role)
         case .latex: return Self.latex(property, of: role)
+        case .docx: return Self.office(property, of: role, program: "Word")
+        case .odt: return Self.office(property, of: role, program: "OpenDocument")
         default: return nil
         }
     }
@@ -121,6 +127,25 @@ extension ThemeTarget {
             return .unsupported("The columns of a LaTeX table decide the alignment.")
         case (.footnote, .after):
             return .unsupported("Footnotes stand at the end of the page in LaTeX.")
+        default: return .applied
+        }
+    }
+
+    /// Word and OpenDocument have nearly the same styles. They differ in formulas:
+    /// Word's are text, OpenDocument's are objects that take only a color and a size.
+    private static func office(
+        _ property: DocumentStyleProperty, of role: DocumentStyleRole, program: String
+    ) -> ThemePropertySupport {
+        if role.isPageFurniture { return .external("The parts of the page style write this role.") }
+        if role.isDiagramPart { return .external("The diagram engine draws the parts of a diagram.") }
+        switch (role, property) {
+        case (.body, .measure): return .external("The page decides the line length in \(program).")
+        case (.diagram, .font), (.diagram, .foreground), (.diagram, .size), (.diagram, .palette):
+            return .external("The diagram renderer draws labels and data series before \(program) places the result.")
+        case (_, .radius):
+            return .unsupported("Boxes in \(program) have square corners.")
+        case (.inlineMath, .font), (.displayMath, .font):
+            return .unsupported("\(program) sets formulas in its math font.")
         default: return .applied
         }
     }

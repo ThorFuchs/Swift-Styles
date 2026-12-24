@@ -5,7 +5,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 | Import | Use |
 |---|---|
 | `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. `DTCGResolver.foundation(colors:)` reads the Graphics-Design foundation scale. |
-| `DocumentStyles` | Theme roles, overrides, validation, CSS, Typst and [LaTeX](Docs/LaTeXElements.md) projections. `PageStyle` sets paper, margins, columns, headers and footers beside the theme, for Typst, LaTeX, CSS, DOCX and ODT, and is edited in Page Studio (`PageStudioView` in `DocumentStylesUI`): [Docs/PageStyle.md](Docs/PageStyle.md). Resource evidence is experimental SPI. |
+| `DocumentStyles` | Theme roles, overrides, validation, CSS, Typst and [LaTeX](Docs/LaTeXElements.md) projections and [styles for Word and OpenDocument](Docs/OfficeElements.md). `PageStyle` sets paper, margins, columns, headers and footers beside the theme, for Typst, LaTeX, CSS, DOCX and ODT, and is edited in Page Studio (`PageStudioView` in `DocumentStylesUI`): [Docs/PageStyle.md](Docs/PageStyle.md). Resource evidence is experimental SPI. |
 | `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
 | `DocumentMedia` | Motifs from optional offline providers (Swift-Illustrations, Swift-Stickers): a stored `MediaReference` (provider ID, ID, revision, variant), a `MediaRegistry` that reports availability, and `OfflineMediaProvider` for a folder with `media-provider.json`, license, provenance and digests. A missing provider keeps the reference; styles never name, replace or recolor a motif. Contract: [Docs/DocumentMedia.md](Docs/DocumentMedia.md) (collections, revisions, digests, admission status, search and preview; every miss has its own state). |
@@ -56,6 +56,7 @@ swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 Scripts/check-page-style.sh <out-dir>
 Scripts/check-latex-theme.sh <out-dir>
+Scripts/check-office-theme.sh <out-dir>
 Scripts/compare-designtokens.sh <Swift-DesignTokens checkout at 0.3.0> <work-dir>
 Scripts/check-media-clients.sh <Swift-Illustrations checkout> <Swift-Stickers checkout> <work-dir>
 ```
