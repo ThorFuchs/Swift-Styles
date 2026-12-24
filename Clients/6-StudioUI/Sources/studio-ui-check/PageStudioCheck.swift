@@ -7,6 +7,20 @@ import DocumentStyles
 import DocumentStylesUI
 import SwiftUI
 
+/// The window as the screen shows it. A cached view leaves out the sidebar and the inspector, whose
+/// material the window server draws. Without the right to record the screen it falls back to that.
+@MainActor
+func capture(_ window: NSWindow, _ name: String) {
+    let file = output.appendingPathComponent("\(name).png")
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    process.arguments = ["-x", "-o", "-l\(window.windowNumber)", file.path]
+    try? FileManager.default.removeItem(at: file)
+    try? process.run()
+    if process.isRunning { process.waitUntilExit() }
+    if !FileManager.default.fileExists(atPath: file.path) { snapshot(window, name) }
+}
+
 @MainActor
 func checkPageStudio() async throws {
     let root = output.appendingPathComponent("page-styles")
@@ -24,7 +38,7 @@ func checkPageStudio() async throws {
     await pause(1200)
 
     let builtin = tree(window)
-    snapshot(window, "page-studio-builtin")
+    capture(window, "page-studio-builtin")
     check(builtin.contains { $0.identifier == "page-studio.duplicate" }, "a built-in page style offers a copy to edit")
     check(builtin.contains { $0.label.contains("Page 4") && $0.label.contains("header Document Title") },
           "each sample page says its header", builtin.map(\.label).filter { $0.hasPrefix("Page ") }.joined(separator: "; "))
@@ -63,10 +77,10 @@ func checkPageStudio() async throws {
         let unnamed = controls.filter { $0.label.trimmingCharacters(in: .whitespaces).isEmpty }
         check(!controls.isEmpty && unnamed.isEmpty, "Page Studio, \(section.title): every control has an accessible name",
               unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
-        snapshot(window, "page-studio-\(section.rawValue)")
+        capture(window, "page-studio-\(section.rawValue)")
     }
     model.mode = .dark
     await pause()
-    snapshot(window, "page-studio-dark")
+    capture(window, "page-studio-dark")
 }
 #endif
