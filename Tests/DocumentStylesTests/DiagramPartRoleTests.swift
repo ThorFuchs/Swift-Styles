@@ -61,7 +61,7 @@ import Testing
     @Test func otherTargetsLeaveThePartsToTheEngine() throws {
         for role in Self.parts {
             for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
-                for target in [ThemeTarget.css, .typst] {
+                for target in [ThemeTarget.css, .typst, .latex] {
                     guard case .external? = target.support(for: property, of: role) else {
                         Issue.record("\(target.rawValue) \(role.rawValue).\(property.rawValue) isn't external")
                         continue

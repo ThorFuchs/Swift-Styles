@@ -11,6 +11,8 @@ public struct ThemeTarget: RawRepresentable, Hashable, Codable, Sendable {
     public static let css = ThemeTarget(rawValue: "css")
     /// ``TypstThemeProjector``, with ``TypstPageProjector`` for the pages.
     public static let typst = ThemeTarget(rawValue: "typst")
+    /// ``LaTeXThemeProjector``, with ``LaTeXPageProjector`` for the pages.
+    public static let latex = ThemeTarget(rawValue: "latex")
 }
 
 /// What a target does with a property that a role permits.
@@ -54,6 +56,7 @@ extension ThemeTarget {
         switch self {
         case .css: return Self.css(property, of: role)
         case .typst: return Self.typst(property, of: role)
+        case .latex: return Self.latex(property, of: role)
         default: return nil
         }
     }
@@ -95,6 +98,29 @@ extension ThemeTarget {
             return .unsupported("Footnotes stand at the end of the page in Typst.")
         case (.image, .measure), (.diagram, .measure):
             return .unsupported("The Typst module doesn't limit the width of figures.")
+        default: return .applied
+        }
+    }
+
+    private static func latex(
+        _ property: DocumentStyleProperty, of role: DocumentStyleRole
+    ) -> ThemePropertySupport {
+        if role.isPageFurniture { return .external("The package of the page style writes this role.") }
+        if role.isDiagramPart { return .external("The diagram engine draws the parts of a diagram.") }
+        switch (role, property) {
+        case (.body, .measure): return .external("The page decides the line length in LaTeX.")
+        case (.diagram, .font), (.diagram, .foreground), (.diagram, .size), (.diagram, .palette):
+            return .external("The diagram renderer draws labels and data series before LaTeX places the result.")
+        case (.rendererDiagnostic, _), (.unsupportedContent, _):
+            return .unsupported("The LaTeX package has no command for placeholders.")
+        case (.inlineMath, .font), (.displayMath, .font):
+            return .unsupported("LaTeX sets formulas in its math font.")
+        case (.displayMath, .alignment):
+            return .unsupported("LaTeX centers formulas, or sets them flush left with the class option fleqn.")
+        case (.tableBodyCell, .alignment):
+            return .unsupported("The columns of a LaTeX table decide the alignment.")
+        case (.footnote, .after):
+            return .unsupported("Footnotes stand at the end of the page in LaTeX.")
         default: return .applied
         }
     }

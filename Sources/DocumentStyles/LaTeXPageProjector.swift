@@ -161,7 +161,7 @@ public enum LaTeXPageProjector {
                 if font.isSystem {
                     body = fallback
                 } else {
-                    let family = LaTeXPageProjector.escaped(font.family)
+                    let family = LaTeXPageProjector.fontName(font.family)
                     let known = families.firstIndex(of: font.family)
                     let letter = Character(UnicodeScalar(UInt8(97 + (known ?? families.count))))
                     if known == nil {
@@ -305,6 +305,12 @@ public enum LaTeXPageProjector {
         }
         func number(_ value: Double) -> String { TypstThemeProjector.number(value) }
         func comment(_ text: String) -> String { text.filter { !$0.isNewline } }
+    }
+
+    /// A family as fontspec takes it. A name isn't text, so `_` and `&` stay as they are. TeX can't read
+    /// the characters left out here, and no font has them in its name.
+    static func fontName(_ family: String) -> String {
+        family.filter { !"\\{}%#".contains($0) && !$0.isNewline }
     }
 
     /// Words that LaTeX prints as they are. No character can start a command

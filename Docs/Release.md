@@ -118,6 +118,7 @@ python3 Scripts/check-graph.py . fontresolution .build-fontresolution   # one Co
 | 9-Foundation | The foundation with Swift-Color's catalogue, compared path by path with Graphics-Design. |
 | 11-PageStyle | The built-in page styles for Typst, LaTeX, WeasyPrint and Chromium; `Scripts/check-page-style.sh` measures the pages. |
 | 12-ChartScales | Chart scale colours, with and without `FontResolution`; `Scripts/check-chart-scales.sh` compares them with the recorded values. |
+| 14-LaTeXTheme | A theme as a LaTeX package; `Scripts/check-latex-theme.sh` checks text, fonts and colors of the pages. |
 
 ## Migration notes for consumers
 
