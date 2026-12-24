@@ -140,6 +140,11 @@ jobs:
             libreoffice-writer fonts-dejavu-core fonts-liberation
           pip3 install --break-system-packages weasyprint==70.0
           NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/check-page-style.sh "$RUNNER_TEMP/page-style"
+      - name: Compile a theme with LuaLaTeX and check the pages
+        working-directory: Swift-Styles
+        run: |
+          apt-get install -y --no-install-recommends texlive-latex-extra texlive-pictures
+          Scripts/check-latex-theme.sh "$RUNNER_TEMP/latex-theme"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -151,6 +156,12 @@ jobs:
         with:
           name: page-style-linux
           path: ${{ runner.temp }}/page-style
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: latex-theme-linux
+          path: ${{ runner.temp }}/latex-theme
           if-no-files-found: ignore
 
   dtcg-schema:

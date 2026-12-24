@@ -103,6 +103,8 @@ import Testing
         let plain = try Self.theme()
         let plainCSS = CSSThemeProjector.stylesheet(for: plain, mode: .light)
         let plainTypst = try Self.effectiveTypst(plain)
+        // The package defines only the colors that a rule uses.
+        let plainLaTeX = LaTeXThemeProjector.package(for: plain).source
         var applied: [ThemeTarget: Int] = [:]
         var total = 0
         for role in DocumentStyleRole.allCases {
@@ -112,6 +114,7 @@ import Testing
                 for (target, differs) in [
                     (ThemeTarget.css, CSSThemeProjector.stylesheet(for: theme, mode: .light) != plainCSS),
                     (.typst, try Self.effectiveTypst(theme) != plainTypst),
+                    (.latex, LaTeXThemeProjector.package(for: theme).source != plainLaTeX),
                 ] {
                     let support = try #require(target.support(for: property, of: role))
                     #expect(
@@ -124,7 +127,7 @@ import Testing
             }
         }
         #expect(total == 358)
-        #expect(applied == [.css: 285, .typst: 253])
+        #expect(applied == [.css: 285, .typst: 253, .latex: 264])
     }
 
     @Test func thePageProjectorsWriteThePageRoles() throws {
@@ -153,7 +156,7 @@ import Testing
         let plain = try sources(Self.theme())
         for role in DocumentStyleRole.allCases where role.isPageFurniture {
             for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
-                for target in [ThemeTarget.typst, .css] {
+                for target in [ThemeTarget.typst, .css, .latex] {
                     guard case .external? = target.support(for: property, of: role) else {
                         Issue.record("\(target.rawValue) \(role.rawValue).\(property.rawValue) isn't external")
                         continue
@@ -170,6 +173,7 @@ import Testing
         // The resolver fills in alert colors and figure widths; the theme sets none of them.
         #expect(try Self.theme().losses(in: .typst).isEmpty)
         #expect(try Self.theme().losses(in: .css).isEmpty)
+        #expect(try Self.theme().losses(in: .latex).isEmpty)
     }
 
     @Test func unknownTargetsAndForeignPropertiesHaveNoAnswer() {

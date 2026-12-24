@@ -27,6 +27,7 @@ A compiled style project turns each loss into the warning `property-not-supporte
 | --- | --- | --- | --- |
 | CSS | 285 | 70 | 3 |
 | Typst | 253 | 75 | 30 |
+| LaTeX | 264 | 75 | 19 |
 
 `ThemeTargetSupportTests` sets all 358 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 
@@ -36,8 +37,9 @@ The [parts of a diagram](DiagramParts.md) account for 50. The engine that draws 
 
 ## Limits
 
-- The test compares generated source, not rendered pages. A rule also needs matching markup from the document writer. For alerts and task boxes that is described in [Typst elements](TypstElements.md).
+- The test compares generated source, not rendered pages. A rule also needs matching markup from the document writer. That is described in [Typst elements](TypstElements.md) and [LaTeX elements](LaTeXElements.md).
 - It sets one value per property. A target that accepts some values of a property and not others counts as `applied`.
+- LaTeX shows the first color of a gradient behind table rows and cells. The table counts these surfaces as `applied`.
 - `theme.typ` is covered. The wrapper `style.typ` of the document profile sets the space above tables and the table rules itself.
 - Native views and the diagram renderers have their own projectors in other packages and aren't covered.
 
