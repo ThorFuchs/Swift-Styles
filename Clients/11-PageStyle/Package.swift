@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Client 11: writes the built-in page styles with a sample document as Typst projects.
-// Scripts/check-page-style.sh compiles them and measures the pages.
+// Client 11: writes the built-in page styles with a sample document for Typst, LaTeX, WeasyPrint and Chromium.
+// Scripts/check-page-style.sh turns them into PDF and measures the pages.
 let package = Package(
     name: "PageStyleClient",
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],

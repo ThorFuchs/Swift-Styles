@@ -183,7 +183,7 @@ public enum PageColor: String, Codable, CaseIterable, Sendable {
 }
 
 /// Something a header or footer can say. The list is closed: there is no way
-/// to pass CSS or Typst.
+/// to pass CSS, Typst or LaTeX.
 public enum PageContent: Codable, Equatable, Hashable, Sendable {
     case documentTitle, author, date
     /// The chapter or section in effect on the page.

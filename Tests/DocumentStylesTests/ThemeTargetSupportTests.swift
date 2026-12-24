@@ -127,20 +127,35 @@ import Testing
         #expect(applied == [.css: 285, .typst: 253])
     }
 
-    @Test func thePageModuleWritesThePageRoles() throws {
+    @Test func thePageProjectorsWriteThePageRoles() throws {
         var style = BuiltinPageStyles.book
         style.header = PageRunningText(PageBand(center: [.documentTitle]))
         style.footer = PageRunningText(PageBand(center: [.date, .pageNumber]))
         style.watermark = PageWatermark(text: "Draft")
-        let plain = try TypstPageProjector.module(for: style, theme: Self.theme()).source
+        var labels = style
+        labels.footer = PageRunningText(PageBand(center: [.pageNumber]))
+        let options = CSSPageOptions(info: .init(title: "Title", date: "Today"))
+        func sources(_ theme: ResolvedTheme) throws -> [String] {
+            // CSS has one look for each place, so the number stands alone there.
+            return [
+                try TypstPageProjector.module(for: style, theme: theme).source,
+                try LaTeXPageProjector.package(for: style, theme: theme).source,
+                try CSSPageProjector.stylesheet(for: style, theme: theme, options: options).source
+                    + CSSPageProjector.stylesheet(for: labels, theme: theme, options: options).source,
+            ]
+        }
+        let plain = try sources(Self.theme())
         for role in DocumentStyleRole.allCases where role.isPageFurniture {
             for property in DocumentStyleProperty.allCases where role.properties.contains(property) {
-                guard case .external? = ThemeTarget.typst.support(for: property, of: role) else {
-                    Issue.record("\(role.rawValue).\(property.rawValue) isn't external")
-                    continue
+                for target in [ThemeTarget.typst, .css] {
+                    guard case .external? = target.support(for: property, of: role) else {
+                        Issue.record("\(target.rawValue) \(role.rawValue).\(property.rawValue) isn't external")
+                        continue
+                    }
                 }
-                let source = try TypstPageProjector.module(for: style, theme: Self.theme(role, property)).source
-                #expect(source != plain, "\(role.rawValue).\(property.rawValue)")
+                for (before, after) in zip(plain, try sources(Self.theme(role, property))) {
+                    #expect(before != after, "\(role.rawValue).\(property.rawValue)")
+                }
             }
         }
     }

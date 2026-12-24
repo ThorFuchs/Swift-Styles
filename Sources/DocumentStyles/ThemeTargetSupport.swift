@@ -7,7 +7,7 @@ public struct ThemeTarget: RawRepresentable, Hashable, Codable, Sendable {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
 
-    /// ``CSSThemeProjector``.
+    /// ``CSSThemeProjector``, with ``CSSPageProjector`` for the pages.
     public static let css = ThemeTarget(rawValue: "css")
     /// ``TypstThemeProjector``, with ``TypstPageProjector`` for the pages.
     public static let typst = ThemeTarget(rawValue: "typst")
@@ -61,7 +61,7 @@ extension ThemeTarget {
     private static func css(
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
-        if role.isPageFurniture { return .unsupported("The style sheet has no pages, so nothing shows this role.") }
+        if role.isPageFurniture { return .external("The style sheet of the page style writes this role.") }
         if role.isDiagramPart { return .external("The diagram engine draws the parts of a diagram.") }
         switch (role, property) {
         case (.taskListItem, .itemSpacing):
