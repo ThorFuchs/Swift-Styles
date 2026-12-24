@@ -143,7 +143,7 @@ jobs:
       - name: Compile a theme with LuaLaTeX and check the pages
         working-directory: Swift-Styles
         run: |
-          apt-get install -y --no-install-recommends texlive-latex-extra texlive-pictures
+          apt-get install -y --no-install-recommends texlive-latex-extra texlive-pictures texlive-plain-generic
           Scripts/check-latex-theme.sh "$RUNNER_TEMP/latex-theme"
       - uses: actions/upload-artifact@v4
         if: always()
