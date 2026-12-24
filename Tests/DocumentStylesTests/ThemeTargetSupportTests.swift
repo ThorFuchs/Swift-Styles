@@ -123,7 +123,7 @@ import Testing
             }
         }
         #expect(total == 308)
-        #expect(applied == [.css: 285, .typst: 191])
+        #expect(applied == [.css: 285, .typst: 253])
     }
 
     @Test func thePageModuleWritesThePageRoles() throws {

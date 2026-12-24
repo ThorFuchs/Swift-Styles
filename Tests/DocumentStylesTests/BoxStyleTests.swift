@@ -116,7 +116,9 @@ import Testing
         let theme = Self.theme([ThemeRoleStyle(role: .alertTip, box: .init(borderStart: Self.bar))])
         let rule = try #require(Self.css(theme).split(separator: "\n").first { $0.hasPrefix("main .markdown-alert-tip {") })
         #expect(rule.hasSuffix("border-inline-start: 4px solid #0B6E75; }"), "the theme's own bar comes last: \(rule)")
-        #expect(try ResolvedTheme(theme).losses(in: .typst).map(\.property) == [.border])
+        #expect(try ResolvedTheme(theme).losses(in: .typst).isEmpty)
+        #expect(try Self.typst(theme).contains(
+            "alert-tip: (block: (stroke: (left: 3pt + c.alert-tip-border-left)"))
     }
 
     @Test func aDocumentChangesOneSide() throws {

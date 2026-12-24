@@ -42,7 +42,7 @@ A theme with a box needs format 5, like the page roles. All other themes keep th
 
 ## Limits
 
-- Typst has no rule for alerts and placeholders, so their boxes are reported as losses.
+- Typst has no rule for placeholders, so their boxes are reported as losses. Alerts get their box through the [document writer](TypstElements.md).
 - Typst draws a line centered on the edge of the box, CSS inside it. With a wide bar the text of a quote therefore starts closer to it, by half of the bar's width.
 - The box of a figure includes the caption in Typst and only the picture in CSS. Dash lengths differ.
 - Tables have no outer border or radius, and cells no border: their lines come from the table's foreground.

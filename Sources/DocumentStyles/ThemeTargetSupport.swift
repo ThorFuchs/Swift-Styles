@@ -75,32 +75,24 @@ extension ThemeTarget {
         _ property: DocumentStyleProperty, of role: DocumentStyleRole
     ) -> ThemePropertySupport {
         if role.isPageFurniture { return .external("The module of the page style writes this role.") }
-        if role.isAlert { return .unsupported("The Typst module has no rule for alerts.") }
         switch (role, property) {
         case (.body, .measure): return .external("The page decides the line length in Typst.")
         case (.diagram, .font), (.diagram, .foreground), (.diagram, .size), (.diagram, .palette):
             return .external("The diagram renderer draws labels and data series before Typst places the result.")
-        case (.taskListItem, _), (.checkedMarker, _), (.uncheckedMarker, _):
-            return .unsupported("The Typst module has no rule for task items and their boxes.")
+        case (.taskListItem, _):
+            return .unsupported("The Typst module has no rule for the text of task items.")
         case (.rendererDiagnostic, _), (.unsupportedContent, _):
             return .unsupported("The Typst module has no rule for placeholders.")
         case (.unorderedList, .markerPosition), (.orderedList, .markerPosition):
             return .unsupported("List markers always hang outside the text in Typst.")
-        case (.quote, .leading), (.listItem, .leading), (.footnote, .leading):
-            return .unsupported("The Typst module sets the line height only for paragraphs and headings.")
         case (.listItem, .alignment), (.tableBodyCell, .alignment):
             return .unsupported("The Typst module doesn't align this role.")
-        case (.table, .surface), (.tableBodyCell, .surface):
-            return .unsupported("The Typst module fills table rows only.")
         case (.paragraph, .before):
             return .unsupported("Typst has one gap between paragraphs; the module takes it from the space after.")
-        case (.thematicBreak, .before), (.thematicBreak, .after), (.figureCaption, .before),
-            (.figureCaption, .after), (.footnote, .before), (.footnote, .after):
-            return .unsupported("The Typst module doesn't set the space around this role.")
+        case (.footnote, .after):
+            return .unsupported("Footnotes stand at the end of the page in Typst.")
         case (.image, .measure), (.diagram, .measure):
             return .unsupported("The Typst module doesn't limit the width of figures.")
-        case (.strikethrough, .decoration):
-            return .unsupported("The Typst module always strikes this text through.")
         default: return .applied
         }
     }
