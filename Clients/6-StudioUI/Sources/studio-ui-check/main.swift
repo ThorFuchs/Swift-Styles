@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Opens two Style Studio windows in a real AppKit process and checks them:
 // separate drafts, apply with the revision check, keyboard shortcuts, focus, and that every
-// control in every section has an accessible name.
+// control in every section has an accessible name. A third window loads and removes a font family from
+// a source in memory; nothing here uses the network.
 //
 // Usage: studio-ui-check <Examples/Petrol> <output-dir> [--font-root <Swift-Fonts checkout> --font-revision <sha>]
 #if os(macOS)
@@ -11,6 +12,7 @@ import DesignTokensCore
 import DocumentStyleTokens
 import DocumentStyles
 import DocumentStylesUI
+import ResourceDelivery
 import SwiftUI
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -169,6 +171,18 @@ func axWalk(_ element: AXUIElement, depth: Int = 0, into nodes: inout [Node]) {
     for child in list { axWalk(child, depth: depth + 1, into: &nodes) }
 }
 
+/// Presses the control with this identifier as assistive technology does.
+func axPress(_ identifier: String, in element: AXUIElement, depth: Int = 0) -> Bool {
+    guard depth < 80 else { return false }
+    if axString(element, "AXIdentifier") == identifier {
+        return AXUIElementPerformAction(element, "AXPress" as CFString) == .success
+    }
+    var children: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, "AXChildren" as CFString, &children) == .success,
+          let list = children as? [AXUIElement] else { return false }
+    return list.contains { axPress(identifier, in: $0, depth: depth + 1) }
+}
+
 /// The window's own title bar buttons are AppKit's, not the studio's.
 /// Scroll bar and stepper arrows are parts of AppKit controls that VoiceOver names by their role.
 let windowButtons: Set<String> = ["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton",
@@ -181,6 +195,79 @@ func snapshot(_ window: NSWindow, _ name: String) {
     guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
     view.cacheDisplay(in: view.bounds, to: rep)
     try? rep.representation(using: .png, properties: [:])?.write(to: output.appendingPathComponent("\(name).png"))
+}
+
+// MARK: A family that the app doesn't contain
+
+/// Serves a pack from memory, slowly enough to see the progress.
+struct SlowSource: ResourceSource {
+    let content: [String: Data]
+    func data(for file: ResourceFile) async throws -> Data {
+        try await Task.sleep(for: .seconds(1))
+        guard let data = content[file.sha256] else { throw ResourceSourceError.notFound(file.path) }
+        return data
+    }
+}
+
+/// A catalog with one packed family. Its file is a real one from the provider's base bundle.
+@MainActor
+func deliveryModel(_ face: FontStudioFace, font: Data) throws -> FontSessionModel {
+    let notice = Data("Demo license".utf8)
+    let catalog = """
+        {"schemaVersion": 1, "catalogRevision": "studio-ui-check", "families": [{
+          "familyID": "demo", "selector": "demo", "displayName": "Demo Family", "category": "sans", "state": "runtime",
+          "runtime": {"pack": "sans", "license": "\(face.license)", "version": "1", "faces": [{
+            "faceID": "demo/regular", "path": "demo/Demo.ttf", "sha256": "\(face.sha256)",
+            "faceIndex": \(face.faceIndex), "weight": \(face.weight), "style": "\(face.style)"}]}}]}
+        """
+    let index = try ResourceIndex(provider: "demo-fonts", packs: [
+        ResourcePack(id: "demo", title: "Demo Family", group: "sans", version: "1", license: face.license, files: [
+            ResourceFile(path: "demo/Demo.ttf", sha256: face.sha256, bytes: font.count, role: "font"),
+            ResourceFile(path: "demo/LICENSE.txt", sha256: ResourceDigest.sha256(notice), bytes: notice.count, role: "notice"),
+        ]),
+    ])
+    let store = output.appendingPathComponent("store")
+    try? FileManager.default.removeItem(at: store)
+    return FontSessionModel(
+        studio: FontStudio(projection: try FontCatalogProjection(data: Data(catalog.utf8)),
+                           revision: "studio-ui-check"),
+        files: nil,
+        delivery: ResourceLoader(
+            index: index, store: ResourceStore(root: store),
+            source: SlowSource(content: [face.sha256: font, ResourceDigest.sha256(notice): notice])))
+}
+
+@MainActor
+func checkDelivery(_ face: FontStudioFace, font: Data) async throws {
+    let fonts = try deliveryModel(face, font: font)
+    let controller = NSHostingController(rootView: FontStudioView(fonts: fonts, family: "demo").frame(minWidth: 900, minHeight: 600))
+    let window = NSWindow(contentViewController: controller)
+    window.isReleasedWhenClosed = false
+    window.setFrame(NSRect(x: 60, y: 60, width: 960, height: 660), display: true)
+    window.makeKeyAndOrderFront(nil)
+    defer { window.close() }
+    await pause(800)
+    let before = Set(tree(window).map(\.identifier))
+    snapshot(window, "font-delivery-1-offered")
+    check(fonts.verified.isEmpty && before.contains("font-studio.load"), "a family outside the app offers a Load button")
+    check(axPress("font-studio.load", in: AXUIElementCreateApplication(getpid())), "the Load button can be pressed")
+    await pause(1300)
+    let during = Set(tree(window).map(\.identifier))
+    snapshot(window, "font-delivery-2-loading")
+    check(during.contains("font-studio.cancel"), "a load can be cancelled while it runs",
+          "state \(String(describing: fonts.delivery?.state(of: "demo")))")
+    for _ in 0..<20 where fonts.verified.isEmpty { await pause(300) }
+    await pause(600)
+    let loaded = tree(window)
+    snapshot(window, "font-delivery-3-loaded")
+    check(fonts.verified.map(\.sha256) == [face.sha256], "the loaded face is checked and offered")
+    check(loaded.contains { $0.identifier == "font-studio.remove" }, "a loaded family can be removed")
+    let unnamed = loaded.filter { controlRoles.contains($0.role) && !windowButtons.contains($0.subrole) && $0.label.isEmpty }
+    check(unnamed.isEmpty, "every control beside a loaded family has an accessible name",
+          unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
+    fonts.add(fonts.verified[0])
+    try await fonts.unload("demo")
+    check(fonts.verified.isEmpty && fonts.faces.isEmpty, "removing a family withdraws its faces from the session")
 }
 
 // MARK: Scenario
@@ -292,6 +379,10 @@ Task { @MainActor in
             check(inLetter.contains { $0.face.sha256 == face.sha256 }, "a face added in one window is offered in the other")
         } else {
             check(studio == nil, "verified catalog faces", "\(fonts.refused.count) refused")
+        }
+        if let fontRoot, let face = fonts.verified.first(where: { $0.faceIndex == 0 }),
+           let url = FontFileRoots.checkout(fontRoot).url(of: face) {
+            try await checkDelivery(face, font: Data(contentsOf: url))
         }
         if let studio {
             let counts = studio.stateCounts

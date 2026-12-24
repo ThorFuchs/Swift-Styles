@@ -488,6 +488,16 @@ public struct FontFileRoots: Equatable, Sendable {
         return families[family] ?? linked
     }
 
+    /// Where the file of a catalog face is, or `nil` if its pack is neither linked nor installed.
+    public func url(of face: FontStudioFace) -> URL? {
+        guard face.origin == .catalog else { return nil }
+        let prefix = face.pack.map(FontCatalogProjection.packDirectory) ?? FontCatalogProjection.fontsDirectory
+        guard face.file.hasPrefix(prefix) else { return nil }
+        let path = String(face.file.dropFirst(prefix.count))
+        let root = face.pack.map { folder(family: face.familyID, pack: $0, path: path) } ?? base
+        return root?.appendingPathComponent(path)
+    }
+
     /// A provider checkout: the base bundle plus the packs in `linked`, or every pack directory
     /// present in the checkout when `linked` is `nil`.
     public static func checkout(_ root: URL, linked: Set<String>? = nil) -> FontFileRoots {

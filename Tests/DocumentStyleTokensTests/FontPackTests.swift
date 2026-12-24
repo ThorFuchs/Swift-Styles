@@ -112,6 +112,9 @@ private struct PackProvider {
     let files = FontFileRoots(base: nil, families: ["plex-demo": folder])
     let result = provider.studio.verifiedFaces(files: files)
     #expect(result.faces.map(\.faceID) == ["plex-demo/italic"] && result.faces.first?.pack == "sans")
+    let face = try #require(result.faces.first), url = try #require(files.url(of: face))
+    #expect(ResourceDigest.sha256(try Data(contentsOf: url)) == face.sha256)
+    #expect(FontFileRoots(base: folder).url(of: face) == nil)
     // It fills in for a linked pack that lacks the family; the linked file wins where both exist.
     let empty = try Petrol.temporaryDirectory()
     #expect(provider.studio.verifiedFaces(files: FontFileRoots(base: nil, packs: ["sans": empty], families: ["plex-demo": folder]))

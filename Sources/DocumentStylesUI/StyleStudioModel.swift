@@ -6,6 +6,7 @@ import ColorKit
 import Foundation
 import Observation
 import Paint
+import ResourceDelivery
 
 /// The parts of a Style Studio window, in sidebar order.
 public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
@@ -44,16 +45,23 @@ public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
 public final class FontSessionModel {
     public private(set) var faces: [FontStudioFace] = []
     public let studio: FontStudio?
+    /// Loads single families on request, or `nil` when the host offers no loading. Pack IDs of its
+    /// index are the catalog's family IDs.
+    public let delivery: ResourceLoader?
     /// The faces of the catalog whose bytes were checked, and why each other runtime face isn't offered.
     public private(set) var verified: [FontStudioFace] = []
     public private(set) var unavailable: [String: FontStudio.Unavailable] = [:]
     public var refused: [String: String] { unavailable.mapValues(\.description) }
+    private var hostFiles: FontFileRoots?
+    @ObservationIgnored private var checks = 0
 
     /// - Parameters:
     ///   - studio: The provider catalog, or `nil` when the host has none.
     ///   - files: The base bundle and the runtime packs the host links.
-    public init(studio: FontStudio?, files: FontFileRoots?) {
+    ///   - delivery: Loads families the host doesn't link. Its installed families are offered at once.
+    public init(studio: FontStudio?, files: FontFileRoots?, delivery: ResourceLoader? = nil) {
         self.studio = studio
+        self.delivery = delivery
         relink(files)
     }
 
@@ -65,14 +73,77 @@ public final class FontSessionModel {
     /// Verifies again with other linked packs, for example after the host loaded one. Faces already
     /// in the session stay; nothing from an earlier answer is kept.
     public func relink(_ files: FontFileRoots?) {
-        if let studio, let files {
-            let result = studio.verifiedFaces(files: files)
-            verified = result.faces
-            unavailable = result.unavailable
+        hostFiles = files
+        checks += 1
+        if let studio, let files = self.files {
+            show(studio.verifiedFaces(files: files))
         } else {
-            verified = []
-            unavailable = [:]
+            show(([], [:]))
         }
+    }
+
+    /// The host's files plus the families loaded into its store.
+    public var files: FontFileRoots? {
+        guard let loaded = delivery?.directories, !loaded.isEmpty else { return hostFiles }
+        var files = hostFiles ?? FontFileRoots(base: nil)
+        files.families.merge(loaded) { host, _ in host }
+        return files
+    }
+
+    private func show(_ result: (faces: [FontStudioFace], unavailable: [String: FontStudio.Unavailable])) {
+        verified = result.faces
+        unavailable = result.unavailable
+    }
+
+    /// Checks every file again without blocking the window. Only the latest check counts.
+    private func recheck() async {
+        guard let studio, let files else { return relink(hostFiles) }
+        checks += 1
+        let check = checks
+        let result = await Task.detached { studio.verifiedFaces(files: files) }.value
+        if check == checks { show(result) }
+    }
+
+    /// Loads a family because the person asked for it, then offers its faces.
+    public func load(_ familyID: String) async {
+        guard let delivery else { return }
+        await delivery.load(familyID)
+        await recheck()
+    }
+
+    /// Deletes a loaded family and withdraws its faces from the session. Documents keep their bindings.
+    public func unload(_ familyID: String) async throws {
+        guard let delivery else { return }
+        try await delivery.remove(familyID)
+        await recheck()
+        faces.removeAll { face in
+            face.origin == .catalog && face.familyID == familyID
+                && !verified.contains { $0.sha256 == face.sha256 && $0.faceIndex == face.faceIndex }
+        }
+    }
+
+    /// A family that a style binds and this host doesn't have.
+    public struct MissingFamily: Equatable, Identifiable, Sendable {
+        public var id: String
+        public var name: String
+        public var selectors: [String]
+        /// The pack that holds the exact bound files, or `nil` if this host can't load them.
+        public var pack: ResourcePack?
+    }
+
+    /// The bound families whose exact files are neither in the catalog's verified faces nor in the
+    /// session. A family is loadable only if one pack has all of its bound files.
+    public func missingFamilies(in sources: StyleProjectSources) -> [MissingFamily] {
+        guard studio != nil else { return [] }
+        let present = Set((verified + faces).map { "\($0.sha256.lowercased()):\($0.faceIndex)" })
+        let missing = sources.fontBindings.filter { !present.contains("\($0.value.sha256.lowercased()):\($0.value.faceIndex)") }
+        return Dictionary(grouping: missing, by: \.value.familyID).map { id, bindings in
+            let digests = Set(bindings.map { $0.value.sha256.lowercased() })
+            let pack = delivery?.index.pack(id).flatMap { pack in
+                digests.isSubset(of: pack.files.map(\.sha256)) ? pack : nil
+            }
+            return MissingFamily(id: id, name: bindings[0].value.familyName, selectors: bindings.map(\.key).sorted(), pack: pack)
+        }.sorted { $0.name < $1.name }
     }
 
     /// Adds a face to the session. A face with the same bytes and index is kept once.
