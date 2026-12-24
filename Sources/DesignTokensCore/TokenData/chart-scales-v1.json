@@ -1,0 +1,17 @@
+{
+  "id": "chart-scales-v1",
+  "version": 1,
+  "status": "candidate-not-color-vision-qualified",
+  "diagramProfiles": ["diagram-v1"],
+  "themes": ["editorial", "midnight"],
+  "categorical": {
+    "members": ["semantic.color.accent", "semantic.color.secondary", "semantic.color.warm"],
+    "overflow": "reject"
+  },
+  "sequential": { "palette": "sequential.teal", "members": 5, "direction": "light-to-dark" },
+  "diverging": { "palette": "diverging.blue-orange", "members": 7, "centerIndex": 3 },
+  "missing": "semantic.color.missing",
+  "gridLine": "component.edge.color",
+  "guideLine": "semantic.color.muted",
+  "referenceMark": "component.axisLabel.color"
+}

@@ -63,6 +63,9 @@ jobs:
       - name: Diagram profile client (portable, FontResolution, Sans pack)
         working-directory: Swift-Styles
         run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
+      - name: Chart scales client (portable, FontResolution)
+        working-directory: Swift-Styles
+        run: Scripts/check-chart-scales.sh "$RUNNER_TEMP/chart-scales"
       - name: Glyph fill with real shaping (Swift-Typography 0.3.x)
         working-directory: Swift-Styles
         run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
@@ -187,6 +190,9 @@ jobs:
       - name: Diagram profile client (portable, FontResolution, Sans pack)
         working-directory: Swift-Styles
         run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
+      - name: Chart scales client (portable, FontResolution)
+        working-directory: Swift-Styles
+        run: Scripts/check-chart-scales.sh "$RUNNER_TEMP/chart-scales"
       - name: Petrol client
         working-directory: Swift-Styles
         run: swift test --package-path Clients/5-Petrol

@@ -1,0 +1,35 @@
+theme	measure	value
+editorial	contrast gridLine	1.56
+editorial	contrast guideLine	5.76
+editorial	contrast referenceMark	11.97
+editorial	contrast missing	1.20
+editorial	contrast category 1	5.67
+editorial	contrast category 2	5.08
+editorial	contrast category 3	4.42
+editorial	contrast sequential lowest	1.05
+editorial	contrast sequential highest	14.10
+editorial	ΔE2000 categories, full colour vision	19.17
+both	ΔE2000 sequential members, full colour vision	16.12
+both	ΔE2000 diverging members, full colour vision	17.53
+editorial	ΔE2000 categories, protan	16.73
+both	ΔE2000 sequential members, protan	10.37
+both	ΔE2000 diverging members, protan	16.01
+editorial	ΔE2000 categories, deutan	16.30
+both	ΔE2000 sequential members, deutan	11.65
+both	ΔE2000 diverging members, deutan	16.75
+editorial	ΔE2000 categories, tritan	4.65
+both	ΔE2000 sequential members, tritan	15.25
+both	ΔE2000 diverging members, tritan	17.62
+midnight	contrast gridLine	2.28
+midnight	contrast guideLine	8.23
+midnight	contrast referenceMark	12.46
+midnight	contrast missing	1.36
+midnight	contrast category 1	8.49
+midnight	contrast category 2	8.98
+midnight	contrast category 3	8.41
+midnight	contrast sequential lowest	11.99
+midnight	contrast sequential highest	1.12
+midnight	ΔE2000 categories, full colour vision	20.87
+midnight	ΔE2000 categories, protan	14.21
+midnight	ΔE2000 categories, deutan	16.94
+midnight	ΔE2000 categories, tritan	4.03
