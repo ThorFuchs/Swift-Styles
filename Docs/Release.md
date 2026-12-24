@@ -3,7 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
-**0.2.1**: [release notes](Releases/0.2.1.md) with e-book styles and a wider Swift-Typography range. From this release on,
+**0.2.1**: [release notes](Releases/0.2.1.md) with e-book styles, page styles in LaTeX and CSS,
+a rounded diagram profile and a wider Swift-Typography range. From this release on,
 merging a change of `VERSION` publishes: `.github/workflows/release.yml` tags the merge commit.
 
 **0.2.0**: [release notes](Releases/0.2.0.md) with chart scales, page styles, boxes and single font packs on demand.
