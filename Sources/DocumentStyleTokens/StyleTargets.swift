@@ -244,10 +244,12 @@ extension CompiledStyleProject {
         lines.append("  body")
         lines.append("}")
         var styleDiagnostics = tileDiagnostics(target: "typst") + tableRuleNote(target: "typst")
-        if headerTile, resolved.light.style(for: .tableBodyRow).surface != nil {
+        for (role, name) in [
+            (DocumentStyleRole.table, "table"), (.tableBodyRow, "body row"), (.tableBodyCell, "body cell"),
+        ] where headerTile && resolved.light.style(for: role).surface != nil {
             styleDiagnostics.append(StyleDiagnostic(
-                .warning, "table-fill-replaced", subject: "table.body-row", target: "typst",
-                "the header tile replaces Typst's table fill; the body row surface is not drawn"))
+                .warning, "table-fill-replaced", subject: role.rawValue, target: "typst",
+                "the header tile replaces Typst's table fill; the \(name) surface is not drawn"))
         }
         return (StyleTargetOutput(source: module.source, diagnostics: themeDiagnostics),
                 StyleTargetOutput(source: lines.joined(separator: "\n") + "\n", diagnostics: styleDiagnostics))
