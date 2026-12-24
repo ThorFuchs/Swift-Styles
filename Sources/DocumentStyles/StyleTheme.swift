@@ -248,6 +248,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 
     /// The oldest format version that can hold the style.
     public var requiredFormatVersion: Int {
+        if role.requiresFormat6 { return 6 }
         if role.requiresFormat5 || box != nil { return 5 }
         if role.requiresFormat4 || paletteRef != nil || text?.decoration == .lineThrough { return 4 }
         return role.requiresFormat3 || text != nil || layout != nil || marker != nil ? 3 : 1
@@ -276,7 +277,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 /// data and check for losses before writing a converted theme.
 public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
     /// The newest format version this package reads and writes.
-    public static let currentFormatVersion = 5
+    public static let currentFormatVersion = 6
     /// The version new and saved themes have unless they use something newer,
     /// so that apps with an older release keep reading them.
     static let baselineFormatVersion = 4
@@ -521,6 +522,10 @@ public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
                 }
             }
             if let box = style.box {
+                // A part of a diagram has one line, so its sides can't differ.
+                if role.isDiagramPart, !box.borders.isEmpty, box.borders.count != 4 || Set(box.borders).count != 1 {
+                    throw StyleThemeError.invalidRole(role.id)
+                }
                 for binding in [box.paddingBlock, box.paddingInline, box.radius] {
                     if case .token(let ref)? = binding { try check(ref, kind: .spacing) }
                 }

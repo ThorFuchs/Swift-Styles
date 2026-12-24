@@ -120,6 +120,9 @@ public struct ResolvedRoleBox: Equatable, Sendable {
     /// Whether the theme sets nothing of the box.
     public var isEmpty: Bool { self == ResolvedRoleBox() }
 
+    /// The one line of a diagram part, whose sides are all alike.
+    public var line: ResolvedBorder? { borderTop }
+
     /// Whether any side has a line.
     var hasLine: Bool {
         [borderTop, borderEnd, borderBottom, borderStart].contains { if case .line? = $0 { true } else { false } }

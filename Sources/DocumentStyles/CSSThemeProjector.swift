@@ -77,7 +77,7 @@ public enum CSSThemeProjector {
             (medium == .page ? ["max-width: \(length(chosen.measure));"] : [])
                 + ["line-height: \(number(chosen.leading));"] + text(body))
         for role in DocumentStyleRole.allCases
-        where role != .paper && role != .body && !role.isPageFurniture {
+        where role != .paper && role != .body && !role.isPageFurniture && !role.isDiagramPart {
             let style = chosen.style(for: role)
             let layout = style.layout
             if role.isList {

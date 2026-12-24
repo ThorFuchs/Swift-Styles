@@ -500,7 +500,9 @@ private struct Compiler {
             var resolution = RoleResolution(role: roleID, chain: chain.map(\.0), properties: [:])
             let allowed = role.properties
             func permit(_ property: String, _ needs: [DocumentStyleProperty], _ subject: String) -> Bool {
-                guard needs.allSatisfy(allowed.contains) else {
+                // The sides of a diagram part can't differ, so only `border` applies.
+                let isSide = property.hasPrefix("border") && property != "border"
+                guard needs.allSatisfy(allowed.contains), !(role.isDiagramPart && isSide) else {
                     diagnostics.append(StyleDiagnostic(
                         .warning, "property-not-allowed", subject: roleID,
                         "style `\(subject)` sets \(property), which \(roleID) does not accept; it is left out"))

@@ -103,6 +103,18 @@ private func resolve(_ tokens: String) throws -> PortableTheme {
     #expect(compiled.resolved.light.style(for: .h2).box.isEmpty)
 }
 
+@Test func aDiagramPartTakesOneLineFromTheProject() throws {
+    var sources = try sources(style: #"{"borderTop": "box.off", "border": "box.bar", "radius": "box.pad"}"#)
+    try sources.styles.set(["assignments", "diagram.node"], to: .string("aside"))
+    let compiled = try sources.compile()
+    let warned = compiled.diagnostics.filter { $0.code == "property-not-allowed" && $0.subject == "diagram.node" }
+    #expect(warned.count == 1)
+    let box = compiled.resolved.light.style(for: .diagramNode).box
+    #expect(box.line != nil && box.line != .zero && box.borderStart == box.line && box.radius != nil)
+    #expect(compiled.theme.formatVersion == 6)
+    #expect(RoleStudio.properties(for: .diagramEdge) == [.border])
+}
+
 @Test func translucentBordersAreRefused() throws {
     let see = #", "see": {"$type": "border", "$value": {"color": {"colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.5}, "width": {"value": 1, "unit": "px"}, "style": "solid"}}"#
     let project = try sources(style: #"{"border": "box.see"}"#, tokens: see)

@@ -61,6 +61,7 @@ private struct RoleGroup: Identifiable {
             ("Tables", { $0.rawValue.hasPrefix("table") }),
             ("Code and Math", { [.code, .inlineCode, .inlineMath, .displayMath].contains($0) }),
             ("Figures and Notes", { [.image, .diagram, .figureCaption, .footnote, .footnoteReference].contains($0) }),
+            ("Diagram Parts", { $0.isDiagramPart }),
             ("Alerts", { $0.isAlert }),
         ]
         var rest = DocumentStyleRole.allCases

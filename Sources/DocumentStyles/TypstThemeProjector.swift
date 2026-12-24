@@ -601,7 +601,8 @@ public enum TypstThemeProjector {
                 ("paper", rgb(mode.paper)), ("ink", rgb(mode.ink)), ("accent", rgb(mode.accent)),
                 ("muted", rgb(mode.muted)), ("rule", rgb(mode.rule)), ("code", rgb(mode.code)),
             ]
-            for style in mode.styles where style.role != .paper && !style.role.isPageFurniture {
+            for style in mode.styles
+            where style.role != .paper && !style.role.isPageFurniture && !style.role.isDiagramPart {
                 if let foreground = style.foreground { result.append((colorKey(style.role), rgb(foreground))) }
                 switch style.surface {
                 case .solid(let fill)?: result.append((fillKey(style.role), rgb(fill)))

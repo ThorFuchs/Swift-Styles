@@ -181,7 +181,11 @@ public struct RoleStudio: Equatable, Sendable {
 
     /// The properties the role accepts, in studio order.
     public static func properties(for role: DocumentStyleRole) -> [StyleStudioProperty] {
-        StyleStudioProperty.allCases.filter { role.properties.contains($0.roleProperty) }
+        StyleStudioProperty.allCases.filter {
+            // A diagram part has one line, not four sides.
+            role.properties.contains($0.roleProperty)
+                && !(role.isDiagramPart && [.borderTop, .borderEnd, .borderBottom, .borderStart].contains($0))
+        }
     }
 
     /// What the style itself says about a property, without its parents.

@@ -22,6 +22,8 @@ Boxes are quotes, code blocks, inline code, images, display math, diagrams, aler
 - Start and end follow the writing direction in CSS. The Typst module writes left and right.
 - A document's overrides change one side or one padding and keep the rest.
 
+[Parts of a diagram](DiagramParts.md) have a border and corners too, but no padding, and all four sides of the border must agree.
+
 ## In a style project
 
 A `StyleDefinition` names tokens: `paddingBlock`, `paddingInline` and `radius` a `dimension`, `border`, `borderTop`, `borderEnd`, `borderBottom` and `borderStart` a DTCG `border` token.

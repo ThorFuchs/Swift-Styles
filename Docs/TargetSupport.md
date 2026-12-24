@@ -25,12 +25,14 @@ A compiled style project turns each loss into the warning `property-not-supporte
 
 | Target | Applied | External | Unsupported |
 | --- | --- | --- | --- |
-| CSS | 285 | 20 | 3 |
-| Typst | 253 | 25 | 30 |
+| CSS | 285 | 70 | 3 |
+| Typst | 253 | 75 | 30 |
 
-`ThemeTargetSupportTests` sets all 308 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+`ThemeTargetSupportTests` sets all 358 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 
 Header, footer, page number and watermark account for 20 of these properties. The Typst module, the style sheet and the LaTeX package of the [page style](PageStyle.md) write them, and a second test checks that each one reaches them. What a program for CSS pages can't show is in `CSSPageStyleSheet.losses`.
+
+The [parts of a diagram](DiagramParts.md) account for 50. The engine that draws the diagram applies them.
 
 ## Limits
 

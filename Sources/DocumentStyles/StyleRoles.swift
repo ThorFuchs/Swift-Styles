@@ -62,6 +62,17 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     case pageFooter = "page.footer"
     case pageNumber = "page.number"
     case pageWatermark = "page.watermark"
+    // The parts of a diagram (format 6). What a part doesn't set follows the
+    // role `diagram`. The names after the dot are those of `DiagramPart` in
+    // Swift-DiagramKit.
+    case diagramNode = "diagram.node"
+    case diagramEdge = "diagram.edge"
+    case diagramEdgeLabel = "diagram.edge-label"
+    case diagramGroup = "diagram.group"
+    case diagramNote = "diagram.note"
+    case diagramTitle = "diagram.title"
+    case diagramAxis = "diagram.axis"
+    case diagramLegend = "diagram.legend"
 
     public var id: String { rawValue }
 
@@ -116,6 +127,14 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .pageFooter: "Page Footer"
         case .pageNumber: "Page Number"
         case .pageWatermark: "Page Watermark"
+        case .diagramNode: "Diagram Node"
+        case .diagramEdge: "Diagram Edge"
+        case .diagramEdgeLabel: "Diagram Edge Label"
+        case .diagramGroup: "Diagram Group"
+        case .diagramNote: "Diagram Note"
+        case .diagramTitle: "Diagram Title"
+        case .diagramAxis: "Diagram Axis"
+        case .diagramLegend: "Diagram Legend"
         }
     }
 
@@ -126,6 +145,16 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// Roles that came with format version 5.
     public var requiresFormat5: Bool { isPageFurniture }
+
+    /// Roles that came with format version 6.
+    public var requiresFormat6: Bool { isDiagramPart }
+
+    /// Whether the role is a part of a diagram, such as a node or a note. The
+    /// engine that draws the diagram applies it; text around it never does.
+    public var isDiagramPart: Bool { rawValue.hasPrefix("diagram.") }
+
+    /// The part of a diagram, as Swift-DiagramKit names it: `node`, `edge-label`, …
+    public var diagramPart: String? { isDiagramPart ? String(rawValue.dropFirst("diagram.".count)) : nil }
 
     /// Whether the role stands around the text of a page, not in it: header,
     /// footer, page number and watermark. A ``PageStyle`` places them; views
@@ -148,7 +177,7 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// The oldest format version that has the role.
     public var formatVersion: Int {
-        requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
+        requiresFormat6 ? 6 : requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
     }
 
     /// Whether the role can have a background.
@@ -157,13 +186,15 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .quote, .code, .tableHeader, .inlineCode, .checkedMarker, .uncheckedMarker, .table, .tableHeaderRow,
             .tableBodyRow, .tableBodyCell,
             .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent,
-            .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
+            .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution,
+            .diagramNode, .diagramEdgeLabel, .diagramGroup, .diagramNote, .diagramLegend:
             true
         default: false
         }
     }
     /// Whether the role is a box that can have padding, borders and rounded corners: quotes, code,
-    /// alerts, figures and placeholders. Table cells only permit padding.
+    /// alerts, figures and placeholders. Table cells only permit padding, parts of diagrams only a line
+    /// and corners.
     public var permitsBox: Bool {
         switch self {
         case .quote, .code, .inlineCode, .image, .displayMath, .diagram, .rendererDiagnostic, .unsupportedContent,
@@ -236,8 +267,14 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .rendererDiagnostic, .unsupportedContent: return [.font, .foreground, .size, .surface]
         case .alertNote, .alertTip, .alertImportant, .alertWarning, .alertCaution:
             return [.font, .foreground, .size, .surface, .before, .after]
-        case .pageHeader, .pageFooter, .pageNumber, .pageWatermark:
+        case .pageHeader, .pageFooter, .pageNumber, .pageWatermark, .diagramTitle:
             return [.font, .foreground, .size, .weight, .slant]
+        // A part has one line: the border of a shape, or the edge or axis itself.
+        case .diagramNode, .diagramGroup, .diagramNote, .diagramLegend:
+            return [.font, .foreground, .size, .weight, .slant, .surface, .border, .radius]
+        case .diagramEdge: return [.border]
+        case .diagramEdgeLabel: return [.font, .foreground, .size, .weight, .slant, .surface]
+        case .diagramAxis: return [.font, .foreground, .size, .weight, .slant, .border]
         default: break
         }
         var result: Set<DocumentStyleProperty> = [.font, .foreground, .size, .weight, .slant]
@@ -388,7 +425,7 @@ public enum StyleBorderStyle: String, CaseIterable, Codable, Sendable {
 
 /// A border of one side of a role: no line, or a line whose width is a spacing step and whose color is
 /// a color of the theme.
-public enum StyleBorderBinding: Codable, Equatable, Sendable {
+public enum StyleBorderBinding: Codable, Hashable, Sendable {
     case zero
     case line(width: String, color: String, style: StyleBorderStyle)
 }
