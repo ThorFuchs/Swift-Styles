@@ -7,8 +7,58 @@ import Foundation
 public enum CSSThemeProjector {
     /// A style sheet of a theme in one mode.
     public static func stylesheet(for theme: ResolvedTheme, mode: ThemeMode, scope: String = "main") -> String {
+        ([title(of: theme)] + rules(for: theme, mode: mode, scope: scope, in: .page)).joined(separator: "\n") + "\n"
+    }
+
+    /// A style sheet of a theme for the content documents of an e-book.
+    ///
+    /// It differs from ``stylesheet(for:mode:scope:)`` where a reading system
+    /// is in charge:
+    ///
+    /// - Lengths are relative to the reader's font size (`rem`, 16 px each),
+    ///   so the text and its spacing grow together. Only lines keep `px`.
+    /// - The page decides the line length. Figures never get wider than it.
+    /// - Both modes are in one sheet. The dark one applies when the reading
+    ///   system reports a dark color scheme.
+    ///
+    /// Fonts are named, not included; without them the generic family shows.
+    ///
+    /// - Parameter scope: The element that holds the document.
+    public static func epubStylesheet(for theme: ResolvedTheme, scope: String = "body") -> String {
+        let light = rules(for: theme, mode: .light, scope: scope, in: .book)
+        // Both modes set the same properties, so the dark part needs only the rules that differ.
+        let same = Set(light)
+        let dark = rules(for: theme, mode: .dark, scope: scope, in: .book).filter { !same.contains($0) }
+        return
+            ([title(of: theme)] + light + ["@media (prefers-color-scheme: dark) {"] + dark.map { "  " + $0 } + ["}"])
+            .joined(separator: "\n") + "\n"
+    }
+
+    /// Where the style sheet is read.
+    enum Medium {
+        /// A page the host lays out, in the theme's own units.
+        case page
+        /// An e-book, whose reading system owns the page and the font size.
+        case book
+
+        func length(_ length: ThemeLength) -> String {
+            guard self == .book, length.unit == .px else { return CSSThemeProjector.length(length) }
+            return number(length.value / 16) + "rem"
+        }
+    }
+
+    private static func title(of theme: ResolvedTheme) -> String {
+        "/* Theme “\(theme.name.replacingOccurrences(of: "*/", with: ""))”. */"
+    }
+
+    private static func rules(for theme: ResolvedTheme, mode: ThemeMode, scope: String, in medium: Medium) -> [String] {
         let chosen = theme.mode(mode)
-        var rules: [String] = ["/* Theme “\(theme.name.replacingOccurrences(of: "*/", with: ""))”. */"]
+        var rules: [String] = []
+        func length(_ length: ThemeLength) -> String { medium.length(length) }
+        func text(_ style: ResolvedRoleStyle, marker: Bool = false) -> [String] {
+            self.text(style, marker: marker, in: medium)
+        }
+        func box(_ box: ResolvedRoleBox) -> [String] { self.box(box, in: medium) }
         func rule(_ selector: String, _ declarations: [String]) {
             guard !declarations.isEmpty else { return }
             rules.append("\(selector) { \(declarations.joined(separator: " ")) }")
@@ -24,7 +74,8 @@ public enum CSSThemeProjector {
             ] + chosen.palette.enumerated().map { "--theme-palette-\($0.offset + 1): \($0.element.hex);" })
         rule(
             scope,
-            ["max-width: \(length(chosen.measure));", "line-height: \(number(chosen.leading));"] + text(body))
+            (medium == .page ? ["max-width: \(length(chosen.measure));"] : [])
+                + ["line-height: \(number(chosen.leading));"] + text(body))
         for role in DocumentStyleRole.allCases
         where role != .paper && role != .body && !role.isPageFurniture {
             let style = chosen.style(for: role)
@@ -86,7 +137,11 @@ public enum CSSThemeProjector {
                 declarations.append("border-color: \(foreground.hex);")
                 if role == .table { declarations.append("--theme-rule: \(foreground.hex);") }
             }
-            if let measure = layout.measure { declarations.append("max-width: \(length(measure));") }
+            if let measure = layout.measure {
+                // A reading system without `min()` skips the line and keeps the writer's own limit.
+                let narrows = medium == .book && role.isFigure
+                declarations.append("max-width: \(narrows ? "min(100%, \(length(measure)))" : length(measure));")
+            }
             if role.isFigure, layout.alignment == .center {
                 declarations.append("margin-inline: auto;")
             }
@@ -121,13 +176,15 @@ public enum CSSThemeProjector {
                 rule("\(scope) li + li", ["margin-block-start: \(length(spacing));"])
             }
         }
+        // The checkbox is the marker of a task, so the marker of the list must not show beside it.
+        rule("\(scope) .contains-task-list > li.task-list-item", ["list-style-type: none;"])
         rule("\(scope) pre code", ["font: inherit;", "color: inherit;", "background: transparent;", "padding: 0;"])
         // The host draws the bar of a quote; the theme only colors it unless it draws its own.
         if chosen.style(for: .quote).box.borderStart == nil {
             rule("\(scope) blockquote", ["border-inline-start-color: \(chosen.accent.hex);"])
         }
         rule("\(scope) th, \(scope) td", ["border-bottom-color: var(--theme-rule);"])
-        return rules.joined(separator: "\n") + "\n"
+        return rules
     }
 
     static func selector(_ role: DocumentStyleRole, scope: String) -> String {
@@ -178,8 +235,9 @@ public enum CSSThemeProjector {
     }
 
     /// Padding, borders and corners, as far as the theme sets them.
-    static func box(_ box: ResolvedRoleBox) -> [String] {
+    static func box(_ box: ResolvedRoleBox, in medium: Medium = .page) -> [String] {
         var result: [String] = []
+        func length(_ length: ThemeLength) -> String { medium.length(length) }
         if let padding = box.paddingBlock { result.append("padding-block: \(length(padding));") }
         if let padding = box.paddingInline { result.append("padding-inline: \(length(padding));") }
         for (side, border) in [
@@ -189,7 +247,7 @@ public enum CSSThemeProjector {
             switch border {
             case .zero?: result.append("border-\(side): 0;")
             case .line(let width, let color, let style)?:
-                result.append("border-\(side): \(length(width)) \(style.rawValue) \(color.hex);")
+                result.append("border-\(side): \(self.length(width)) \(style.rawValue) \(color.hex);")
             case nil: break
             }
         }
@@ -197,10 +255,10 @@ public enum CSSThemeProjector {
         return result
     }
 
-    static func text(_ style: ResolvedRoleStyle, marker: Bool = false) -> [String] {
+    static func text(_ style: ResolvedRoleStyle, marker: Bool = false, in medium: Medium = .page) -> [String] {
         var result: [String] = []
         if let font = style.font { result.append("font-family: \(family(font));") }
-        if let size = style.size { result.append("font-size: \(length(size));") }
+        if let size = style.size { result.append("font-size: \(medium.length(size));") }
         if let weight = style.text.weight { result.append("font-weight: \(self.weight(weight));") }
         if let foreground = style.foreground { result.append("color: \(foreground.hex);") }
         if !marker {
