@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Synthetic bytes only; no network. Clients/12-ResourceDelivery loads real fonts from a local server.
+// Synthetic bytes only; no network. Clients/13-ResourceDelivery loads real fonts from a local server.
 import DocumentStyles
 import Foundation
 import ResourceDelivery

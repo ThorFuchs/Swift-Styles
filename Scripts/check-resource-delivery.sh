@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work="${1:?usage: check-resource-delivery.sh <work-dir>}"
-client=Clients/12-ResourceDelivery
+client=Clients/13-ResourceDelivery
 if [ -e "$work" ]; then echo "$work exists; name a new directory" >&2; exit 1; fi
 mkdir -p "$work"
 swift build --package-path "$client"

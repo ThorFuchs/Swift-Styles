@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""A local file server for Clients/12-ResourceDelivery: resource-server.py <root> <port-file> <log-file>
+"""A local file server for Clients/13-ResourceDelivery: resource-server.py <root> <port-file> <log-file>
 
 Serves /files/<sha256>/<name> from <root>, compressed when the client accepts gzip, and faulty
 variants of the same tree under /missing, /long, /redirect and /changed. Listens on this machine only.

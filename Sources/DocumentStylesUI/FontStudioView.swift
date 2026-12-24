@@ -132,7 +132,7 @@ public struct FontStudioView: View {
             let faces = fonts.verified.filter { $0.familyID == item.familyID }
             Form {
                 Section(item.name) {
-                    LabeledContent("State", value: stateTitle(item, ready: !faces.isEmpty))
+                    LabeledContent("State", value: stateTitle(item, ready: !faces.isEmpty, size: false))
                     LabeledContent("Selector", value: item.selector)
                     if let category = item.category { LabeledContent("Category", value: category) }
                 }
@@ -244,14 +244,14 @@ public struct FontStudioView: View {
     }
 
     /// What a family's row says: whether it can be used now, or what stands in the way.
-    private func stateTitle(_ item: FontStudio.Family, ready: Bool) -> String {
+    private func stateTitle(_ item: FontStudio.Family, ready: Bool, size: Bool = true) -> String {
         guard item.state == "runtime", !ready else { return Self.stateTitle(item.state) }
         guard let delivery = fonts.delivery, let pack = delivery.index.pack(item.familyID) else { return "Not in this app" }
         return switch delivery.state(of: pack.id) {
         case .loading: "Loading…"
         case .failed: "Not loaded"
         case .installed: "Not ready"
-        case .notInstalled, nil: Self.size(pack.bytes)
+        case .notInstalled, nil: size ? Self.size(pack.bytes) : "Not loaded"
         }
     }
 

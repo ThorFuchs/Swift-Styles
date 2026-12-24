@@ -27,7 +27,7 @@ let server = CommandLine.arguments[1]
 let store = ResourceStore(root: URL(fileURLWithPath: CommandLine.arguments[2]))
 let index = try ResourceIndex(data: Data(contentsOf: FontLibrary.deliveryIndex))
 let studio = FontStudio(projection: try FontCatalogProjection(
-    data: Data(contentsOf: FontLibrary.directory.appendingPathComponent("catalog-projection.json"))), revision: "client-12")
+    data: Data(contentsOf: FontLibrary.directory.appendingPathComponent("catalog-projection.json"))), revision: "client-13")
 let families = ["arvo", "gentium"]
 
 /// The folders of this index's packs that are installed.
