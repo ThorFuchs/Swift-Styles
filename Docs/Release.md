@@ -34,7 +34,7 @@ tags, publishes or changes another repository.
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
 The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.0 `e2a41dd`). `FontResolution` adds
-Swift-Typography (`"0.3.1"..<"0.4.0"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
+Swift-Typography (`"0.3.1"..<"0.4.0"`, since 0.2.0 `from: "0.3.1"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
 `d08145f`), swift-crypto and swift-asn1. No dependency is pinned to an exact version or revision.
 `Scripts/check-graph.py` compares a fresh resolution with these tag commits in CI and prints the resolved
 pins, the fetched repositories and the compiled modules per package as separate lists.
