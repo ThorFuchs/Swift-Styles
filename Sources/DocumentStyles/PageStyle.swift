@@ -28,6 +28,18 @@ public struct PageLength: Codable, Equatable, Hashable, Sendable {
         case .inch: value * 72
         }
     }
+
+    /// The same length in another unit, rounded to what a person would type.
+    public func converted(to unit: Unit) -> PageLength {
+        guard unit != self.unit else { return self }
+        let scale: (points: Double, digits: Double) =
+            switch unit {
+            case .mm: (72 / 25.4, 10)
+            case .pt: (1, 10)
+            case .inch: (72, 1000)
+            }
+        return PageLength((points / scale.points * scale.digits).rounded() / scale.digits, unit)
+    }
 }
 
 /// A paper size by name, or by its own width and height.
@@ -157,7 +169,8 @@ public struct PageNumbering: Codable, Equatable, Sendable {
 public enum PageColor: String, Codable, CaseIterable, Sendable {
     case paper, ink, accent, muted, rule, code
 
-    func value(in mode: ResolvedThemeMode) -> ThemeColorValue {
+    /// The color the theme gives it.
+    public func value(in mode: ResolvedThemeMode) -> ThemeColorValue {
         switch self {
         case .paper: mode.paper
         case .ink: mode.ink
@@ -465,6 +478,36 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
             left.points, margins.top.points, size.width.points - margins.inside.points - margins.outside.points,
             size.height.points - margins.top.points - margins.bottom.points
         )
+    }
+
+    /// A new personal style with the same pages.
+    public func customizedCopy(name: String? = nil) -> PageStyle {
+        var result = self
+        result.formatVersion = Self.currentFormatVersion
+        result.id = UUID()
+        result.name = String((name ?? "\(self.name) Copy").prefix(100))
+        result.origin = .personal
+        result.revision = 0
+        return result
+    }
+
+    /// Prints on one side or on both. One side has no recto and no verso, so
+    /// it drops the bands of verso pages and starts chapters on a new page
+    /// instead of recto.
+    public mutating func setSides(_ sides: PageSides) {
+        self.sides = sides
+        guard sides == .single else { return }
+        if chapterStart == .recto { chapterStart = .newPage }
+        header?.verso = nil
+        footer?.verso = nil
+        for path in [\PageStyle.opener, \PageStyle.blank] {
+            for field in [\PageVariant.header, \PageVariant.footer] {
+                if case .value(var running) = self[keyPath: path][keyPath: field] {
+                    running.verso = nil
+                    self[keyPath: path][keyPath: field] = .value(running)
+                }
+            }
+        }
     }
 
     /// The style if every value is in range, or why it isn't valid.
