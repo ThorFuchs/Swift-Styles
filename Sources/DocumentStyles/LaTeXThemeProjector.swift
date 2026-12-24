@@ -442,8 +442,8 @@ public enum LaTeXThemeProjector {
             // As in CSS, the fill of a cell covers that of its row, which covers that of the table.
             func row(_ command: String, _ roles: [DocumentStyleRole]) {
                 let style = roles.map { light.style(for: $0) }.first { $0.surface != nil }
-                let fill = style.flatMap { fill($0) }
-                lines.append("\\newcommand\(command){\(fill.map { "\\rowcolor{\($0.first)}" } ?? "")}")
+                let color = style.flatMap { fill($0)?.first }
+                lines.append("\\newcommand\(command){\(color.map { "\\rowcolor{\($0)}" } ?? "")}")
             }
             row("\\docheaderrow", [.tableHeader, .tableHeaderRow, .table])
             row("\\docbodyrow", [.tableBodyCell, .tableBodyRow, .table])

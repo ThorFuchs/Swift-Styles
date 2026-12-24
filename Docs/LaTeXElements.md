@@ -16,7 +16,7 @@ let preamble = LaTeXThemeProjector.importLines(mode: .dark)
 \begin{document}
 ```
 
-- The package is for LuaLaTeX and LaTeX 2022-06 or newer. It loads fontspec, lmodern, xcolor, colortbl, ragged2e, titlesec, enumitem, booktabs, longtable, fvextra, lua-ul, caption and tcolorbox. In Debian and Ubuntu these are in `texlive-luatex`, `texlive-latex-extra`, `texlive-pictures` and `lmodern`.
+- The package is for LuaLaTeX and LaTeX 2022-06 or newer. It loads fontspec, lmodern, xcolor, colortbl, ragged2e, titlesec, enumitem, booktabs, longtable, fvextra, lua-ul, caption and tcolorbox. In Debian and Ubuntu these are in `texlive-luatex`, `texlive-latex-extra`, `texlive-pictures` and `lmodern`. The packages that the document loads itself above also need `texlive-latex-recommended` and, for ulem, `texlive-plain-generic`.
 - It holds both modes. `\docthemesetup{mode=light}` and `{mode=dark}` belong in the preamble.
 - It says nothing about paper and margins. These come from the class or from the [page style](PageStyle.md), which is loaded last.
 - `firstHeading` says whether level 1 is `\section` or `\chapter`. With `.section`, level 6 is `\subsubparagraph`, which the package defines.

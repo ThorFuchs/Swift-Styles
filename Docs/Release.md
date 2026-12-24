@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.3.2**: [release notes](Releases/0.3.2.md) with a fix: 0.3.1 doesn't build with Swift 6.3.
+
 **0.3.1**: [release notes](Releases/0.3.1.md) with themes as a LaTeX package.
 
 **0.3.0**: [release notes](Releases/0.3.0.md) with roles for the parts of a diagram and page styles in Word and
