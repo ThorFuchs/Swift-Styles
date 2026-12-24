@@ -105,7 +105,7 @@ Nothing falls back to another face, and a failed lookup leaves the stored bindin
 
 ## Reference faces
 
-Resolved with Swift-Typography 0.3.2 and Swift-Fonts 0.3.1. The client reads each file, hashes it and
+Resolved with Swift-Typography 0.3.2 and Swift-Fonts 0.3.2. The client reads each file, hashes it and
 shapes `Office AV 0123` with it.
 
 | Selector | Weight, slope | CSS px → pt | PostScript name | SHA-256, index 0 |
