@@ -3,6 +3,9 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.2.1**: [release notes](Releases/0.2.1.md) with e-book styles and a wider Swift-Typography range. From this release on,
+merging a change of `VERSION` publishes: `.github/workflows/release.yml` tags the merge commit.
+
 **0.2.0**: [release notes](Releases/0.2.0.md) with chart scales, page styles, boxes and single font packs on demand.
 
 **0.1.1** (issue #7): [release notes](Releases/0.1.1.md) with the opt-in [diagram profile](DiagramProfile.md). A fresh
@@ -34,7 +37,7 @@ tags, publishes or changes another repository.
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
 The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.0 `e2a41dd`). `FontResolution` adds
-Swift-Typography (`"0.3.1"..<"0.4.0"`, since 0.2.0 `from: "0.3.1"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
+Swift-Typography (`"0.3.1"..<"0.4.0"`, since 0.2.1 `from: "0.3.1"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
 `d08145f`), swift-crypto and swift-asn1. No dependency is pinned to an exact version or revision.
 `Scripts/check-graph.py` compares a fresh resolution with these tag commits in CI and prints the resolved
 pins, the fetched repositories and the compiled modules per package as separate lists.
