@@ -389,6 +389,7 @@ Task { @MainActor in
             print("font catalog: \(counts.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")), "
                   + "\(fonts.verified.count) faces verified")
         }
+        try await checkPageStudio()
     } catch {
         check(false, "scenario", "\(error)")
     }

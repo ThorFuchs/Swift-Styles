@@ -2,7 +2,7 @@
 // The one DTCG resolver, moved from Swift-DesignTokens main c8b2f10 (DTCGResolver.swift).
 // Changes: it yields PortableTokenValue/PortableTheme, `resolve(context:)` is named
 // `resolvePortable(context:)` here (the facade keeps `resolve(context:) -> Theme` on top of
-// it), and the CT-D01 typography candidate from PR #6 is bundled. Resolution logic unchanged.
+// it), the CT-D01 typography candidate from PR #6 is bundled, and `border` tokens are read.
 import ColorKit
 import Foundation
 
@@ -12,8 +12,8 @@ import Foundation
 /// `resolutionOrder`, explicit `$type` on every token, whole-token overrides
 /// that keep their type, alias values of the form `{path.to.token}` with
 /// cycle and type checks, and the token types `color` (sRGB), `dimension`
-/// (px), `number`, `fontFamily`, `fontWeight`, `strokeStyle` and
-/// `typography`. Everything else is rejected rather than approximated. This
+/// (px), `number`, `fontFamily`, `fontWeight`, `strokeStyle` (keywords
+/// `solid`, `dashed` and `dotted`), `typography` and `border`. Everything else is rejected rather than approximated. This
 /// is not a full DTCG implementation.
 ///
 /// ```swift
@@ -241,6 +241,27 @@ private struct Resolution {
         ("letterSpacing", "dimension"), ("lineHeight", "number"),
     ]
 
+    static let borderParts: [(String, String)] = [("color", "color"), ("width", "dimension"), ("style", "strokeStyle")]
+
+    /// The parts of a composite token, each an alias or a literal.
+    mutating func composite(_ value: JSONValue, _ names: [(String, String)], path: String, stack: [String])
+        throws -> [String: PortableTokenValue]
+    {
+        guard let parts = value.objectValue, Set(parts.keys) == Set(names.map(\.0)) else {
+            throw DesignTokenError.invalidValue(path, "needs \(names.map(\.0).joined(separator: ", "))")
+        }
+        var values: [String: PortableTokenValue] = [:]
+        for (key, type) in names {
+            let part = parts[key]!
+            if let alias = Self.alias(part) {
+                values[key] = try token(alias, stack: stack + [path], expected: type)
+            } else {
+                values[key] = try Self.literal(part, type: type, path: "\(path).\(key)", pxPerRem: pxPerRem)
+            }
+        }
+        return values
+    }
+
     mutating func token(_ path: String, stack: [String], expected: String?) throws -> PortableTokenValue {
         guard let entry = raw[path] else { throw DesignTokenError.missingAlias(path) }
         if stack.contains(path) { throw DesignTokenError.aliasCycle(path) }
@@ -250,18 +271,7 @@ private struct Resolution {
         if let alias = Self.alias(entry.value) {
             resolved = try token(alias, stack: stack + [path], expected: entry.type)
         } else if entry.type == "typography" {
-            guard let parts = entry.value.objectValue, Set(parts.keys) == Set(Self.typographyParts.map(\.0)) else {
-                throw DesignTokenError.invalidValue(path, "typography needs fontFamily, fontSize, fontWeight, letterSpacing, lineHeight")
-            }
-            var values: [String: PortableTokenValue] = [:]
-            for (key, type) in Self.typographyParts {
-                let part = parts[key]!
-                if let alias = Self.alias(part) {
-                    values[key] = try token(alias, stack: stack + [path], expected: type)
-                } else {
-                    values[key] = try Self.literal(part, type: type, path: "\(path).\(key)", pxPerRem: pxPerRem)
-                }
-            }
+            let values = try composite(entry.value, Self.typographyParts, path: path, stack: stack)
             guard case .fontFamily(let family) = values["fontFamily"],
                   case .dimension(let size) = values["fontSize"],
                   case .fontWeight(let weight) = values["fontWeight"],
@@ -271,6 +281,13 @@ private struct Resolution {
             }
             resolved = .typography(TypographyStyle(fontFamily: family, fontSize: size, fontWeight: weight,
                                                    letterSpacing: spacing, lineHeight: lineHeight))
+        } else if entry.type == "border" {
+            let values = try composite(entry.value, Self.borderParts, path: path, stack: stack)
+            guard case .color(let color) = values["color"], case .dimension(let width) = values["width"],
+                  case .strokeStyle(let style) = values["style"] else {
+                throw DesignTokenError.invalidValue(path, "border components")
+            }
+            resolved = .border(BorderStyle(color: color, width: width, style: style))
         } else {
             resolved = try Self.literal(entry.value, type: entry.type, path: path, pxPerRem: pxPerRem)
         }

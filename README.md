@@ -5,7 +5,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 | Import | Use |
 |---|---|
 | `DesignTokensCore` | Portable DTCG subset, contexts, aliases and values. Use `resolvePortable`. `DTCGResolver.foundation(colors:)` reads the Graphics-Design foundation scale. |
-| `DocumentStyles` | Theme roles, overrides, validation, CSS and Typst projections. `PageStyle` sets paper, margins, columns, headers and footers beside the theme: [Docs/PageStyle.md](Docs/PageStyle.md). Resource evidence is experimental SPI. |
+| `DocumentStyles` | Theme roles, overrides, validation, CSS and Typst projections. `PageStyle` sets paper, margins, columns, headers and footers beside the theme and is edited in Page Studio (`PageStudioView` in `DocumentStylesUI`): [Docs/PageStyle.md](Docs/PageStyle.md). Resource evidence is experimental SPI. |
 | `DocumentStyleTokens` | Map typography token paths to role resources. Compile a style project (DTCG source, resource bindings, styles, role assignments) into a theme plus bound font faces and tiles, project it to CSS and Typst, and edit, save and reopen it. |
 | `DesignTokens` | Enable `FontResolution` explicitly to use the compatibility facade, `Theme`, `TokenValue`, `resolve(context:)` and CT-D01 bindings. |
 | `DocumentMedia` | Motifs from optional offline providers (Swift-Illustrations, Swift-Stickers): a stored `MediaReference` (provider ID, ID, revision, variant), a `MediaRegistry` that reports availability, and `OfflineMediaProvider` for a folder with `media-provider.json`, license, provenance and digests. A missing provider keeps the reference; styles never name, replace or recolor a motif. Contract: [Docs/DocumentMedia.md](Docs/DocumentMedia.md) (collections, revisions, digests, admission status, search and preview; every miss has its own state). |
@@ -27,7 +27,9 @@ print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. See [the diagram profile](Docs/DiagramProfile.md).
 
-`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md).
+Chart hosts add `ChartScaleProfile.v1` for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
+
+`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS or Typst drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md).
 
 ## Local checks
 
@@ -49,6 +51,7 @@ swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol <out-dir>
 swift run --package-path Clients/8-FontPacks font-packs <out-dir>
 Scripts/check-resource-delivery.sh <new work-dir>
 Scripts/check-diagram-profile.sh <out-dir> [<Swift-Styles commit on GitHub>]
+Scripts/check-chart-scales.sh <out-dir> [<Swift-Styles commit on GitHub>]
 swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol <out-dir> --font-root <Swift-Fonts checkout> # macOS only
 Scripts/render-petrol.sh <out-dir> <Swift-Fonts checkout at 3bc747f>
 Scripts/check-page-style.sh <out-dir>

@@ -41,12 +41,30 @@ The four roles need theme format 5. A theme that doesn't set them keeps its form
 
 `DocumentStyleRole` has four new cases. A `switch` over it without `default` needs them.
 
+## Library and studio
+
+- `PageStyleLibrary` keeps personal page styles as JSON files next to the built-in ones. It never writes a built-in style, a file another window saved in the meantime or a file it can't read.
+- `PageStudio` in `DocumentStyles` is the state of a studio window without a user interface: a draft with undo for each style, the reason why a draft isn't valid, duplicate, save, revert, remove and import.
+- `PageSketch` places columns, header, footer and watermark of sample pages, so that a preview needs no typesetter. The text is a placeholder and fonts are the system's idea of the theme. The PDF is the reference.
+- `PageStudioView` in `DocumentStylesUI` is the window for Apple platforms: styles on the left, sample pages as spreads in the middle, settings on the right. The host gives it the theme and the title of the document.
+
+```swift
+let library = try PageStyleLibrary.forApplication("Reader/Page Styles")
+PageStudioView(model: PageStudioModel(library: library, selection: current.id, theme: theme))
+```
+
+`setSides(_:)` turns a two-sided style into a one-sided one: it drops the bands of verso pages and starts chapters on a new page instead of recto.
+
+A document that names a personal style needs it in the library of the computer that prints it. The library doesn't copy styles into documents.
+
 ## Check
 
 `Scripts/check-page-style.sh <out-dir>` writes four samples through client 11, compiles them with Typst and measures paper, text area, headers, footers, empty pages, cover and watermark.
 
+On macOS, client 6 opens a Page Studio window. It checks duplicate, undo and save with the keyboard, that an invalid style and a second window's save are refused and that every setting has an accessible name, and writes a screenshot per section.
+
 ## Limits
 
 - Typst is the only target so far. CSS Paged Media, LaTeX, DOCX and ODT have no page style yet.
-- There is no studio for page styles, no library for personal ones and no change of single values per document.
+- A document names a page style as a whole. It can't change single values of it.
 - Landscape pages or other columns in the middle of a document, bleed, images as watermarks and gradients as page backgrounds are not in the model.

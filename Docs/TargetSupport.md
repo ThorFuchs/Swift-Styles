@@ -3,8 +3,8 @@
 A role permits a set of properties. Not every target can write all of them, and a value that a theme sets must not disappear without a word. `ThemeTarget` answers the question for each pair of role and property:
 
 ```swift
-ThemeTarget.typst.support(for: .leading, of: .quote)
-// .unsupported("The Typst module sets the line height only for paragraphs and headings.")
+ThemeTarget.typst.support(for: .alignment, of: .listItem)
+// .unsupported("The Typst module doesn't align this role.")
 
 for loss in resolvedTheme.losses(in: .typst) {
     print(loss.role.rawValue, loss.property.rawValue, loss.reason)
@@ -25,16 +25,16 @@ A compiled style project turns each loss into the warning `property-not-supporte
 
 | Target | Applied | External | Unsupported |
 | --- | --- | --- | --- |
-| CSS | 244 | 0 | 23 |
-| Typst | 171 | 25 | 71 |
+| CSS | 285 | 0 | 23 |
+| Typst | 253 | 25 | 30 |
 
-`ThemeTargetSupportTests` sets all 267 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+`ThemeTargetSupportTests` sets all 308 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 
 Header, footer, page number and watermark account for 20 of these properties. The Typst module of the [page style](PageStyle.md) writes them, and a second test checks that each one reaches it. The style sheet has no pages, so CSS drops them.
 
 ## Limits
 
-- The test compares generated source, not rendered pages. A rule also needs matching markup from the document writer.
+- The test compares generated source, not rendered pages. A rule also needs matching markup from the document writer. For alerts and task boxes that is described in [Typst elements](TypstElements.md).
 - It sets one value per property. A target that accepts some values of a property and not others counts as `applied`.
 - `theme.typ` is covered. The wrapper `style.typ` of the document profile sets the space above tables and the table rules itself.
 - Native views and the diagram renderers have their own projectors in other packages and aren't covered.

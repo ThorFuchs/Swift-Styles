@@ -8,7 +8,7 @@ import Foundation
 /// One token as the studios list it.
 public struct StudioToken: Equatable, Sendable, Identifiable {
     public enum Kind: String, Equatable, Sendable {
-        case color, dimension, typography, number, other
+        case color, dimension, typography, number, border, other
     }
 
     /// Where an edit for one mode goes: the base sets (shared by both modes) or a mode context.

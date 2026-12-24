@@ -59,11 +59,27 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
     /// DTCG `dimension` tokens for the space around the block.
     public var spaceBefore: StyleField<TokenPath>
     public var spaceAfter: StyleField<TokenPath>
+    /// DTCG `dimension` tokens for the space inside the box: above and below the content, and beside it.
+    public var paddingBlock: StyleField<TokenPath>
+    public var paddingInline: StyleField<TokenPath>
+    /// A DTCG `border` token for every side that has none of its own.
+    public var border: StyleField<TokenPath>
+    /// DTCG `border` tokens for one side. They win over `border` from any style in the chain.
+    public var borderTop: StyleField<TokenPath>
+    public var borderEnd: StyleField<TokenPath>
+    public var borderBottom: StyleField<TokenPath>
+    public var borderStart: StyleField<TokenPath>
+    /// A DTCG `dimension` token for the rounded corners.
+    public var radius: StyleField<TokenPath>
 
     public init(
         inherits: String? = nil, typography: StyleField<TokenPath> = .inherit, font: StyleField<String> = .inherit,
         foreground: StyleField<TokenPath> = .inherit, surface: StyleField<String> = .inherit,
-        spaceBefore: StyleField<TokenPath> = .inherit, spaceAfter: StyleField<TokenPath> = .inherit
+        spaceBefore: StyleField<TokenPath> = .inherit, spaceAfter: StyleField<TokenPath> = .inherit,
+        paddingBlock: StyleField<TokenPath> = .inherit, paddingInline: StyleField<TokenPath> = .inherit,
+        border: StyleField<TokenPath> = .inherit, borderTop: StyleField<TokenPath> = .inherit,
+        borderEnd: StyleField<TokenPath> = .inherit, borderBottom: StyleField<TokenPath> = .inherit,
+        borderStart: StyleField<TokenPath> = .inherit, radius: StyleField<TokenPath> = .inherit
     ) {
         self.inherits = inherits
         self.typography = typography
@@ -72,10 +88,19 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         self.surface = surface
         self.spaceBefore = spaceBefore
         self.spaceAfter = spaceAfter
+        self.paddingBlock = paddingBlock
+        self.paddingInline = paddingInline
+        self.border = border
+        self.borderTop = borderTop
+        self.borderEnd = borderEnd
+        self.borderBottom = borderBottom
+        self.borderStart = borderStart
+        self.radius = radius
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case inherits, typography, font, foreground, surface, spaceBefore, spaceAfter
+        case paddingBlock, paddingInline, border, borderTop, borderEnd, borderBottom, borderStart, radius
     }
 
     public init(from decoder: any Decoder) throws {
@@ -87,6 +112,14 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         surface = try c.decodeField(String.self, forKey: .surface)
         spaceBefore = try c.decodeField(TokenPath.self, forKey: .spaceBefore)
         spaceAfter = try c.decodeField(TokenPath.self, forKey: .spaceAfter)
+        paddingBlock = try c.decodeField(TokenPath.self, forKey: .paddingBlock)
+        paddingInline = try c.decodeField(TokenPath.self, forKey: .paddingInline)
+        border = try c.decodeField(TokenPath.self, forKey: .border)
+        borderTop = try c.decodeField(TokenPath.self, forKey: .borderTop)
+        borderEnd = try c.decodeField(TokenPath.self, forKey: .borderEnd)
+        borderBottom = try c.decodeField(TokenPath.self, forKey: .borderBottom)
+        borderStart = try c.decodeField(TokenPath.self, forKey: .borderStart)
+        radius = try c.decodeField(TokenPath.self, forKey: .radius)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -98,6 +131,14 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         try c.encodeField(surface, forKey: .surface)
         try c.encodeField(spaceBefore, forKey: .spaceBefore)
         try c.encodeField(spaceAfter, forKey: .spaceAfter)
+        try c.encodeField(paddingBlock, forKey: .paddingBlock)
+        try c.encodeField(paddingInline, forKey: .paddingInline)
+        try c.encodeField(border, forKey: .border)
+        try c.encodeField(borderTop, forKey: .borderTop)
+        try c.encodeField(borderEnd, forKey: .borderEnd)
+        try c.encodeField(borderBottom, forKey: .borderBottom)
+        try c.encodeField(borderStart, forKey: .borderStart)
+        try c.encodeField(radius, forKey: .radius)
     }
 }
 

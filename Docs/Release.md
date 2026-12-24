@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.2.0**: [release notes](Releases/0.2.0.md) with chart scales, page styles, boxes and single font packs on demand.
+
 **0.1.1** (issue #7): [release notes](Releases/0.1.1.md) with the opt-in [diagram profile](DiagramProfile.md). A fresh
 `FontResolution` graph now resolves Swift-Typography 0.3.2 (`6cbd07b`) inside the unchanged range, and
 `Scripts/check-graph.py` expects it. The rest of this file records the 0.1.0 candidate.
@@ -108,6 +110,7 @@ python3 Scripts/check-graph.py . fontresolution .build-fontresolution   # one Co
 | 8-FontPacks | Opt-in Sans pack from Fonts 0.3.1 with Typography 0.3.1; revision evidence from its own resolution; `sans.rounded`. |
 | 9-Foundation | The foundation with Swift-Color's catalogue, compared path by path with Graphics-Design. |
 | 11-PageStyle | The built-in page styles as Typst projects; `Scripts/check-page-style.sh` measures the pages. |
+| 12-ChartScales | Chart scale colours, with and without `FontResolution`; `Scripts/check-chart-scales.sh` compares them with the recorded values. |
 
 ## Migration notes for consumers
 
