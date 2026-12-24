@@ -99,15 +99,35 @@ PageStudioView(model: PageStudioModel(library: library, selection: current.id, t
 
 A document that names a personal style needs it in the library of the computer that prints it. The library doesn't copy styles into documents.
 
+## Word and OpenDocument
+
+`DOCXPageProjector` and `ODTPageProjector` write the parts of a file that belong to its pages. The text, the other styles and the package stay with the program that writes the document.
+
+```swift
+let word = try DOCXPageProjector.parts(for: BuiltinPageStyles.book, theme: theme, info: info)
+word.files                                             // headers and footers, for word/
+word.sectionProperties(.chapter, isFirst: true)        // w:sectPr at the end of a chapter
+let text = try ODTPageProjector.parts(for: BuiltinPageStyles.book, theme: theme, info: info)
+text.automaticStyles + text.masterStyles               // for styles.xml
+text.chapterMaster                                     // style:master-page-name of a chapter's heading
+```
+
+- In DOCX the cover and each chapter that starts on a new page are sections. In ODT the paragraph that starts them names a master page. Client 11 writes a small file of each kind.
+- Titles in headers come from paragraphs with Word's `heading 1` to `heading 6` or from `text:h` with its outline level.
+- The page color is a shape behind the text in DOCX, because Word prints the document's background only if asked to. The watermark is a shape of the kind Word writes itself. In ODT both are the page's background.
+- Theme fonts are named, not embedded. System fonts become Times New Roman, Arial or Courier New.
+- `losses` lists what differs. A medium weight becomes regular and a semibold one bold. The pages that Word and LibreOffice insert before a recto chapter stay white, without header or watermark. The number of pages is counted, whatever the first number is. Before the first section of a chapter, Word shows another section's title and LibreOffice the chapter's.
+
 ## Check
 
-`Scripts/check-page-style.sh <out-dir> [target …]` writes four samples through client 11, turns them into PDF with Typst, LuaLaTeX, WeasyPrint and Chromium and measures paper, text area, columns, headers, footers, empty pages, cover and watermark. The same measurements apply to every target, except where the table above names a difference.
+`Scripts/check-page-style.sh <out-dir> [target …]` writes four samples through client 11, turns them into PDF with Typst, LuaLaTeX, WeasyPrint, Chromium and, for DOCX and ODT, LibreOffice and measures paper, text area, columns, headers, footers, empty pages, cover and watermark. The same measurements apply to every target, except where the table above names a difference.
 
 On macOS, client 6 opens a Page Studio window. It checks duplicate, undo and save with the keyboard, that an invalid style and a second window's save are refused and that every setting has an accessible name, and writes a screenshot per section.
 
 ## Limits
 
-- DOCX and ODT have no page style yet.
+- The Word parts were checked with LibreOffice 24.2 only, not with Word itself.
+- LibreOffice shows the running header and footer on an opener that comes right after the cover of a DOCX file. In ODT the opener is right.
 - LaTeX writes a medium weight as regular and a semibold one as bold, and reports it. The package was checked with TeX Live 2023 only.
 - In classes with `\chapter`, LaTeX starts a chapter on a new page even if the page style lets it run on.
 - A document names a page style as a whole. It can't change single values of it.

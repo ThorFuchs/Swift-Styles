@@ -136,12 +136,18 @@ import Testing
         labels.footer = PageRunningText(PageBand(center: [.pageNumber]))
         let options = CSSPageOptions(info: .init(title: "Title", date: "Today"))
         func sources(_ theme: ResolvedTheme) throws -> [String] {
+            // Word processors have no medium weight. The projectors say so.
+            let word = try DOCXPageProjector.parts(for: style, theme: theme, info: options.info)
+            let text = try ODTPageProjector.parts(for: style, theme: theme, info: options.info)
             // CSS has one look for each place, so the number stands alone there.
             return [
                 try TypstPageProjector.module(for: style, theme: theme).source,
                 try LaTeXPageProjector.package(for: style, theme: theme).source,
                 try CSSPageProjector.stylesheet(for: style, theme: theme, options: options).source
                     + CSSPageProjector.stylesheet(for: labels, theme: theme, options: options).source,
+                word.files.map(\.xml).joined() + word.losses.map(\.part).joined(),
+                text.automaticStyles + text.pictures.map { String(decoding: $0.data, as: UTF8.self) }.joined()
+                    + text.losses.map(\.part).joined(),
             ]
         }
         let plain = try sources(Self.theme())
