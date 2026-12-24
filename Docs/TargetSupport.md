@@ -29,7 +29,7 @@ A compiled style project turns each loss into the warning `property-not-supporte
 | Typst | 253 | 75 | 30 |
 | LaTeX | 264 | 75 | 19 |
 | Word (`docx`) | 268 | 75 | 15 |
-| OpenDocument (`odt`) | 264 | 75 | 19 |
+| OpenDocument (`odt`) | 268 | 75 | 15 |
 
 `ThemeTargetSupportTests` sets all 358 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 

@@ -41,6 +41,7 @@ The projectors write named styles. Someone who opens the document finds them in 
 | `Grid` | A table | Word only |
 | `Table`, `HeaderCell`, `BodyCell` | A table and its cells | OpenDocument only |
 | `Bullet`, `NumberDot`, `NumberParen`, `Task` | Lists | OpenDocument only |
+| `BoxBullet`, `BoxNumberDot`, `BoxNumberParen` | Lists directly in a box | OpenDocument only |
 
 ## What the writer does
 
@@ -55,13 +56,20 @@ The projectors write named styles. Someone who opens the document finds them in 
 <w:pPr><w:ind w:left="indent" w:hanging="hanging"/></w:pPr> <!-- then runProperties -->
 ```
 
-A list inside a box adds the `indent` of the box. A task has no marker. In Word its paragraph is only indented, in OpenDocument it stands in the list `Task`.
+A list inside a box adds the `indent` of the box. Its paragraphs keep the style of the box, and both programs draw the box from the start of the first line, not from the indent. So that the box stays in one piece, let the first line hang by the whole `indent` of the list:
+
+- In Word align the marker left and start every other paragraph of the item with a tab.
+- In OpenDocument use the list styles `BoxBullet`, `BoxNumberDot` and `BoxNumberParen`. They put nothing after the marker, so every paragraph of the item starts with a tab, and its style has a tab stop at the `indent` of the box.
+
+A list inside such a list moves its box to the right.
+
+A task has no marker. In Word its paragraph is only indented, in OpenDocument it stands in the list `Task`.
 
 **Tables.** In Word a table has no space around it. The writer puts an empty paragraph with an exact line height before and after it, as high as `layout.tableBefore` less the paragraph gap and `layout.tableAfter`. The `w:tblLook` of the table needs `w:firstRow="1"`.
 
 **Figures.** `layout.figureWidths` limits the width of pictures and diagrams.
 
-**Formulas in Word.** The runs of an equation take `mathProperties` and the paragraph `mathAlignment`.
+**Formulas.** In Word the runs of an equation take `mathProperties` and the paragraph `mathAlignment`. In OpenDocument a formula is an object that knows nothing of the text around it. The writer wraps its MathML content, inside `semantics`, in an `mstyle` element with the attributes of `mathProperties`.
 
 **The paper.** Word shows `background` on the screen and prints it only if asked to. The parts of a page style bring a color that Word prints, so with a page style the writer leaves out `background`, `settings` and `pageProperties` of the theme.
 
@@ -74,7 +82,7 @@ A list inside a box adds the `indent` of the box. A task has no marker. In Word 
 - A medium weight becomes regular and a semibold one bold.
 - Word draws lines up to 12 points wide and up to 31 points away from the text. Wider ones are narrowed.
 - In Word the box around words has the same line on all sides. A line on some sides only is left out.
-- Formulas use the math font of the program. In OpenDocument a formula is an object with its own size and color.
+- Formulas use the math font of the program. In OpenDocument a formula in a heading or a colored box keeps the size and color of the body text, unless the theme sets its own.
 - Numbers with a leading zero are written in a form that LibreOffice knows. Other programs may count 1, 2, 3.
 
 ## Check

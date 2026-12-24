@@ -93,6 +93,24 @@ import Testing
         #expect(word.directProperties["Strikethrough"] == nil)
     }
 
+    @Test func listsInABoxHangByTheWholeIndent() throws {
+        let parts = ODTThemeProjector.parts(for: try Self.theme([]))
+        let list = try #require(
+            parts.styles.components(separatedBy: "<text:list-style style:name=\"BoxNumberDot\">").dropFirst().first?
+                .components(separatedBy: "</text:list-level-style-number>").first)
+        let indent = parts.layout.orderedList.indent
+        #expect(parts.layout.orderedList.hanging < indent)
+        #expect(list.contains("text:label-followed-by=\"nothing\""))
+        #expect(list.contains("fo:text-indent=\"-\(Int(indent))pt\" fo:margin-left=\"\(Int(indent))pt\""), "\(list)")
+    }
+
+    @Test func formulasInOpenDocumentTakeColorAndSize() throws {
+        let parts = ODTThemeProjector.parts(
+            for: try Self.theme([ThemeRoleStyle(role: .displayMath, foregroundRef: "color/line")]))
+        #expect(parts.mathProperties["DisplayMath"]?.contains(" mathcolor=\"#AA0000\" mathsize=\"") == true)
+        #expect(parts.mathProperties["InlineMath"]?.contains("#AA0000") == false)
+    }
+
     @Test func boxesStayInWhatWordCanDraw() throws {
         let theme = try Self.theme([
             ThemeRoleStyle(

@@ -12,7 +12,9 @@ import Foundation
 /// 4. puts ``settings`` in the configuration settings of `settings.xml`,
 /// 5. gives paragraphs, characters, lists and tables the style names in
 ///    `Docs/OfficeElements.md`,
-/// 6. takes the distances that no style can hold from ``layout``.
+/// 6. takes the distances that no style can hold from ``layout``,
+/// 7. wraps the content of a formula in a MathML `mstyle` with
+///    ``mathProperties``.
 public struct ODTThemeParts: Equatable, Sendable {
     /// Elements for `office:styles`.
     public let styles: String
@@ -26,6 +28,10 @@ public struct ODTThemeParts: Equatable, Sendable {
     public let settings: String
     /// Attributes for `style:page-layout-properties`: the color of the paper.
     public let pageProperties: String
+    /// Attributes for an `mstyle` element around the content of a formula, by
+    /// the ID `InlineMath` or `DisplayMath`. A formula is an object of its own
+    /// and doesn't take the color and the size of the text around it.
+    public let mathProperties: [String: String]
     public let layout: OfficeThemeLayout
     /// The families the styles name. A word processor replaces one that isn't
     /// installed.
@@ -46,12 +52,21 @@ public enum ODTThemeProjector {
 
         func write() -> ODTThemeParts {
             let paper = office.paper
+            let base = office.base
+            var math: [String: String] = [:]
+            for (id, role) in [("InlineMath", DocumentStyleRole.inlineMath), ("DisplayMath", .displayMath)] {
+                let style = office.style(role)
+                math[id] =
+                    ((style.foreground?.hex ?? base.color).map { " mathcolor=\"\($0)\"" } ?? "")
+                    + ((style.size?.points ?? base.size).map { " mathsize=\"\(points($0))\"" } ?? "")
+            }
             return ODTThemeParts(
                 styles: styles(), tableStyles: tables(),
                 settings: "<config:config-item config:name=\"AddParaTableSpacing\" config:type=\"boolean\">false</config:config-item>",
                 pageProperties: paper == "#FFFFFF"
                     ? ""
                     : "fo:background-color=\"\(paper)\" draw:fill=\"solid\" draw:fill-color=\"\(paper)\" draw:background-size=\"full\"",
+                mathProperties: math,
                 layout: office.layout(), families: office.families, diagnostics: office.diagnostics)
         }
 
@@ -61,7 +76,7 @@ public enum ODTThemeProjector {
                 "<style:default-style style:family=\"paragraph\"><style:paragraph-properties fo:margin-top=\"0pt\" fo:margin-bottom=\"0pt\"/>"
                 + "<style:text-properties\(text(.init(font: base.font, size: base.size, color: base.color)))/></style:default-style>\n"
             for var style in office.paragraphs() {
-                // The formula is an object, so only its place and its box are the paragraph's.
+                // The formula is an object with `mathProperties`, so only its place and its box are the paragraph's.
                 if style.id == "DisplayMath" {
                     style.look = base
                     style.lineHeight = base.size! * office.leading
@@ -164,13 +179,17 @@ public enum ODTThemeProjector {
         func lists() -> String {
             var xml = ""
             let layout = office.layout()
-            for (name, suffix, role) in [
-                ("Bullet", "", DocumentStyleRole.unorderedMarker), ("NumberDot", ".", .orderedMarker),
-                ("NumberParen", ")", .orderedMarker),
+            for (name, suffix, role, isBoxed) in [
+                ("Bullet", "", DocumentStyleRole.unorderedMarker, false), ("NumberDot", ".", .orderedMarker, false),
+                ("NumberParen", ")", .orderedMarker, false), ("BoxBullet", "", .unorderedMarker, true),
+                ("BoxNumberDot", ".", .orderedMarker, true), ("BoxNumberParen", ")", .orderedMarker, true),
             ] {
                 let marker = office.marker(role)
                 let list = role == .unorderedMarker ? layout.unorderedList : layout.orderedList
                 let kind = role == .unorderedMarker ? "bullet" : "number"
+                // A box starts where the first line does. So in a box the lines hang by the whole indent, and the
+                // writer sets the tab, whose place depends on the box.
+                let hangs = isBoxed && list.hanging > 0
                 xml += "<text:list-style style:name=\"\(name)\">"
                 for level in 1...10 {
                     let left = points(Double(level) * list.indent)
@@ -179,13 +198,15 @@ public enum ODTThemeProjector {
                         ? "text:style-name=\"BulletMarker\" text:bullet-char=\"\(marker.bullet)\""
                         : "text:style-name=\"NumberMarker\" style:num-format=\"\(format(marker.kind))\" style:num-suffix=\"\(suffix)\""
                     let follow =
-                        list.hanging == 0
+                        hangs
+                        ? "text:label-followed-by=\"nothing\""
+                        : list.hanging == 0
                         ? "text:label-followed-by=\"space\""
                         : "text:label-followed-by=\"listtab\" text:list-tab-stop-position=\"\(left)\""
                     xml +=
                         "<text:list-level-style-\(kind) text:level=\"\(level)\" \(label)>"
                         + "<style:list-level-properties text:list-level-position-and-space-mode=\"label-alignment\"\(list.hanging == 0 ? "" : " fo:text-align=\"end\"")>"
-                        + "<style:list-level-label-alignment \(follow) fo:text-indent=\"\(points(-list.hanging))\" fo:margin-left=\"\(left)\"/>"
+                        + "<style:list-level-label-alignment \(follow) fo:text-indent=\"\(points(-(hangs ? list.indent : list.hanging)))\" fo:margin-left=\"\(left)\"/>"
                         + "</style:list-level-properties></text:list-level-style-\(kind)>"
                 }
                 xml += "</text:list-style>\n"

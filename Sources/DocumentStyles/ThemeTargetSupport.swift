@@ -132,7 +132,7 @@ extension ThemeTarget {
     }
 
     /// Word and OpenDocument have nearly the same styles. They differ in formulas:
-    /// Word's are text, OpenDocument's are objects with a look of their own.
+    /// Word's are text, OpenDocument's are objects that take only a color and a size.
     private static func office(
         _ property: DocumentStyleProperty, of role: DocumentStyleRole, program: String
     ) -> ThemePropertySupport {
@@ -146,10 +146,6 @@ extension ThemeTarget {
             return .unsupported("Boxes in \(program) have square corners.")
         case (.inlineMath, .font), (.displayMath, .font):
             return .unsupported("\(program) sets formulas in its math font.")
-        case (.inlineMath, _) where program == "OpenDocument",
-            (.displayMath, .foreground) where program == "OpenDocument",
-            (.displayMath, .size) where program == "OpenDocument":
-            return .unsupported("A formula in OpenDocument is an object that doesn't take the styles of the text.")
         default: return .applied
         }
     }

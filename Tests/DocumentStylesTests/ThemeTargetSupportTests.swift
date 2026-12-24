@@ -111,7 +111,8 @@ import Testing
     }
 
     static func differs(_ a: ODTThemeParts, _ b: ODTThemeParts) -> Bool {
-        [a.styles, a.tableStyles, a.pageProperties] != [b.styles, b.tableStyles, b.pageProperties] || a.layout != b.layout
+        [a.styles, a.tableStyles, a.pageProperties] != [b.styles, b.tableStyles, b.pageProperties]
+            || a.mathProperties != b.mathProperties || a.layout != b.layout
     }
 
     @Test func theTableMatchesWhatTheProjectorsWrite() throws {
@@ -147,7 +148,7 @@ import Testing
             }
         }
         #expect(total == 358)
-        #expect(applied == [.css: 285, .typst: 253, .latex: 264, .docx: 268, .odt: 264])
+        #expect(applied == [.css: 285, .typst: 253, .latex: 264, .docx: 268, .odt: 268])
     }
 
     @Test func thePageProjectorsWriteThePageRoles() throws {
