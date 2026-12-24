@@ -64,13 +64,15 @@ public final class PageStudioModel {
     /// Why the draft can't be saved, in words.
     public var problem: String? { studio.draft.problem.map(Self.describe) }
 
-    /// The page style as a binding. Edits with the same field name that follow one another are one
-    /// undo step.
-    func binding(_ field: String? = nil) -> Binding<PageStyle> {
-        Binding(
-            get: { @MainActor in self.studio.style },
-            set: { @MainActor style in self.edit(field) { $0 = style } })
+    /// The page style, where setting it is an edit.
+    private var edited: PageStyle {
+        get { style }
+        set { edit { $0 = newValue } }
     }
+
+    /// The page style as a binding. It goes through a key path, because Swift 6.3.3 crashes on a
+    /// main actor closure that takes a value as large as a page style.
+    func binding() -> Binding<PageStyle> { Bindable(self).edited }
 
     /// Makes the edits of `change`, which go through a nested binding, part of the undo step of a
     /// text field.

@@ -215,6 +215,11 @@ private struct PageSettings: View {
             })
     }
 
+    /// Makes the letters typed in a field one undo step.
+    private func typed(_ field: String, _ text: Binding<String>) -> Binding<String> {
+        Binding(get: { text.wrappedValue }, set: { words in model.typing(field) { text.wrappedValue = words } })
+    }
+
     private var customSize: (width: Binding<PageLength>, height: Binding<PageLength>) {
         (
             Binding(
@@ -229,10 +234,10 @@ private struct PageSettings: View {
     var body: some View {
         let style = model.style
         Section("Page Style") {
-            TextField("Name", text: model.binding("name").name)
+            TextField("Name", text: typed("name", model.binding().name))
                 .accessibilityLabel("Name")
                 .accessibilityIdentifier("page.name")
-            TextField("Description", text: model.binding("summary").summary, axis: .vertical)
+            TextField("Description", text: typed("summary", model.binding().summary), axis: .vertical)
                 .accessibilityLabel("Description")
         }
         Section("Paper") {
