@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writes every case for every target: typst/, latex/, weasyprint/ and chromium/, each with one folder per case.
+// Writes every case for every target: typst/, latex/, weasyprint/, chromium/, docx/ and odt/, each with one folder
+// per case. The folders of docx/ and odt/ hold the unpacked document.
 import DocumentStyles
 import Foundation
 
@@ -18,7 +19,7 @@ enum Block {
 }
 
 let sentence = "A page style says where the text stands and what is around it. It belongs to the document. "
-let paragraph = String(repeating: sentence, count: 4)
+let sample = String(repeating: sentence, count: 4)
 
 func write(_ name: String, _ style: PageStyle, cover: String? = nil, info: PageDocumentInfo, blocks: [Block]) throws {
     // The stored form is what gets rendered.
@@ -26,14 +27,18 @@ func write(_ name: String, _ style: PageStyle, cover: String? = nil, info: PageD
     func save(_ target: String, _ files: [String: String]) throws {
         let folder = out.appendingPathComponent("\(target)/\(name)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for (file, text) in files { try Data(text.utf8).write(to: folder.appendingPathComponent(file)) }
+        for (file, text) in files {
+            let url = folder.appendingPathComponent(file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url)
+        }
     }
     func text(_ block: (Block) -> String) -> String { blocks.map(block).joined() }
 
     let typst = text {
         switch $0 {
         case .heading(let level, let title): String(repeating: "=", count: level) + " \(title)\n\n"
-        case .paragraphs(let count): String(repeating: paragraph + "\n\n", count: count)
+        case .paragraphs(let count): String(repeating: sample + "\n\n", count: count)
         case .line(let words): words + "\n\n"
         case .pageBreak: "#pagebreak()\n"
         }
@@ -52,7 +57,7 @@ func write(_ name: String, _ style: PageStyle, cover: String? = nil, info: PageD
     let latex = text {
         switch $0 {
         case .heading(let level, let title): "\\\(["section", "subsection"][level - 1])*{\(title)}\n\n"
-        case .paragraphs(let count): String(repeating: paragraph + "\n\n", count: count)
+        case .paragraphs(let count): String(repeating: sample + "\n\n", count: count)
         case .line(let words): words + "\n\n"
         case .pageBreak: "\\clearpage\n"
         }
@@ -83,7 +88,7 @@ func write(_ name: String, _ style: PageStyle, cover: String? = nil, info: PageD
         }
         switch block {
         case .heading(let level, let title): html += "<h\(level)>\(title)</h\(level)>\n"
-        case .paragraphs(let count): html += String(repeating: "<p>\(paragraph)</p>\n", count: count)
+        case .paragraphs(let count): html += String(repeating: "<p>\(sample)</p>\n", count: count)
         case .line(let words): html += "<p>\(words)</p>\n"
         case .pageBreak: html += "<div style=\"break-after: page\"></div>\n"
         }
@@ -102,6 +107,8 @@ func write(_ name: String, _ style: PageStyle, cover: String? = nil, info: PageD
                 "losses.txt": sheet.losses.map { "\($0.part): \($0.reason)\n" }.joined(),
             ])
     }
+    try save("docx", docx(style, cover: cover, info: info, blocks: blocks))
+    try save("odt", odt(style, cover: cover, info: info, blocks: blocks))
 }
 
 let book = PageDocumentInfo(title: "Handbook “A\\B” #1", author: "A. Author")

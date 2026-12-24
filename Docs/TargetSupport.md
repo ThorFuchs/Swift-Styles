@@ -30,7 +30,7 @@ A compiled style project turns each loss into the warning `property-not-supporte
 
 `ThemeTargetSupportTests` sets all 308 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 
-Header, footer, page number and watermark account for 20 of these properties. The Typst module, the style sheet and the LaTeX package of the [page style](PageStyle.md) write them, and a second test checks that each one reaches them. What a program for CSS pages can't show is in `CSSPageStyleSheet.losses`.
+Header, footer, page number and watermark account for 20 of these properties. The Typst module, the style sheet, the LaTeX package and the Word and OpenDocument parts of the [page style](PageStyle.md) write them, and a second test checks that each one reaches them. What a program for CSS pages can't show is in `CSSPageStyleSheet.losses`.
 
 ## Limits
 

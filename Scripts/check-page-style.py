@@ -12,6 +12,8 @@ out = f"{sys.argv[1]}/{target}"
 print(f"== {target}")
 MM = 72 / 25.4
 failures = 0
+# LibreOffice reads both. It leaves inserted pages without color and watermark.
+office = target in ("docx", "odt")
 
 
 def check(name, ok, detail=""):
@@ -75,13 +77,17 @@ check("empty pages before the chapters", target == "chromium" or {openers[0] - 1
 check("empty pages have no header or footer", all(not book[i - 1].head and not book[i - 1].foot for i in blanks))
 check("cover without header and footer", not book[0].head and not book[0].foot)
 check("cover in the accent color", book[0].image.getpixel((2, 2)) == (0x17, 0x63, 0x6A), book[0].image.getpixel((2, 2)))
-check("pages in the paper color", book[1].image.getpixel((2, 2)) == (0xF8, 0xF7, 0xF2))
+check("pages in the paper color", book[2 if office else 1].image.getpixel((2, 2)) == (0xF8, 0xF7, 0xF2))
 for number, page in enumerate(book[1:], 2):
     if number in blanks:
         continue
     recto = number % 2 == 1
     left = inside if recto else outside
     check(f"book {number} text at the {'inside' if recto else 'outside'} margin", near(page.left, left), page.left)
+    if target == "docx" and number == 3:
+        # LibreOffice shows the running header on an opener right after the cover's section, in DOCX only.
+        check("book 3 text at the top margin", near(page.body[0][1], book[6].body[0][1]), page.body[0])
+        continue
     if number in openers:
         check(f"book {number} opener", not page.head and page.text(page.foot) == str(number)
               and near((page.foot[0][0] + page.foot[0][2]) / 2, left + (width - inside - outside) / 2))
@@ -97,8 +103,8 @@ for number, page in enumerate(book[1:], 2):
 # The draft: bound on the right, two columns, roman numbers from iv on a recto page, a watermark except on openers.
 draft = pages("draft", 24 * MM, 30 * MM)
 roman = "iv v vi vii viii ix x xi xii xiii xiv xv xvi xvii xviii".split()
-# CSS counts the pages, the others show the number of the last one.
-last = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv".split()[len(draft) - 1] if target in ("weasyprint", "chromium") else roman[len(draft) - 1]
+# CSS and word processors count the pages, the others show the number of the last one.
+last = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv".split()[len(draft) - 1] if target in ("weasyprint", "chromium") or office else roman[len(draft) - 1]
 for number, page in enumerate(draft, 1):
     if not page.body:
         check(f"draft {number} empty page", number % 2 == 0 and not page.head and not page.foot)
@@ -122,7 +128,8 @@ def marked(page):
 for number, page in enumerate(draft, 1):
     opener = page.text(page.body).startswith(("Basics", "Interlude", "Usage"))
     if target != "chromium":
-        check(f"draft {number} {'no ' if opener else ''}watermark", marked(page) != opener)
+        bare = opener or office and not page.body
+        check(f"draft {number} {'no ' if bare else ''}watermark", marked(page) != bare)
     else:
         check(f"draft {number} watermark", marked(page))
 check("no watermark in the book", not any(marked(p) for p in book[1:]))
@@ -133,9 +140,15 @@ check("A4 margins on every page", all(near(p.left, 22 * MM) and not p.head for p
 check("A4 numbers", [p.text(p.foot) for p in a4] == [str(i + 1) for i in range(len(a4))])
 letter = pages("letter", 72, 72)
 check("Letter landscape", near(letter[0].width, 792) and near(letter[0].height, 612))
-check("chapters at level 2", [p.text(p.head) for p in letter][0] == "Report"
-      and all(p.text(p.head) == "Report Part" for p in letter if "Part" in p.text(p.body)
-              or p is letter[-1]) or target == "chromium", [p.text(p.head) for p in letter])
+if office:
+    # Word looks ahead for a chapter, OpenDocument takes the title at the top of the page.
+    first = "Report Part" if target == "docx" else "Report Title"
+    check("chapters at level 2", [letter[0].text(letter[0].head), letter[-1].text(letter[-1].head)] == [first, "Report Part"],
+          [p.text(p.head) for p in letter])
+else:
+    check("chapters at level 2", [p.text(p.head) for p in letter][0] == "Report"
+          and all(p.text(p.head) == "Report Part" for p in letter if "Part" in p.text(p.body)
+                  or p is letter[-1]) or target == "chromium", [p.text(p.head) for p in letter])
 third = 72 + 2 * (792 - 144 + 18) / 3
 check("Letter third column", any(near(w[0], third) for w in letter[0].body), third)
 
