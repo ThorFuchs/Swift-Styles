@@ -166,4 +166,20 @@ private func aDiagramRoleReachesTheSharedReferenceFaces(_ expected: Reference) t
     let twice = Data(#"{"version":1,"status":"x","bindings":{"a.b":{"query":{"selector":"sans.source"}},"a..b":{"query":{"selector":"mono.default"}}}}"#.utf8)
     #expect(throws: DecodingError.self) { try JSONDecoder().decode(FontBindings.self, from: twice) }
 }
+
+/// Inter is in the Sans pack. Without it every role names the pack, and no other face steps in. Client 10 links it.
+@Test func theRoundedProfileNamesItsFontPack() throws {
+    let resolver = try FaceResolver.bundled(), profile = DiagramProfile.rounded
+    let roles = try profile.styleBindings().typographyRoles, bindings = try profile.fontBindings()
+    #expect(Set(bindings.bindings.keys) == Set(roles))
+    for context in contexts {
+        let theme = try profile.resolver().resolve(context: context)
+        #expect(try profile.styleBindings().shape(in: theme) == profile.styleBindings().shape(in: profile.resolver().resolveStrict(context: context)))
+        for role in roles {
+            #expect(throws: TypographyResolutionError.selection(role, .packNotLinked(familyID: "inter", pack: "sans"))) {
+                try theme.resolveTypography(role, bindings: bindings, resolver: resolver)
+            }
+        }
+    }
+}
 #endif

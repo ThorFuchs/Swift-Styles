@@ -29,6 +29,10 @@ for (name, context) in contexts {
     check(roles.allSatisfy { theme.typography($0) != nil }, "\(name): every role has a typography value, without a font provider")
 }
 
+let shape = try DiagramProfile.rounded.styleBindings().shape(in: DiagramProfile.rounded.resolver().resolveStrict())
+check(shape.markRadius > 0 && shape.node != nil, "the rounded profile has a shape", "\(shape)")
+check(try profile.styleBindings().shape(in: profile.resolver().resolveStrict()) == .plain, "\(profile.rawValue) has none")
+
 #if FontResolution
 let resolver = try FaceResolver.bundled()
 
@@ -107,6 +111,24 @@ do throws(TypographyResolutionError) {
     check(error == .selection(axis, .packNotLinked(familyID: "comfortaa", pack: "sans")), "sans.rounded needs the Sans pack", "\(error)")
 }
 #endif
+// The rounded profile: Inter for all eight roles with the Sans pack, a typed error without it.
+let round = DiagramProfile.rounded
+let roundFonts = try round.fontBindings()
+for (name, context) in contexts {
+    let theme = try round.resolver().resolve(context: context)
+    #if SansPack
+    let runs = try theme.resolveTypography(roles: roles, bindings: roundFonts, resolver: resolver)
+    check(runs.count == 8 && runs.allSatisfy { $0.face.faceID == "inter/regular" && $0.sizePoints == 12 },
+          "\(name): \(round.rawValue) draws Inter", "\(runs.map(\.face.faceID))")
+    #else
+    do throws(TypographyResolutionError) {
+        let face = try theme.resolveTypography(axis, bindings: roundFonts, resolver: resolver).face
+        check(false, "\(name): \(round.rawValue) needs the Sans pack", "resolved \(face.faceID)")
+    } catch {
+        check(error == .selection(axis, .packNotLinked(familyID: "inter", pack: "sans")), "\(name): \(round.rawValue) needs the Sans pack", "\(error)")
+    }
+    #endif
+}
 // Identity as Swift-Fonts 0.3.0 published it.
 let quicksand = "39c9b64223561f56aaff6062a6f04063c4fc86809ad6768722c06614d977e1cc"
 #if SansPack

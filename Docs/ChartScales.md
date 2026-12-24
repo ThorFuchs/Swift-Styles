@@ -38,6 +38,9 @@ colour is a straight line in OKLab. [values.tsv](ChartScales/values.tsv) lists e
 sRGB: 3 categories, 5 sequential, 7 diverging, then missing, grid, guide and reference. The default context has
 the colours of `editorial`. The palettes are the same in all contexts.
 
+The binding also accepts `diagram-rounded-v1`, whose categories and background differ; its contrast is listed in
+[the diagram profile](DiagramProfile.md#the-rounded-profile-diagram-rounded-v1). The measurements below are for `diagram-v1`.
+
 Values stay fixed. Other values become a new case of `ChartScaleProfile`.
 
 ## What the caller supplies
