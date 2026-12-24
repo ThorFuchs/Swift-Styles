@@ -10,9 +10,8 @@ let package = Package(
     products: [.executable(name: "resource-delivery", targets: ["resource-delivery"])],
     dependencies: [
         .package(path: "../.."),
-        // The first Swift-Fonts with `FontCatalog.adding(families:)` and `FontLibrary.deliveryIndex`. Not in a
-        // tag yet; as a root requirement the revision replaces the range Swift-Typography declares.
-        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", revision: "962f9a505669fdf5622699177e9bf5e3ed0f950e"),
+        // The first Swift-Fonts with `FontCatalog.adding(families:)` and `FontLibrary.deliveryIndex`.
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", "0.3.2"..<"0.4.0"),
         .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", "0.3.1"..<"0.4.0"),
     ],
     targets: [
