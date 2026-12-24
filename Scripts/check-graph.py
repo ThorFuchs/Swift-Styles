@@ -13,7 +13,7 @@ from pathlib import Path
 expected = {
     "swift-color": {"version": "0.2.0", "revision": "e2a41ddb06c46e7d96a5ddfcf3b45c03d72781ef"},
     "swift-typography": {"version": "0.3.2", "revision": "6cbd07b10dfc54947667e88af9c3c2f0facc101c"},
-    "swift-fonts": {"version": "0.3.1", "revision": "d08145f1361886ebb8929092bed45f4689ffdd21"},
+    "swift-fonts": {"version": "0.3.2", "revision": "19dc14b93419043665e6b292ee67cfdf7ccf128b"},
 }
 root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 mode = sys.argv[2] if len(sys.argv) > 2 else "default"
