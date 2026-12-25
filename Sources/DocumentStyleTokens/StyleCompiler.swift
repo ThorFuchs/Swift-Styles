@@ -156,12 +156,14 @@ public struct StyleThemeIdentity: Equatable, Sendable {
     public var name: String
     public var summary: String
     public var category: String
+    public var basedOn: ThemeBasedOn?
 
-    public init(id: UUID, name: String, summary: String = "", category: String = "") {
+    public init(id: UUID, name: String, summary: String = "", category: String = "", basedOn: ThemeBasedOn? = nil) {
         self.id = id
         self.name = name
         self.summary = summary
         self.category = category
+        self.basedOn = basedOn
     }
 }
 
@@ -215,6 +217,7 @@ extension CompiledStyleProject {
             theme.name = identity.name
             theme.summary = identity.summary
             theme.category = identity.category
+            theme.basedOn = identity.basedOn
         }
         let resolved: ResolvedTheme
         do {

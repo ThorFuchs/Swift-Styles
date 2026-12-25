@@ -11,7 +11,7 @@ Development snapshot for a modular Swift style package. The first path goes from
 | `DocumentMedia` | Motifs from optional offline providers (Swift-Illustrations, Swift-Stickers): a stored `MediaReference` (provider ID, ID, revision, variant), a `MediaRegistry` that reports availability, and `OfflineMediaProvider` for a folder with `media-provider.json`, license, provenance and digests. A missing provider keeps the reference; styles never name, replace or recolor a motif. Contract: [Docs/DocumentMedia.md](Docs/DocumentMedia.md) (collections, revisions, digests, admission status, search and preview; every miss has its own state). |
 | `ResourceDelivery` | Load single packs, such as one font family, from fixed addresses into a checked local store, only when a person asks. No server is named or needed to open a document. See [Docs/ResourceDelivery.md](Docs/ResourceDelivery.md). |
 | `FontLibrary` | Personal library, storage, imports and optional Google Fonts operations. |
-| `DocumentStylesUI` | Apple studio windows on the style project model: `StyleStudioView` (uses, styles per document role, colors, scale, surfaces, fonts, light and dark preview, apply only here or for all uses) and `FontStudioView` (discover the catalog, load a family the app doesn't contain when the person asks, use checked faces, import a personal file with license and origin). `FontSessionModel` gives every window the same session faces. The older `ThemeEditorView` stays. |
+| `DocumentStylesUI` | Apple studio windows on the style project model: `StyleStudioView` (uses, styles per document role, colors, scale, surfaces, fonts, light and dark preview, apply only here or for all uses) and `FontStudioView` (discover the catalog, load a family the app doesn't contain when the person asks, use checked faces, import a personal file with license and origin). `FontSessionModel` gives every window the same session faces. `StyleExportView` exports a style, for example as a Word template. The older `ThemeEditorView` stays. |
 | `FontLibraryUI` | Existing SwiftUI surfaces for the personal font library. |
 
 ```swift
@@ -24,6 +24,8 @@ let mapping = DocumentStyleTokenMap(typography: [.body: "font.body"])
 let theme = try mapping.resolve(values, in: BuiltinThemes.readerPresets[0])
 print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 ```
+
+`StyleDocument` keeps a complete style in [one file](Docs/StyleDocument.md) that every app can open, and `StyleExporter` turns it into [templates for Word and OpenDocument](Docs/StyleExport.md), CSS, Typst, LaTeX or design tokens.
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. `DiagramProfile.rounded` is a second look with rounded marks, a light gradient and Inter, and `StyleBindings.shape(in:)` reads its corners, gaps and node boxes. See [the diagram profile](Docs/DiagramProfile.md).
 

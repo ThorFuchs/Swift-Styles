@@ -127,6 +127,8 @@ private func canonical(_ theme: StyleTheme) -> StyleTheme {
     #expect(style.id != theme.id)
     #expect(style.basedOn == ThemeBasedOn(id: theme.id, revision: theme.revision))
     #expect(try style.theme().origin == .personal)
+    let compiled = try style.compile()
+    #expect(try compiled.resolved.styleIdentity == ResolvedTheme(compiled.theme).styleIdentity)
 }
 
 @Test func aProjectFileOpensWithTheSameIDEveryTime() throws {

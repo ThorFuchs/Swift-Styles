@@ -390,6 +390,7 @@ Task { @MainActor in
                   + "\(fonts.verified.count) faces verified")
         }
         try await checkPageStudio()
+        try await checkStyleFile()
     } catch {
         check(false, "scenario", "\(error)")
     }

@@ -148,6 +148,11 @@ jobs:
       - name: Open a theme in Word and OpenDocument files and compare the pages with CSS
         working-directory: Swift-Styles
         run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/check-office-theme.sh "$RUNNER_TEMP/office-theme"
+      - name: Start documents from the exported templates
+        working-directory: Swift-Styles
+        run: |
+          apt-get install -y --no-install-recommends python3-uno
+          Scripts/check-templates.sh "$RUNNER_TEMP/templates"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

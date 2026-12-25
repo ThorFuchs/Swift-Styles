@@ -95,11 +95,9 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
 
     /// Compiles the style. The theme has the style's ID, revision and name.
     public func compile(overrides: DocumentStyleOverrides = .init()) throws -> CompiledStyleProject {
-        var compiled = try namedSources().compile(
+        try namedSources().compile(
             overrides: overrides, revision: revision,
-            identity: StyleThemeIdentity(id: id, name: name, summary: summary, category: category))
-        compiled.theme.basedOn = basedOn
-        return compiled
+            identity: StyleThemeIdentity(id: id, name: name, summary: summary, category: category, basedOn: basedOn))
     }
 
     /// The theme of the style, for apps that work with themes.
@@ -113,7 +111,10 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
     }
 
     /// The style with a trimmed name, or why it isn't valid.
-    public func validated() throws -> StyleDocument {
+    public func validated() throws -> StyleDocument { try checked().style }
+
+    /// The valid style and what it compiles to.
+    func checked() throws -> (style: StyleDocument, compiled: CompiledStyleProject) {
         var result = self
         result.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (1...100).contains(result.name.count), summary.count <= 600, category.count <= 60, revision >= 0,
@@ -124,13 +125,12 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
         result.pageStyles = try pageStyles.map { try $0.validated() }
         result.sources = try result.namedSources()
         do {
-            _ = try result.compile()
+            return (result, try result.compile())
         } catch StyleCompileError.failed(let diagnostics) {
             throw StyleDocumentError.invalid(diagnostics.filter { $0.severity == .error })
         } catch StyleCompileError.invalidFormat(let format) {
             throw StyleDocumentError.newerFormat(format)
         }
-        return result
     }
 
     /// A copy with a new ID that remembers where it came from, for changes that shouldn't reach other documents.
