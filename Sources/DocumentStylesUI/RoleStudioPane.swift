@@ -26,7 +26,7 @@ struct RoleStudioPane: View {
                         }
                     }
                 }
-                .frame(width: 230)
+                .frame(width: 200)
                 .accessibilityLabel("Document roles")
                 Divider()
                 if let role = selection {

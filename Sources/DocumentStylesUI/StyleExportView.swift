@@ -119,7 +119,8 @@ public struct StyleExportView: View {
                 Text(finding.subject)
                 Text(finding.detail).font(.caption).foregroundStyle(.secondary)
             }
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(finding.subject): \(finding.detail)")
         }
     }
 

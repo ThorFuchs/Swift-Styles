@@ -7,6 +7,23 @@ import DocumentStyleTokens
 import DocumentStylesUI
 import SwiftUI
 
+/// The split views and their columns that reach over the left or right edge of the window.
+@MainActor
+func columnsOutside(_ window: NSWindow) -> [String] {
+    guard let content = window.contentView else { return ["no content"] }
+    var splits: [NSSplitView] = []
+    func collect(_ view: NSView) {
+        if let split = view as? NSSplitView { splits.append(split) }
+        view.subviews.forEach(collect)
+    }
+    collect(content)
+    guard !splits.isEmpty else { return ["no split view"] }
+    return splits.flatMap { split in [split] + split.arrangedSubviews.filter { !split.isSubviewCollapsed($0) } }
+        .map { $0.convert($0.bounds, to: nil) }
+        .filter { $0.minX < -1 || $0.maxX > content.bounds.width + 1 }
+        .map { "\(Int($0.minX))...\(Int($0.maxX))" }
+}
+
 @MainActor
 func checkStyleFile() async throws {
     let root = output.appendingPathComponent("styles")
@@ -16,20 +33,36 @@ func checkStyleFile() async throws {
     let model = try StyleStudioModel(styles: library, style: style.id)
     let fonts = FontSessionModel(studio: nil, files: nil)
     let window = NSWindow(contentViewController: {
-        let controller = NSHostingController(rootView: StyleStudioView(model: model, fonts: fonts).frame(minWidth: 900, minHeight: 600))
+        let controller = NSHostingController(rootView: StyleStudioView(model: model, fonts: fonts).frame(minHeight: 600))
         controller.sceneBridgingOptions = [.toolbars, .title]
         return controller
     }())
     window.styleMask = [.titled, .closable, .resizable]
     window.isReleasedWhenClosed = false
+    window.setContentSize(NSSize(width: 1024, height: 676))
     window.makeKeyAndOrderFront(nil)
     defer { window.close() }
     await pause(1000)
+    check(window.title == style.name, "the window of a style file has the style's name", window.title)
+    let id = style.id.uuidString.lowercased()
+    check(!tree(window).contains { $0.label.lowercased().contains(id) }, "the window doesn't show the style's ID")
     model.edit { try $0.setColor("color.ink", mode: .light, hex: "#010203") }
     await key("s", code: 1, .command, in: window)
     let saved = try library.style(style.id)
     check(saved?.revision == 2, "Command-S saves a style file", model.message ?? "revision \(saved?.revision ?? -1)")
-    capture(window, "style-file")
+    // A laptop screen, then a window without room for the preview.
+    for width in [1024.0, 900.0] {
+        window.setContentSize(NSSize(width: width, height: 676))
+        for section in [StyleStudioSection.styles, .colors, .scale] {
+            model.section = section
+            await pause(800)
+            let outside = columnsOutside(window)
+            check(window.contentView?.bounds.width == width && outside.isEmpty,
+                  "Style Studio, \(section.title): every column is inside a window of \(Int(width)) points",
+                  "window \(window.contentView?.bounds.width ?? 0), \(outside)")
+            capture(window, "style-file-\(Int(width))-\(section.rawValue)")
+        }
+    }
 
     let sheet = NSWindow(contentViewController: NSHostingController(rootView: StyleExportView(style: style)))
     sheet.styleMask = [.titled, .closable, .resizable]
