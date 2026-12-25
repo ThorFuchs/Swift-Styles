@@ -40,13 +40,13 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
     let notice = Data("SIL Open Font License 1.1".utf8)
     let index = try ResourceIndex(provider: "demo-fonts", packs: [
         ResourcePack(id: "demo", title: "Demo Family", group: "sans", version: "1", license: "OFL-1.1", files: [
-            ResourceFile(path: "Demo.\(fonts[0].pathExtension)", sha256: ResourceDigest.sha256(extra), bytes: extra.count, role: "font"),
-            ResourceFile(path: "OFL.txt", sha256: ResourceDigest.sha256(notice), bytes: notice.count, role: "notice"),
+            ResourceFile(path: "Demo.\(fonts[0].pathExtension)", sha256: FontAssetStore.sha256(extra), bytes: extra.count, role: "font"),
+            ResourceFile(path: "OFL.txt", sha256: FontAssetStore.sha256(notice), bytes: notice.count, role: "notice"),
         ]),
     ])
     let loadable = LoadableFontsModel(
         library: model, index: index, folder: root.appendingPathComponent("Loaded"),
-        source: SlowSource(content: [ResourceDigest.sha256(extra): extra, ResourceDigest.sha256(notice): notice]),
+        source: SlowSource(content: [FontAssetStore.sha256(extra): extra, FontAssetStore.sha256(notice): notice]),
         origin: "Example Fonts")
 
     var sections: [(String, FontLibrarySection)] = [

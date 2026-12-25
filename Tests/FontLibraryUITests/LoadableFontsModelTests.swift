@@ -42,14 +42,14 @@ struct LoadableFontsModelTests {
             ResourcePack(
                 id: id, title: "Demo", group: "sans", version: "1", license: license,
                 files: [
-                    ResourceFile(path: path, sha256: ResourceDigest.sha256(font), bytes: font.count, role: "font"),
+                    ResourceFile(path: path, sha256: FontAssetStore.sha256(font), bytes: font.count, role: "font"),
                     ResourceFile(
-                        path: "OFL.txt", sha256: ResourceDigest.sha256(notice), bytes: notice.count, role: "notice"),
+                        path: "OFL.txt", sha256: FontAssetStore.sha256(notice), bytes: notice.count, role: "notice"),
                 ])
         }
 
         func model(packs: [ResourcePack]? = nil, online: Bool = true, empty: Bool = false) throws -> LoadableFontsModel {
-            let files = empty ? [:] : [ResourceDigest.sha256(font): font, ResourceDigest.sha256(notice): notice]
+            let files = empty ? [:] : [FontAssetStore.sha256(font): font, FontAssetStore.sha256(notice): notice]
             return LoadableFontsModel(
                 library: library, index: try ResourceIndex(provider: "demo", packs: packs ?? [pack()]),
                 folder: folder.appendingPathComponent("Loaded"), source: online ? MemorySource(files: files) : nil,
