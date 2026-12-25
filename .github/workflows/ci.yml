@@ -211,7 +211,7 @@ jobs:
         # An iOS bundle is flat. codesign refuses one that has a folder named Resources next to its Info.plist.
         run: |
           set -euo pipefail
-          for scheme in DesignTokens FontLibrary; do
+          for scheme in DesignTokens FontLibrary FontLibraryUI; do
             xcodebuild build -quiet -scheme "$scheme" -destination 'generic/platform=iOS Simulator' \
               -derivedDataPath "$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO
           done

@@ -389,6 +389,13 @@ Task { @MainActor in
             print("font catalog: \(counts.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", ")), "
                   + "\(fonts.verified.count) faces verified")
         }
+        if let fontRoot {
+            var seen = Set<String>()
+            let files = fonts.verified.filter { ["ttf", "otf"].contains(($0.file as NSString).pathExtension) }
+                .filter { seen.insert($0.sha256).inserted }.prefix(6)
+                .compactMap { FontFileRoots.checkout(fontRoot).url(of: $0) }
+            if !files.isEmpty { try await checkFontLibrary(Array(files)) }
+        }
         try await checkPageStudio()
         try await checkStyleFile()
         try await checkPaintEditors()
@@ -403,7 +410,7 @@ Task { @MainActor in
 }
 
 // Fail rather than hang when the window server never runs the scenario.
-DispatchQueue.main.asyncAfter(deadline: .now() + 240) {
+DispatchQueue.main.asyncAfter(deadline: .now() + 300) {
     print("FAIL timeout")
     exit(1)
 }

@@ -14,6 +14,8 @@ import Observation
 public final class FontLibraryModel {
     /// The faces in the library.
     public private(set) var faces: [FontFace] = []
+    /// Favorites, collections and when faces were added.
+    public private(set) var organization = FontOrganization()
     /// Counts up with each change to the faces.
     public private(set) var revision = 0
     /// Why the last import or removal failed.
@@ -80,8 +82,10 @@ public final class FontLibraryModel {
     public var fontData: [Data] { index?.fontData() ?? [] }
 
     /// Imports font files the user chose.
-    public func importFiles(_ urls: [URL]) {
-        guard var index else { return }
+    /// - Returns: The new faces. ``failure`` says which files failed.
+    @discardableResult
+    public func importFiles(_ urls: [URL]) -> [FontFace] {
+        guard var index else { return [] }
         let access = urls.map { $0.startAccessingSecurityScopedResource() }
         defer { for (url, started) in zip(urls, access) where started { url.stopAccessingSecurityScopedResource() } }
         let result = index.importFiles(urls, reader: reader)
@@ -92,19 +96,92 @@ public final class FontLibraryModel {
             : result.failed.map { url, error in "\(url.lastPathComponent): \(error.localizedDescription)" }
                 .joined(separator: "\n")
         changed()
+        return result.added
     }
 
     /// Removes faces from the library.
     public func remove(_ removed: [FontFace]) {
-        guard var index else { return }
         do {
-            try index.remove(removed)
+            try removeFaces(removed)
             failure = nil
         } catch {
             failure = error.localizedDescription
         }
+    }
+
+    func removeFaces(_ removed: [FontFace]) throws {
+        guard var index else { return }
+        #if canImport(CoreText)
+        let ids = Set(removed.map(\.id))
+        let used = Set(faces.filter { !ids.contains($0.id) }.map(\.assetFileName))
+        FontPreviewRegistry.unregister(removed.filter { !used.contains($0.assetFileName) }, in: index.store)
+        #endif
+        // Registers the faces again if they couldn't be removed.
+        defer { changed() }
+        try index.remove(removed)
+        self.index = index
+    }
+
+    /// Imports the files of a family the app loaded, all of them or none.
+    func installFamily(files: [URL], origin: String, license: String) throws {
+        guard var index else { throw FontImportError.unavailableStorage }
+        try index.installFamily(files: files, origin: origin, license: license, reader: reader)
         self.index = index
         changed()
+    }
+
+    /// Forgets why the last import or removal failed, once it was shown.
+    public func clearFailure() { failure = nil }
+
+    // MARK: Favorites and collections
+
+    /// Whether any of the faces is a favorite.
+    public func isFavorite(_ faces: [FontFace]) -> Bool {
+        faces.contains { organization.favorites.contains($0.id) }
+    }
+
+    /// Makes faces favorites or removes them from the favorites.
+    public func setFavorite(_ favorite: Bool, for faces: [FontFace]) {
+        organize { try $0.setFavorite(favorite, for: faces) }
+    }
+
+    /// Adds an empty collection.
+    /// - Returns: The collection, or `nil` if it couldn't be saved.
+    @discardableResult
+    public func createCollection(named name: String) -> FontCollection? {
+        organize { try $0.createCollection(named: name) }
+    }
+
+    public func renameCollection(_ id: UUID, to name: String) {
+        organize { try $0.renameCollection(id, to: name) }
+    }
+
+    /// Deletes a collection. Its fonts stay in the library.
+    public func deleteCollection(_ id: UUID) {
+        organize { try $0.deleteCollection(id) }
+    }
+
+    public func add(_ faces: [FontFace], toCollection id: UUID) {
+        organize { try $0.add(faces, toCollection: id) }
+    }
+
+    public func remove(_ faces: [FontFace], fromCollection id: UUID) {
+        organize { try $0.remove(faces, fromCollection: id) }
+    }
+
+    @discardableResult
+    private func organize<Result>(_ change: (inout FontLibraryIndex) throws -> Result) -> Result? {
+        guard var index else { return nil }
+        do {
+            let result = try change(&index)
+            self.index = index
+            organization = index.organization
+            failure = nil
+            return result
+        } catch {
+            failure = error.localizedDescription
+            return nil
+        }
     }
 
     // MARK: Google Fonts
@@ -170,6 +247,11 @@ public final class FontLibraryModel {
         index?.licenseText(for: face)
     }
 
+    /// Where a face installed from Google Fonts came from.
+    public func receipt(for face: FontFace) -> GoogleFontInstallReceipt? {
+        store.flatMap { GoogleFontsInstaller(store: $0).receipt(for: face) }
+    }
+
     /// Downloads variants of a family, with its license, into the library.
     public func download(_ family: GoogleFontFamily, variants: [String]) async {
         guard index != nil, !downloading.contains(family.family) else { return }
@@ -198,6 +280,7 @@ public final class FontLibraryModel {
 
     private func refresh() {
         faces = index?.faces ?? []
+        organization = index?.organization ?? FontOrganization()
         googleFontsVariants = index?.googleFontsVariants() ?? [:]
         #if canImport(CoreText)
         // Registered at launch too, so the views show each face in itself.

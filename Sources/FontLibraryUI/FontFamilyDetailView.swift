@@ -13,11 +13,13 @@ enum FontDetailTab: String, CaseIterable {
     case license = "License"
 }
 
-/// A family of the library in detail: a specimen, its faces, and for the
+/// A family of the library, or one the system has, in detail: a specimen, its faces, and for the
 /// chosen face its glyphs by Unicode block, metrics, languages and license.
 public struct FontFamilyDetailView: View {
     let family: String
     let model: FontLibraryModel
+    /// The faces of a system family; `nil` for a family of the library.
+    private let systemFaces: [FontDetailFace]?
 
     @State private var activeFaceID: String?
     @State private var snapshot: FontDetailSnapshot?
@@ -31,9 +33,18 @@ public struct FontFamilyDetailView: View {
     public init(family: String, model: FontLibraryModel) {
         self.family = family
         self.model = model
+        self.systemFaces = nil
+    }
+
+    /// The details of a family that isn't in the library.
+    init(family: String, systemFaces: [FontDetailFace], model: FontLibraryModel) {
+        self.family = family
+        self.model = model
+        self.systemFaces = systemFaces
     }
 
     private var faces: [FontDetailFace] {
+        if let systemFaces { return systemFaces }
         guard let store = model.store else { return [] }
         return FontDetailFace.libraryFaces(family: family, in: model.faces, store: store)
     }
@@ -85,6 +96,10 @@ public struct FontFamilyDetailView: View {
         .navigationTitle(family)
         .task(id: family) {
             if let first = faces.first { await select(first) }
+        }
+        .onChange(of: faces.map(\.id)) { _, ids in
+            guard let first = faces.first, !ids.contains(activeFaceID ?? "") else { return }
+            Task { await select(first) }
         }
     }
 
@@ -220,8 +235,10 @@ public struct FontFamilyDetailView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { Task { await select(available) } }
                 .contextMenu {
-                    Button("Remove Style", role: .destructive) {
-                        model.remove(model.faces.filter { $0.id == available.id })
+                    if available.isManaged {
+                        Button("Remove Style", role: .destructive) {
+                            model.remove(model.faces.filter { $0.id == available.id })
+                        }
                     }
                 }
                 Divider()
@@ -275,6 +292,7 @@ public struct FontFamilyDetailView: View {
             }
             if let record, let text = model.licenseText(for: record) {
                 Divider()
+                OfficialLicenseLink(receipt: model.receipt(for: record))
                 Text(text)
                     .font(.caption.monospaced())
                     .textSelection(.enabled)
