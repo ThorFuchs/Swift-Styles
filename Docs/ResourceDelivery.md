@@ -58,7 +58,8 @@ together with the license files, which every pack contains (`role: "notice"`).
 
 ## Serving files
 
-Any static file server works. The provider lays out the files, for fonts with
+Any static file server works, and one can hold the files of several providers: every address contains
+a digest, so they can't collide, and a host sets one base for all. The provider lays out the files, for fonts with
 `Tools/build_delivery_index.py export` in Swift-Fonts. Recommended headers:
 `Cache-Control: public, max-age=31536000, immutable`, and gzip or Brotli compression, which clients
 undo before the digest is checked.
@@ -71,6 +72,6 @@ Scripts/check-resource-delivery.sh <new work-dir>
 
 Client 13 links no font pack. It loads two families from a local server, refuses missing, longer,
 redirected and changed files, and reopens the store in a second process with the server stopped.
-It uses Swift-Fonts at a commit until a release has `FontCatalog.adding(families:)`.
 
-Not covered: a real remote server, background downloads and a user interface.
+Not covered: a real remote server and background downloads. `Clients/6-StudioUI` builds the Font Studio
+views on macOS.
