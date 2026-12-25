@@ -14,7 +14,8 @@ let appleTargets: [Target] = [
         .product(name: "ColorKit", package: "Swift-Color"),
         .product(name: "Paint", package: "Swift-Color"),
     ]),
-    .target(name: "FontLibraryUI", dependencies: ["FontLibrary"]),
+    .target(name: "FontLibraryUI", dependencies: ["FontLibrary", "ResourceDelivery"]),
+    .testTarget(name: "FontLibraryUITests", dependencies: ["FontLibraryUI"]),
 ]
 #else
 let appleProducts: [Product] = []
