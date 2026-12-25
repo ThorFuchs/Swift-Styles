@@ -107,7 +107,7 @@ public struct StyleProjectDraft: Sendable {
     public var hasChanges: Bool { !history.isEmpty }
 
     /// Runs one edit on a copy. Only an edit that succeeds is recorded; it clears what undo took back.
-    private mutating func record(_ change: (inout StyleProjectSources) throws -> Void) throws {
+    mutating func record(_ change: (inout StyleProjectSources) throws -> Void) throws {
         var next = sources
         try change(&next)
         history.append(sources)
@@ -140,7 +140,7 @@ public struct StyleProjectDraft: Sendable {
         }.map { $0 + path.components }
     }
 
-    private static func navigate(_ value: JSONValue, _ keys: [String]) -> JSONValue? {
+    static func navigate(_ value: JSONValue, _ keys: [String]) -> JSONValue? {
         var current: JSONValue? = value
         for key in keys {
             if let index = Int(key), let array = current?.arrayValue {

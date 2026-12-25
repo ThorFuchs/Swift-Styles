@@ -50,10 +50,11 @@ func checkStyleFile() async throws {
     await key("s", code: 1, .command, in: window)
     let saved = try library.style(style.id)
     check(saved?.revision == 2, "Command-S saves a style file", model.message ?? "revision \(saved?.revision ?? -1)")
+    try await checkPalettes(model, in: window)
     // A laptop screen, then a window without room for the preview.
     for width in [1024.0, 900.0] {
         window.setContentSize(NSSize(width: width, height: 676))
-        for section in [StyleStudioSection.styles, .colors, .scale] {
+        for section in [StyleStudioSection.styles, .colors, .palettes, .scale, .surfaces] {
             model.section = section
             await pause(800)
             let outside = columnsOutside(window)

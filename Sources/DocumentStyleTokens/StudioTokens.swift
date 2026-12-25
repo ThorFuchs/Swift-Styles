@@ -109,6 +109,17 @@ public enum StudioEditError: Error, Equatable, Sendable {
     case invalidValue(String)
     /// The slot is an alias; edit the token it points to.
     case alias(of: String)
+    /// A palette or background needs a name of 1 to 60 characters.
+    case invalidName(String)
+    /// A palette has 2 to 16 colors.
+    case paletteSize(Int)
+    /// The theme holds no more of these.
+    case tooMany(String, limit: Int)
+    /// A style still uses the palette or background.
+    case inUse(String, by: [String])
+    case notFound(String)
+    /// The style has no dark mode that could hold the second value.
+    case noDarkMode
 }
 
 extension StyleProjectDraft {
@@ -128,12 +139,7 @@ extension StyleProjectDraft {
     public mutating func setColor(_ path: TokenPath, mode: ThemeMode, hex: String) throws {
         let (view, slot) = try slot(path, mode, kind: .color)
         guard let rgb = StudioColor.components(hex) else { throw StudioEditError.invalidHex(hex) }
-        let value = JSONValue.object([
-            "colorSpace": .string("srgb"),
-            "components": .array(rgb.map { .number(($0 * 1_000_000).rounded() / 1_000_000) }),
-            "alpha": .number(1),
-            "hex": .string(StudioColor.hex(rgb)),
-        ])
+        let value = StudioColor.token(StudioColor.hex(rgb))
         try setToken(path, context: slot.context.map { (view.axis, $0) }, value: value)
     }
 
@@ -175,6 +181,17 @@ public enum StudioColor {
 
     public static func hex(_ rgb: [Double]) -> String {
         "#" + rgb.prefix(3).map { String(format: "%02X", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
+    }
+
+    /// The DTCG value of an opaque sRGB color.
+    static func token(_ hex: String) -> JSONValue {
+        let rgb = components(hex) ?? [0, 0, 0]
+        return .object([
+            "colorSpace": .string("srgb"),
+            "components": .array(rgb.map { .number(($0 * 1_000_000).rounded() / 1_000_000) }),
+            "alpha": .number(1),
+            "hex": .string(self.hex(rgb)),
+        ])
     }
 
     /// The hex a token value carries, or the one computed from its sRGB components.

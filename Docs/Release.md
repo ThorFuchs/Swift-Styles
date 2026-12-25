@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.9.0**: [release notes](Releases/0.9.0.md) with palettes, harmonies, gradients and a mesh editor.
+
 **0.8.1**: [release notes](Releases/0.8.1.md) with fixes for Style Studio on small screens and with style files.
 
 **0.8.0**: [release notes](Releases/0.8.0.md) with styles in one file and templates for Word and OpenDocument.

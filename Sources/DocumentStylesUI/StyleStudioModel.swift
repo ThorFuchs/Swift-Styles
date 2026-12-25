@@ -10,7 +10,7 @@ import ResourceDelivery
 
 /// The parts of a Style Studio window, in sidebar order.
 public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
-    case usages, styles, colors, scale, surfaces, fonts
+    case usages, styles, colors, palettes, scale, surfaces, fonts
 
     public var id: String { rawValue }
 
@@ -19,6 +19,7 @@ public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
         case .usages: "Uses"
         case .styles: "Styles"
         case .colors: "Colors"
+        case .palettes: "Palettes"
         case .scale: "Scale"
         case .surfaces: "Surfaces"
         case .fonts: "Fonts"
@@ -30,6 +31,7 @@ public enum StyleStudioSection: String, CaseIterable, Identifiable, Sendable {
         case .usages: "doc.on.doc"
         case .styles: "textformat.alt"
         case .colors: "paintpalette"
+        case .palettes: "swatchpalette"
         case .scale: "ruler"
         case .surfaces: "square.grid.3x3"
         case .fonts: "textformat"
@@ -178,6 +180,8 @@ public final class StyleStudioModel {
     public private(set) var tokens: StudioTokens
     /// The roles and styles of the draft, or `nil` when the style document cannot be read.
     public private(set) var roles: RoleStudio?
+    /// The palettes and color backgrounds of the draft.
+    public private(set) var palettes: PaletteStudio
     public var section: StyleStudioSection = .colors
     public var previewMode: ThemeMode = .light
     /// The last refused edit or apply, shown until the next change.
@@ -208,6 +212,7 @@ public final class StyleStudioModel {
         preview = session.preview()
         tokens = session.draft.studioTokens
         roles = try? session.draft.roleStudio()
+        palettes = session.draft.paletteStudio
         surface = try? SurfaceStudio()
     }
 
@@ -291,6 +296,13 @@ public final class StyleStudioModel {
         preview = session.preview()
         tokens = session.draft.studioTokens
         roles = try? session.draft.roleStudio()
+        palettes = session.draft.paletteStudio
+    }
+
+    /// The page color in both modes, or white and black while the draft doesn't compile.
+    var page: StudioSwatch {
+        let resolved = preview.compiled?.resolved
+        return StudioSwatch(light: resolved?.light.paper.hex ?? "#FFFFFF", dark: resolved?.dark.paper.hex ?? "#000000")
     }
 
     /// The resolved hex of a color token in a mode, following aliases.
@@ -310,6 +322,12 @@ public final class StyleStudioModel {
             case .invalidValue(let text): "“\(text)” is not a valid size."
             case .notAColor(let path): "\(path) is not a color."
             case .notADimension(let path): "\(path) is not a size."
+            case .invalidName: "A name has 1 to 60 characters."
+            case .paletteSize: "A palette has 2 to 16 colors."
+            case .tooMany(let kind, let limit): "A style holds \(limit) \(kind) at most."
+            case .inUse(let name, let styles): "“\(name)” is still used by \(styles.joined(separator: ", ")). Choose another one there first."
+            case .notFound(let name): "There is no “\(name)”."
+            case .noDarkMode: "This style has no dark mode, so both values must be the same."
             }
         case let error as StyleAssignmentError:
             switch error {
