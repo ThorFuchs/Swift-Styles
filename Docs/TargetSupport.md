@@ -25,19 +25,21 @@ A compiled style project turns each loss into the warning `property-not-supporte
 
 | Target | Applied | External | Unsupported |
 | --- | --- | --- | --- |
-| CSS | 300 | 70 | 3 |
-| Typst | 268 | 75 | 30 |
-| LaTeX | 279 | 75 | 19 |
-| Word (`docx`) | 283 | 75 | 15 |
-| OpenDocument (`odt`) | 283 | 75 | 15 |
+| CSS | 353 | 70 | 3 |
+| Typst | 321 | 75 | 30 |
+| LaTeX | 332 | 75 | 19 |
+| Word (`docx`) | 336 | 75 | 15 |
+| OpenDocument (`odt`) | 336 | 75 | 15 |
 
-`ThemeTargetSupportTests` sets all 373 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
+`ThemeTargetSupportTests` sets all 426 permitted properties one at a time, compares the generated output with the output without the property and requires the table to agree. A projector that gains a rule therefore fails the test until its entry changes. When you add a target, add its answers to `ThemeTargetSupport.swift` and its output to that test.
 
 Header, footer, page number and watermark account for 20 of these properties. The Typst module, the style sheet, the LaTeX package and the Word and OpenDocument parts of the [page style](PageStyle.md) write them, and a second test checks that each one reaches them. What a program for CSS pages can't show is in `CSSPageStyleSheet.losses`.
 
 The [parts of a diagram](DiagramParts.md) account for 50. The engine that draws the diagram applies them.
 
 The [words of a code block](CodeRoles.md) account for 15. They show where the document writer marks the words; Typst finds them itself.
+
+[Title block and table of contents](TitleAndContents.md) account for 53.
 
 ## Limits
 

@@ -113,7 +113,7 @@ public enum ODTThemeProjector {
             // The margins of a list stand in the list, and a style with its own would replace them.
             if !["ListItem", "TaskItem"].contains(style.id) {
                 let room = style.box.shows ? 0 : style.box.inline
-                properties += " fo:margin-left=\"\(points(room))\" fo:margin-right=\"\(points(room))\""
+                properties += " fo:margin-left=\"\(points(room + style.indent))\" fo:margin-right=\"\(points(room))\""
             }
             if style.firstLineIndent != 0 { properties += " fo:text-indent=\"\(points(style.firstLineIndent))\"" }
             properties += " fo:text-align=\"\(style.alignment.rawValue)\""

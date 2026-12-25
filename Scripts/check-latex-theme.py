@@ -25,7 +25,7 @@ def rgb(value):
 COLORS = {
     "paper": ("#FBFAF7", "#101818"), "accent": ("#0B5C63", "#6CC5CC"),
     "quote": ("#D5E8E6", "#18403F"), "code": ("#E9E4D8", "#33302A"),
-    "keyword": ("#A00060", "#FF90D0"),
+    "keyword": ("#A00060", "#FF90D0"), "title": ("#5030A0", "#C0B0FF"),
 }
 
 for case in ("light", "dark", "chapter"):
@@ -36,7 +36,7 @@ for case in ("light", "dark", "chapter"):
 
     missing = [w for w in (
         [f"Quote {n}" for n in range(1, 31)] + [f"code {n} {{ \\x % # }}" for n in range(1, 61)]
-        + [f"function name{n} = {{ // remark\\{n} }}" for n in range(1, 10)] + [f"Entry {n}" for n in range(1, 31)] + ["Inner", "Done", "Open", "Alert text.", "Caption image"]
+        + [f"function name{n} = {{ // remark\\{n} }}" for n in range(1, 10)] + [f"Entry {n}" for n in range(1, 31)] + ["Sample title in words Sample subtitle Ada Example, Bo Sample · 25 December Contents", "Inner", "Done", "Open", "Alert text.", "Caption image"]
         + [f"Kind {k}" for k in ("note", "tip", "important", "warning", "caution")]
         + [f"Figure {'1.1' if case == 'chapter' else 1}: Caption figure", "Last words.", "Note below."]) if w not in words]
     check(f"{case}: all text", not missing, missing)
@@ -57,7 +57,7 @@ for case in ("light", "dark", "chapter"):
     dark = case == "dark"
     check(f"{case}: paper on every page",
           all(i.getpixel((3, 3)) == rgb(COLORS["paper"][dark]) for i in images), [i.getpixel((3, 3)) for i in images])
-    for name in ("accent", "quote", "code", "keyword"):
+    for name in ("accent", "quote", "code", "keyword", "title"):
         want = rgb(COLORS[name][dark])
         other = rgb(COLORS[name][not dark])
         pages = [dict((c, n) for n, c in i.getcolors(1 << 20)) for i in images]

@@ -16,7 +16,7 @@ let preamble = LaTeXThemeProjector.importLines(mode: .dark)
 \begin{document}
 ```
 
-- The package is for LuaLaTeX and LaTeX 2022-06 or newer. It loads fontspec, lmodern, xcolor, colortbl, ragged2e, titlesec, enumitem, booktabs, longtable, fvextra, lua-ul, caption and tcolorbox. In Debian and Ubuntu these are in `texlive-luatex`, `texlive-latex-extra`, `texlive-pictures` and `lmodern`. The packages that the document loads itself above also need `texlive-latex-recommended` and, for ulem, `texlive-plain-generic`.
+- The package is for LuaLaTeX and LaTeX 2022-06 or newer. It loads fontspec, lmodern, xcolor, colortbl, ragged2e, titlesec, enumitem, booktabs, longtable, titletoc (only for a theme that sets the entries of the contents), fvextra, lua-ul, caption and tcolorbox. In Debian and Ubuntu these are in `texlive-luatex`, `texlive-latex-extra`, `texlive-pictures` and `lmodern`. The packages that the document loads itself above also need `texlive-latex-recommended` and, for ulem, `texlive-plain-generic`.
 - It holds both modes. `\docthemesetup{mode=light}` and `{mode=dark}` belong in the preamble.
 - It says nothing about paper and margins. These come from the class or from the [page style](PageStyle.md), which is loaded last.
 - `firstHeading` says whether level 1 is `\section` or `\chapter`. With `.section`, level 6 is `\subsubparagraph`, which the package defines.
@@ -24,7 +24,7 @@ let preamble = LaTeXThemeProjector.importLines(mode: .dark)
 
 ## What changes by itself
 
-Text, `\section` to `\subparagraph`, `\textbf`, `\emph`, `\sout`, `\href`, `\hyperref`, `quote`, `verbatim`, `itemize`, `enumerate`, `\footnote` and `\caption` follow the theme without a change to the document.
+Text, `\section` to `\subparagraph`, `\textbf`, `\emph`, `\sout`, `\href`, `\hyperref`, `quote`, `verbatim`, `itemize`, `enumerate`, `\footnote` and `\caption` follow the theme without a change to the document. `\maketitle` and `\tableofcontents` follow it if it sets the [roles for them](TitleAndContents.md).
 
 ## Commands of the package
 
@@ -34,6 +34,7 @@ LaTeX has no alerts, task boxes or inline code. A document writer uses these com
 | --- | --- |
 | `\doccode{…}` | Inline code. Special characters are escaped as in text. |
 | `\doccodekeyword{…}`, `\doccodestring`, `\doccodenumber`, `\doccodecomment`, `\doccodename` | [Words of a code block](CodeRoles.md), see below. |
+| `\doctitle{…}`, `\docsubtitle{…}`, `\docbyline{…}` | The [title block](TitleAndContents.md). `\subtitle{…}` gives `\maketitle` a subtitle if the theme sets one of its roles. |
 | `\docmath{…}` | A formula in a line. |
 | `\begin{docalert}{note}{Note}` | An alert: `note`, `tip`, `important`, `warning` or `caution`, then the title. |
 | `\begin{doctaskitem}{1}` | A list item with a checked box, `{0}` with an empty one. `\doctask{1}` is the box alone. |

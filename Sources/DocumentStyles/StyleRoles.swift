@@ -80,6 +80,15 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     case codeNumber = "code.number"
     case codeComment = "code.comment"
     case codeName = "code.name"
+    // The title block and the table of contents (format 8). What the theme
+    // doesn't set follows the first headings and the text. The entry comes
+    // before the chapter, which follows it.
+    case documentTitle = "document.title"
+    case documentSubtitle = "document.subtitle"
+    case documentByline = "document.byline"
+    case contentsTitle = "contents.title"
+    case contentsEntry = "contents.entry"
+    case contentsChapter = "contents.chapter"
 
     public var id: String { rawValue }
 
@@ -147,6 +156,12 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .codeNumber: "Code Number"
         case .codeComment: "Code Comment"
         case .codeName: "Code Name"
+        case .documentTitle: "Document Title"
+        case .documentSubtitle: "Document Subtitle"
+        case .documentByline: "Document Byline"
+        case .contentsTitle: "Contents Title"
+        case .contentsEntry: "Contents Entry"
+        case .contentsChapter: "Contents Chapter"
         }
     }
 
@@ -163,6 +178,17 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// Roles that came with format version 7.
     public var requiresFormat7: Bool { isCodeToken }
+
+    /// Roles that came with format version 8.
+    public var requiresFormat8: Bool { isTitleBlock || isContents }
+
+    /// Whether the role is a line of the title block: title, subtitle or byline.
+    public var isTitleBlock: Bool {
+        self == .documentTitle || self == .documentSubtitle || self == .documentByline
+    }
+
+    /// Whether the role is a part of the table of contents.
+    public var isContents: Bool { rawValue.hasPrefix("contents.") }
 
     /// Whether the role is a kind of word in a code block, such as a keyword
     /// or a comment. What finds the words is the program that writes the
@@ -200,7 +226,11 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// The oldest format version that has the role.
     public var formatVersion: Int {
-        requiresFormat7 ? 7 : requiresFormat6 ? 6 : requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
+        requiresFormat8
+            ? 8
+            : requiresFormat7
+                ? 7
+                : requiresFormat6 ? 6 : requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
     }
 
     /// Whether the role can have a background.
@@ -300,6 +330,11 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .diagramAxis: return [.font, .foreground, .size, .weight, .slant, .border]
         // Another font or size would move the columns of the code.
         case .codeKeyword, .codeString, .codeNumber, .codeComment, .codeName: return [.foreground, .weight, .slant]
+        case .documentTitle, .documentSubtitle, .documentByline, .contentsTitle:
+            return [.font, .foreground, .size, .weight, .slant, .alignment, .leading, .before, .after]
+        case .contentsChapter: return [.font, .foreground, .size, .weight, .slant, .leading, .before, .after]
+        // The indent is that of each level below the first.
+        case .contentsEntry: return [.font, .foreground, .size, .weight, .slant, .leading, .before, .after, .indent]
         default: break
         }
         var result: Set<DocumentStyleProperty> = [.font, .foreground, .size, .weight, .slant]

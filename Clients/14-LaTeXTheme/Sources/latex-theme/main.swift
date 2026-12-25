@@ -22,6 +22,7 @@ let theme = try ResolvedTheme(
             ThemeColor(id: "color/ink", label: "Ink", light: "#22302F", dark: "#E6ECEB"),
             ThemeColor(id: "color/accent", label: "Accent", light: "#0B5C63", dark: "#6CC5CC"),
             ThemeColor(id: "color/keyword", label: "Keyword", light: "#A00060", dark: "#FF90D0"),
+            ThemeColor(id: "color/title", label: "Title", light: "#5030A0", dark: "#C0B0FF"),
         ],
         surfaces: [
             ThemeSurface(id: "surface/quote", label: "Quote", light: "#D5E8E6", dark: "#18403F"),
@@ -56,6 +57,13 @@ let theme = try ResolvedTheme(
             ThemeRoleStyle(role: .tableHeaderRow, surfaceRef: "surface/quote"),
             ThemeRoleStyle(role: .checkedMarker, foregroundRef: "color/accent"),
             ThemeRoleStyle(role: .orderedMarker, marker: .lowerRoman),
+            ThemeRoleStyle(role: .documentTitle, foregroundRef: "color/title", layout: .init(alignment: .center)),
+            ThemeRoleStyle(role: .documentSubtitle, layout: .init(alignment: .center)),
+            ThemeRoleStyle(
+                role: .documentByline, layout: .init(alignment: .center, after: .token("scale/pad"))),
+            ThemeRoleStyle(role: .contentsTitle, foregroundRef: "color/title"),
+            ThemeRoleStyle(role: .contentsChapter, foregroundRef: "color/title"),
+            ThemeRoleStyle(role: .contentsEntry, layout: .init(indent: .token("scale/pad"))),
         ]))
 
 func repeated(_ count: Int, _ line: (Int) -> String) -> String { (1...count).map(line).joined(separator: "\n") }
@@ -150,7 +158,8 @@ for (name, first, mode) in [
         "\\usepackage{hyperref}",
         LaTeXThemeProjector.importLines(mode: mode)
             + LaTeXPageProjector.importLines(info: .init(title: "Check"), mode: mode, firstHeading: first),
-        "\\begin{document}", "\\tableofcontents", text + "\\end{document}\n",
+        "\\title{Sample title in \\emph{words}}\\subtitle{Sample subtitle}\\author{Ada Example \\and Bo Sample}\\date{25 December}",
+        "\\begin{document}", "\\maketitle", "\\tableofcontents", text + "\\end{document}\n",
     ].joined(separator: "\n")
     for (file, content) in [
         ("theme.sty", LaTeXThemeProjector.package(for: theme, firstHeading: first).source),

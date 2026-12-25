@@ -308,6 +308,7 @@ public enum TypstThemeProjector {
                 lines.append("  show footnote: set text(\(referenceText.joined(separator: ", ")))")
             }
 
+            contents(light)
             lists(light)
             elements(light)
             lines.append("  body")
@@ -354,10 +355,72 @@ public enum TypstThemeProjector {
             }
         }
 
+        /// Typst's `outline`. A role that the theme leaves alone keeps Typst's own look.
+        mutating func contents(_ light: ResolvedThemeMode) {
+            func isSet(_ role: DocumentStyleRole) -> Bool { theme.assignedProperties[role]?.isEmpty == false }
+            func arguments(_ style: ResolvedRoleStyle) -> String {
+                var text = textArguments(style, role: style.role)
+                text.append("fill: c.\(style.foreground == nil ? "body" : colorKey(style.role))")
+                return text.joined(separator: ", ")
+            }
+            if isSet(.contentsTitle) {
+                // The title is a heading of level 1 inside the outline.
+                let style = light.style(for: .contentsTitle)
+                var rules = ["set text(\(arguments(style)))", "set block(\(lineSpace(style, light).joined(separator: ", ")))"]
+                if let leading = style.layout.leading { rules.append("set par(leading: \(em(self.leading(leading))))") }
+                if let alignment = style.layout.alignment {
+                    rules.append(alignment == .justify ? "set par(justify: true)" : "set align(\(alignment.rawValue))")
+                }
+                lines.append("  show outline: set heading(numbering: none)")
+                lines.append("  show outline: it => { show heading: head => { \(rules.joined(separator: "; ")); block(head.body) }; it }")
+            }
+            guard isSet(.contentsEntry) || isSet(.contentsChapter) else { return }
+            let entry = light.style(for: .contentsEntry)
+            lines.append("  set outline(indent: \(pt(entry.layout.indent ?? ThemeLength(0))))")
+            for (style, selector) in [
+                (entry, "outline.entry"), (light.style(for: .contentsChapter), "outline.entry.where(level: 1)"),
+            ] {
+                lines.append("  show \(selector): set text(\(arguments(style)))")
+                // Entries stand as close as the lines of a paragraph, plus their own space.
+                let gap = em(leading(style.layout.leading ?? light.leading))
+                let space = [("above", style.layout.before), ("below", style.layout.after)].map { name, length in
+                    "\(name): \(gap) + \(pt(length ?? ThemeLength(0)))"
+                }
+                lines.append("  show \(selector): set block(\(space.joined(separator: ", ")))")
+                lineHeight(style, selector: selector)
+            }
+        }
+
+        /// The lines of the title block, for the functions of the document writer.
+        mutating func titleBlock(_ style: ResolvedRoleStyle, _ light: ResolvedThemeMode) -> [String] {
+            var text = textArguments(style, role: style.role)
+            if style.foreground != nil { text.append("fill: c.\(colorKey(style.role))") }
+            var values = ["text: (\(text.joined(separator: ", "))\(text.count == 1 ? "," : ""))"]
+            if text.isEmpty { values = [] }
+            values.append("block: (\(lineSpace(style, light).joined(separator: ", ")))")
+            var paragraph = style.layout.leading.map { ["leading: \(em(leading($0)))"] } ?? []
+            if style.layout.alignment == .justify { paragraph.append("justify: true") }
+            if !paragraph.isEmpty { values.append("par: (\(paragraph.joined(separator: ", ")))") }
+            if let alignment = style.layout.alignment, alignment != .justify {
+                values.append("align: \(alignment.rawValue)")
+            }
+            return values
+        }
+
         /// The line height of a block that isn't a paragraph of the text.
         mutating func lineHeight(_ style: ResolvedRoleStyle, selector: String) {
             guard let leading = style.layout.leading else { return }
             lines.append("  show \(selector): set par(leading: \(em(self.leading(leading))))")
+        }
+
+        /// The space around a line with text above and below it. CSS adds margins to the line boxes, so half the
+        /// gap between the lines of each side belongs to the distance.
+        func lineSpace(_ style: ResolvedRoleStyle, _ light: ResolvedThemeMode) -> [String] {
+            let own = em(leading(style.layout.leading ?? light.leading) / 2)
+            let text = leading(light.leading) / 2 * (light.style(for: .body).size?.points ?? 12)
+            return [("above", style.layout.before), ("below", style.layout.after)].map { name, length in
+                "\(name): \(own) + \(number((length?.points ?? 0) + text))pt"
+            }
         }
 
         /// The space around a block. Zero leaves the gap to the neighbor, as margins in CSS do; written
@@ -369,14 +432,16 @@ public enum TypstThemeProjector {
             return result
         }
 
-        /// Alerts and task boxes, for the functions of the document writer. Each entry holds arguments of
+        /// Alerts, task boxes and the title block, for the functions of the document writer. Each entry holds arguments of
         /// Typst functions, and only what the theme says; the writer has the defaults.
         mutating func elements(_ light: ResolvedThemeMode) {
             var entries: [String] = []
             for role in DocumentStyleRole.allCases {
                 let style = light.style(for: role)
                 var values: [String] = []
-                if role.isAlert {
+                if role.isTitleBlock {
+                    values = titleBlock(style, light)
+                } else if role.isAlert {
                     let block = alertBox(style) + space(style)
                     if !block.isEmpty { values.append("block: (\(block.joined(separator: ", ")))") }
                     let text = textArguments(style, role: role)
@@ -388,7 +453,7 @@ public enum TypstThemeProjector {
                     if style.surface != nil { values.append("fill: c.\(fillKey(role))") }
                 }
                 guard !values.isEmpty else { continue }
-                let key = role.isAlert ? colorKey(role) : role == .checkedMarker ? "task-checked" : "task-unchecked"
+                let key = role.isAlert || role.isTitleBlock ? colorKey(role) : role == .checkedMarker ? "task-checked" : "task-unchecked"
                 entries.append("    \(key): (\(values.joined(separator: ", "))),")
             }
             guard !entries.isEmpty else { return }

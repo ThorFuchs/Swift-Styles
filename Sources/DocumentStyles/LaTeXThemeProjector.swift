@@ -76,6 +76,8 @@ public enum LaTeXThemeProjector {
         mutating func write() -> LaTeXThemePackage {
             text()
             headings()
+            titleBlock()
+            contents()
             inlines()
             blocks()
             lists()
@@ -177,6 +179,74 @@ public enum LaTeXThemeProjector {
                     "\\titleformat{\\\(command)}[hang]{\\doctheme@heading@\(letter)}{\\the\(command)}{.5em}{}",
                     "\\titlespacing*{\\\(command)}{0pt}{\(bp(before))}{\(bp(after))}",
                 ]
+            }
+        }
+
+        // MARK: Title block and contents
+
+        func isSet(_ role: DocumentStyleRole) -> Bool { theme.assignedProperties[role]?.isEmpty == false }
+
+        /// `\doctitle`, `\docsubtitle` and `\docbyline`. A theme that sets one of them also has them in `\maketitle`.
+        mutating func titleBlock() {
+            for (role, command) in [
+                (DocumentStyleRole.documentTitle, "title"), (.documentSubtitle, "subtitle"), (.documentByline, "byline"),
+            ] {
+                line(role, command: "doc\(command)")
+            }
+            lines.append("\\providecommand\\subtitle[1]{\\gdef\\doctheme@subtitle{#1}}")
+            guard [.documentTitle, .documentSubtitle, .documentByline].contains(where: isSet) else { return }
+            // A class with a title page has no `\@maketitle`.
+            lines.append(
+                """
+                \\@ifundefined{@maketitle}{%
+                  \\renewcommand\\maketitle{%
+                    \\begin{titlepage}\\null\\vfil\\doctheme@maketitle\\@thanks\\vfil\\null\\end{titlepage}%
+                    \\setcounter{footnote}{0}}}{%
+                  \\renewcommand\\@maketitle{\\newpage\\doctheme@maketitle}}
+                """)
+        }
+
+        /// A command that sets its argument as a line with space around it.
+        /// - Parameter gap: The space that whatever follows brings along.
+        mutating func line(_ role: DocumentStyleRole, command: String, gap: Double? = nil) {
+            let style = light.style(for: role)
+            define(
+                role.rawValue.replacingOccurrences(of: ".", with: ""),
+                "\\doctheme@base" + look(style, color: true) + lineAlignment(style.layout.alignment ?? .start))
+            // Every paragraph brings its own gap, so only the rest is left for the line.
+            let before = max((style.layout.before?.points ?? 0) - paragraphGap, 0)
+            let after = (style.layout.after?.points ?? 0) - (gap ?? paragraphGap)
+            lines.append(
+                "\\newcommand\\\(command)[1]{\\doctheme@line{\(bp(before))}{\(bp(after))}"
+                    + "{\\doctheme@\(role.rawValue.replacingOccurrences(of: ".", with: ""))}{#1}}")
+        }
+
+        /// `\tableofcontents`. A role that the theme leaves alone keeps the look of the class.
+        mutating func contents() {
+            let entries = isSet(.contentsEntry) || isSet(.contentsChapter)
+            if isSet(.contentsTitle) {
+                // The entries below have no gap of a paragraph, only the space before the first one.
+                let title = light.style(for: .contentsTitle).layout.after?.points ?? 0
+                let first = light.style(for: .contentsChapter).layout.before?.points ?? 0
+                line(.contentsTitle, command: "doctheme@contentsline", gap: entries ? min(title, first) : nil)
+                let page = firstHeading == .chapter ? "\\if@openright\\cleardoublepage\\else\\clearpage\\fi" : ""
+                lines.append(
+                    "\\renewcommand\\tableofcontents{\(page)\\doctheme@contentsline{\\contentsname}\\@starttoc{toc}}")
+            }
+            guard entries else { return }
+            lines.append("\\RequirePackage{titletoc}")
+            var commands = ["section", "subsection", "subsubsection", "paragraph", "subparagraph", "subsubparagraph"]
+            if firstHeading == .chapter { commands = ["chapter"] + commands.dropLast() }
+            let step = light.style(for: .contentsEntry).layout.indent?.points ?? 0
+            for (index, command) in commands.enumerated() {
+                let role = index == 0 ? DocumentStyleRole.contentsChapter : .contentsEntry
+                let style = light.style(for: role)
+                let text = "\\parskip\\z@skip\\doctheme@base" + look(style, color: true)
+                lines.append(
+                    "\\titlecontents{\(command)}[\(bp(step * Double(index)))]"
+                        + "{\\addvspace{\(bp(style.layout.before?.points ?? 0))}\(text)}"
+                        + "{\\thecontentslabel\\hskip.5em}{}{\(index == 0 ? "\\hfill" : "\\titlerule*[.6em]{.}")\\contentspage}"
+                        + "[\\addvspace{\(bp(style.layout.after?.points ?? 0))}]")
             }
         }
 
@@ -563,6 +633,16 @@ public enum LaTeXThemeProjector {
             }
         }
 
+        /// For large text on few lines. The commands of `ragged2e` stretch a line too little for it.
+        func lineAlignment(_ alignment: StyleAlignment) -> String {
+            switch alignment {
+            case .start: "\\raggedright"
+            case .center: "\\centering"
+            case .end: "\\raggedleft"
+            case .justify: "\\justifying"
+            }
+        }
+
         func points(_ length: ThemeLength?) -> String? { length.map { bp($0.points) } }
         /// TeX's own point is 1/72.27 inch; `bp` is the point of CSS and Typst.
         func bp(_ value: Double) -> String { number(value) + "bp" }
@@ -655,6 +735,21 @@ public enum LaTeXThemeProjector {
               \IfNoValueTF{#1}{\doctheme@hyperref{#2}}{\doctheme@hyperref[#1]{\doctheme@link{#2}}}}%
             \pdfstringdefDisableCommands{\let\doccode\@firstofone\let\docmath\@firstofone\let\sout\@firstofone}%
           \fi}
+
+        % A line of the title block or the title of the contents: space, style, text.
+        \newcommand\doctheme@line[4]{%
+          \par\ifdim#1>\z@\addvspace{#1}\fi\begingroup#3#4\par\nobreak\endgroup\vskip#2\relax}
+        \newcommand\doctheme@subtitle{}
+        \newcommand\doctheme@ifprints[1]{%
+          \setbox\doctheme@box\hbox{\let\thanks\@gobble\let\and\space#1}%
+          \ifdim\wd\doctheme@box>\z@\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
+        \newcommand\doctheme@maketitle{%
+          \doctitle{\@title}%
+          \doctheme@ifprints\doctheme@subtitle{\docsubtitle{\doctheme@subtitle}}{}%
+          \def\and{\unskip, \ignorespaces}%
+          \doctheme@ifprints\@author
+            {\docbyline{\@author\doctheme@ifprints\@date{ \textperiodcentered\ \@date}{}}}%
+            {\doctheme@ifprints\@date{\docbyline{\@date}}{}}}
 
         % \begin{docalert}{note}{Note}
         \NewDocumentEnvironment{docalert}{mm}{%

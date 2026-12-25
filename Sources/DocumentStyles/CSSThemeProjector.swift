@@ -149,6 +149,11 @@ public enum CSSThemeProjector {
                 declarations += palette.enumerated().map { "--theme-palette-\($0.offset + 1): \($0.element.hex);" }
             }
             if let alignment = layout.alignment { declarations.append("text-align: \(alignment.rawValue);") }
+            if role == .contentsChapter || role == .contentsEntry {
+                declarations += ["display: block;", "text-decoration-line: none;"]
+                if style.foreground == nil { declarations.append("color: inherit;") }
+                if style.text.weight == nil { declarations.append("font-weight: inherit;") }
+            }
             if let indent = layout.firstLineIndent { declarations.append("text-indent: \(length(indent));") }
             if let before = layout.before { declarations.append("margin-block-start: \(length(before));") }
             if let after = layout.after { declarations.append("margin-block-end: \(length(after));") }
@@ -178,6 +183,12 @@ public enum CSSThemeProjector {
         }
         // The checkbox is the marker of a task, so the marker of the list must not show beside it.
         rule("\(scope) .contains-task-list > li.task-list-item", ["list-style-type: none;"])
+        // The entries of the contents bring their own space, without markers.
+        rule("\(scope) .contents :is(ol, ul)", ["list-style: none;", "margin-block: 0;", "padding-inline-start: 0;"])
+        rule("\(scope) .contents li", ["list-style: none;", "margin-block: 0;"])
+        if let indent = chosen.style(for: .contentsEntry).layout.indent {
+            rule("\(scope) .contents :is(ol, ul) :is(ol, ul)", ["padding-inline-start: \(length(indent));"])
+        }
         rule("\(scope) pre code", ["font: inherit;", "color: inherit;", "background: transparent;", "padding: 0;"])
         // The host draws the bar of a quote; the theme only colors it unless it draws its own.
         if chosen.style(for: .quote).box.borderStart == nil {
@@ -222,6 +233,11 @@ public enum CSSThemeProjector {
             case .rendererDiagnostic: ".renderer-diagnostic"
             case .unsupportedContent: ".unsupported-content"
             case .codeKeyword, .codeString, .codeNumber, .codeComment, .codeName: "pre .code-\(role.codeToken ?? "")"
+            case .documentTitle, .documentSubtitle, .documentByline, .contentsTitle:
+                "." + role.rawValue.replacingOccurrences(of: ".", with: "-")
+            // The entries are links, so the class wins over the color of links.
+            case .contentsChapter: ".contents a.contents-chapter"
+            case .contentsEntry: ".contents a.contents-entry"
             default: ""
             }
         if role == .strikethrough { return "\(scope) del, \(scope) s" }

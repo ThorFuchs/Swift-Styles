@@ -57,6 +57,7 @@ private struct RoleGroup: Identifiable {
             ("Page and Text", { [.paper, .body, .paragraph, .quote, .link, .strong, .emphasis, .strikethrough,
                                  .thematicBreak].contains($0) }),
             ("Headings", { $0.isHeading }),
+            ("Title and Contents", { $0.isTitleBlock || $0.isContents }),
             ("Lists", { $0.rawValue.hasPrefix("list.") }),
             ("Tables", { $0.rawValue.hasPrefix("table") }),
             ("Code and Math", { [.code, .inlineCode, .inlineMath, .displayMath].contains($0) || $0.isCodeToken }),
