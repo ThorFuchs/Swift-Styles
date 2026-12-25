@@ -175,6 +175,7 @@ private func canonical(_ theme: StyleTheme) -> StyleTheme {
         try open { try $0["styles"]!.set(["format"], to: .string("swift-styles.stylesheet/3")) }
     }
     #expect(throws: StyleDocumentError.unreadable("id")) { try open { $0["id"] = nil } }
+    #expect(throws: StyleDocumentError.unreadable("history")) { try open { $0["history"] = .array([.string("1")]) } }
     #expect(throws: StyleDocumentError.unreadable("revision")) { try open { $0["revision"] = .number(1.5) } }
     #expect(throws: StyleDocumentError.invalidIdentity) { try open { $0["name"] = .string("  ") } }
     #expect(throws: StyleDocumentError.invalidPageStyle(BuiltinPageStyles.a4Report.id)) { try open { $0["pageStyles"] = nil } }
@@ -194,8 +195,11 @@ private func canonical(_ theme: StyleTheme) -> StyleTheme {
 
     // Another app hands over a later revision: it is reported, and replaced only on request.
     var later = first
-    later.revision = 5
-    later.summary = "Changed elsewhere"
+    for index in 2...5 {
+        var edited = later
+        edited.summary = "Changed elsewhere \(index)"
+        later = try edited.nextRevision(after: later)
+    }
     #expect(try library.add(later) == .newer(than: 1))
     #expect(try library.style(first.id) == first)
     #expect(try library.add(later, replacing: true) == .newer(than: 1))
@@ -221,6 +225,54 @@ private func canonical(_ theme: StyleTheme) -> StyleTheme {
     try Data("{}".utf8).write(to: library.url(of: copy.id))
     #expect(library.unreadableFiles() == ["\(copy.id.uuidString.lowercased()).styledoc"])
     #expect(throws: StyleDocumentError.self) { try library.save(copy) }
+}
+
+@Test func copiesChangedSeparatelyAreNotNewer() throws {
+    let mine = StyleDocumentLibrary(root: temporaryFolder())
+    let theirs = StyleDocumentLibrary(root: temporaryFolder())
+    defer { for library in [mine, theirs] { try? FileManager.default.removeItem(at: library.root) } }
+    func edit(_ summary: String, in library: StyleDocumentLibrary, id: UUID) throws -> StyleDocument {
+        var style = try #require(try library.style(id))
+        style.summary = summary
+        return try library.save(style)
+    }
+
+    // Both start from revision 1. One app saves once, the other twice.
+    let first = try mine.save(petrol())
+    #expect(try theirs.add(first) == .unknown)
+    let own = try edit("Mine", in: mine, id: first.id)
+    _ = try edit("Theirs", in: theirs, id: first.id)
+    let other = try edit("Theirs again", in: theirs, id: first.id)
+    #expect((own.revision, other.revision) == (2, 3))
+    #expect(try mine.compare(other) == .diverged)
+    #expect(try theirs.compare(own) == .diverged)
+    #expect(try mine.add(other) == .diverged)
+    #expect(try mine.style(first.id) == own)
+
+    // A version made from the stored one is newer. The history survives the file and isn't part of the digest.
+    let next = try edit("Theirs, third", in: theirs, id: first.id)
+    #expect(try mine.add(other, replacing: true) == .diverged)
+    let received = try StyleDocument.decode(next.data())
+    #expect(received.history == next.history && received.history.count == 3)
+    #expect(try mine.compare(received) == .newer(than: 3))
+    #expect(try theirs.compare(other) == .older(than: 4))
+    #expect(try received.nextRevision(after: received).contentDigest() == received.contentDigest())
+
+    // Same revision and different pasts: saving one over the other is refused.
+    var stranger = try first.nextRevision(after: first)
+    stranger.summary = "Elsewhere"
+    stranger = try stranger.nextRevision(after: stranger)
+    #expect(stranger.revision == other.revision)
+    #expect(throws: StyleDocumentError.revisionConflict(expected: 3, found: 3)) { try mine.save(stranger) }
+
+    // Going back to an earlier content is a newer version, and the history has an end.
+    let back = try edit("Theirs", in: theirs, id: first.id)
+    #expect(try theirs.compare(next) == .older(than: back.revision))
+    #expect(try theirs.compare(first) == .older(than: back.revision))
+    for index in 0..<StyleDocument.maximumHistory { _ = try edit("Edit \(index)", in: theirs, id: first.id) }
+    #expect(try theirs.style(first.id)?.history.count == StyleDocument.maximumHistory)
+    #expect(try theirs.compare(first) == .diverged)
+    #expect(received.customizedCopy().history.isEmpty)
 }
 
 @Test func theStudioEditsAStyleFromATheme() throws {

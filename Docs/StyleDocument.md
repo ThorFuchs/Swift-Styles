@@ -18,12 +18,13 @@ let css = CSSThemeProjector.stylesheet(for: compiled.resolved, mode: .light)
 | `tokens` | A DTCG 2025.10 resolver document with a `mode` modifier for light and dark. |
 | `resources` | Fonts, tiles, backgrounds, lines and palettes. |
 | `styles` | The styles, and which part of a document uses which. |
+| `history` | The content digests of the last 32 saved versions, oldest first. |
 | `pageStyles`, `pageStyle` | Page styles, and the ID of the one documents start with. |
 
 - Fonts and images are named, never embedded. The file has no address to load them from.
 - Fields that this version doesn't know stay in the file. Inside a page style they don't; a page style from a later format is refused.
 - A file from a later format is refused with `newerFormat` and left alone. So is a style with errors.
-- The same style always gives the same bytes. `contentDigest()` leaves out the revision.
+- The same style always gives the same bytes. `contentDigest()` leaves out the revision and the history.
 
 ## Older files
 
@@ -54,7 +55,8 @@ try library.add(received, replacing: true)           // keeps its ID and revisio
 ```
 
 - `save` refuses with `revisionConflict` if someone else saved the style since it was opened, and never overwrites a file it can't read.
-- Nothing is updated on its own. `diverged` means that two copies with the same revision were changed separately.
+- Nothing is updated on its own. `newer` means that the received style was made from the version in the folder: its `history` contains that version's digest. If neither comes from the other, the answer is `diverged`, whatever the revisions say, and taking one loses the changes of the other. A version more than 32 saves away counts as `diverged` too. A theme has no history, so a changed theme with the ID of a stored style is `diverged` as well.
+- An app that writes style files itself calls `style.nextRevision(after: previous)` before each save. It counts the revision up and keeps the history.
 - An app keeps its own folder and its own copy of each style a document uses. Apps that share a container can use a second folder together. The style of a document must not depend on it.
 - The check and the write are two steps. Apps that save the same style in the same moment need a file coordinator around `save`.
 

@@ -16,10 +16,12 @@ public struct StyleDocumentLibrary: Sendable {
         /// The library has no style with this ID.
         case unknown
         case same
-        /// The other style has a higher revision than the one in the library.
+        /// The other style was made from the version in the library, which has this revision.
         case newer(than: Int)
+        /// The version in the library, which has this revision, was made from the other style.
         case older(than: Int)
-        /// The same revision with a different content: both were changed on their own.
+        /// Neither is known to come from the other. Taking one loses the changes of the other. Also a version
+        /// that is more than ``StyleDocument/maximumHistory`` saves away, or one from a file without a history.
         case diverged
     }
 
@@ -53,20 +55,32 @@ public struct StyleDocumentLibrary: Sendable {
 
     public func compare(_ style: StyleDocument) throws -> Comparison {
         guard let stored = try self.style(style.id) else { return .unknown }
-        if try stored.contentDigest() == style.contentDigest() { return .same }
-        if style.revision == stored.revision { return .diverged }
-        return style.revision > stored.revision ? .newer(than: stored.revision) : .older(than: stored.revision)
+        let (known, other) = try (stored.contentDigest(), style.contentDigest())
+        if known == other { return .same }
+        switch (style.history.contains(known), stored.history.contains(other)) {
+        case (true, false): return .newer(than: stored.revision)
+        case (false, true): return .older(than: stored.revision)
+        case (false, false): return .diverged
+        case (true, true):
+            // One of them went back to an earlier content, so the revision has to tell.
+            if style.revision == stored.revision { return .diverged }
+            return style.revision > stored.revision ? .newer(than: stored.revision) : .older(than: stored.revision)
+        }
     }
 
-    /// Saves a style as its next revision, if the file still has the revision the style started from.
+    /// Saves a style as its next revision, if the file is still the version the style started from.
     /// - Returns: The saved style.
     @discardableResult
     public func save(_ style: StyleDocument) throws -> StyleDocument {
         var saved = try style.validated()
-        if let stored = try self.style(style.id), stored.revision != style.revision {
-            throw StyleDocumentError.revisionConflict(expected: style.revision, found: stored.revision)
+        if let stored = try self.style(style.id) {
+            guard stored.revision == style.revision, stored.history == style.history else {
+                throw StyleDocumentError.revisionConflict(expected: style.revision, found: stored.revision)
+            }
+            saved = try saved.nextRevision(after: stored)
+        } else {
+            saved.revision += 1
         }
-        saved.revision += 1
         try write(saved)
         return saved
     }

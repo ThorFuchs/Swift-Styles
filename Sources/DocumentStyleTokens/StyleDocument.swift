@@ -46,6 +46,8 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
     /// A style is a few hundred kilobytes at most. Fonts and images are not part of it.
     public static let maximumBytes = 4_194_304
     public static let maximumPageStyles = 24
+    /// How many earlier versions a style remembers.
+    public static let maximumHistory = 32
 
     /// Stays the same for every revision of the style, in every app.
     public var id: UUID
@@ -60,6 +62,10 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
     public var pageStyles: [PageStyle]
     /// The ID of the page style that documents start with.
     public var defaultPageStyle: UUID?
+    /// The ``contentDigest()`` of the last saved versions before this one, oldest first. It tells a later
+    /// version of a style from a copy that was changed separately, which the revision alone can't.
+    /// ``nextRevision(after:)`` keeps it.
+    public internal(set) var history: [String] = []
     /// Fields of the file that this version doesn't know.
     var others: [String: JSONValue] = [:]
 
@@ -138,8 +144,21 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
         var result = self
         result.id = UUID()
         result.revision = 0
+        result.history = []
         result.name = name ?? "\(self.name) Copy"
         result.basedOn = ThemeBasedOn(id: id, revision: revision)
+        return result
+    }
+
+    /// This style as the next saved version after `previous`, for apps that write style files themselves.
+    /// ``StyleDocumentLibrary/save(_:)`` does the same.
+    /// - Parameter previous: The version that the changes started from, as it was last saved.
+    public func nextRevision(after previous: StyleDocument) throws -> StyleDocument {
+        guard previous.id == id else { throw StyleDocumentError.invalidIdentity }
+        var result = self
+        result.revision = previous.revision + 1
+        let digest = try previous.contentDigest()
+        result.history = Array((previous.history.filter { $0 != digest } + [digest]).suffix(Self.maximumHistory))
         return result
     }
 
@@ -165,7 +184,7 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
 
     private static let fields: Set<String> = [
         "format", "id", "revision", "name", "summary", "category", "basedOn", "tokens", "resources", "styles", "pageStyles",
-        "pageStyle",
+        "pageStyle", "history",
     ]
 
     private func json() throws -> JSONValue {
@@ -183,6 +202,7 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
         root["resources"] = sources.resources
         root["styles"] = sources.styles
         root["pageStyles"] = pageStyles.isEmpty ? nil : .array(try pageStyles.map { try JSONValue(data: $0.jsonData()) })
+        root["history"] = history.isEmpty ? nil : .array(history.map { .string($0) })
         root["pageStyle"] = defaultPageStyle.map { .string($0.uuidString.lowercased()) }
         return .object(root)
     }
@@ -190,11 +210,16 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
     /// The bytes of the file. The same style always gives the same bytes.
     public func data() throws -> Data { try StyleProjectSources.encoded(json()) }
 
-    /// SHA-256 of what the style says, without its revision. Two styles with the same ID and digest are the same.
+    /// SHA-256 of what the style says, without its revision and history. Two styles with the same ID and digest are the same.
     public func contentDigest() throws -> String {
         var copy = self
         copy.revision = 0
+        copy.history = []
         return ResourceDigest.sha256(try copy.data())
+    }
+
+    private static func isDigest(_ text: String) -> Bool {
+        text.utf8.count == 64 && text.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
     }
 
     /// Reads and checks a style file.
@@ -252,6 +277,12 @@ public struct StyleDocument: Equatable, Sendable, Identifiable {
             id: id, revision: revision, name: try text("name"), summary: try text("summary"), category: try text("category"),
             basedOn: basedOn, sources: StyleProjectSources(resolver: tokens, resources: resources, styles: styles),
             pageStyles: pages, defaultPageStyle: try identifier("pageStyle"))
+        if let value = members["history"] {
+            guard let digests = value.arrayValue?.map(\.stringValue), digests.allSatisfy({ $0.map(isDigest) ?? false }) else {
+                throw StyleDocumentError.unreadable("history")
+            }
+            result.history = Array(digests.compactMap { $0 }.suffix(maximumHistory))
+        }
         result.others = members.filter { !fields.contains($0.key) }
         do {
             return try result.validated()
