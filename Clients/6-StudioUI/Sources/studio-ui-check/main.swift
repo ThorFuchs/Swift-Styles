@@ -391,7 +391,7 @@ Task { @MainActor in
         }
         if let fontRoot {
             var seen = Set<String>()
-            let files = fonts.verified.filter { ["ttf", "otf"].contains(($0.path as NSString).pathExtension) }
+            let files = fonts.verified.filter { ["ttf", "otf"].contains(($0.file as NSString).pathExtension) }
                 .filter { seen.insert($0.sha256).inserted }.prefix(6)
                 .compactMap { FontFileRoots.checkout(fontRoot).url(of: $0) }
             if !files.isEmpty { try await checkFontLibrary(Array(files)) }
