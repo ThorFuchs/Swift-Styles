@@ -158,7 +158,7 @@ On macOS, client 6 opens a Page Studio window. It checks duplicate, undo and sav
 ## Limits
 
 - The Word parts were checked with LibreOffice 24.2 only, not with Word itself.
-- LibreOffice shows the running header and footer on an opener that comes right after the cover of a DOCX file. In ODT the opener is right.
+- In a DOCX file, LibreOffice shows the running header and footer on an opener when it inserts an empty page before it and the section before that has no opener of its own, such as the cover or a landscape part. In ODT the opener is right.
 - LaTeX writes a medium weight as regular and a semibold one as bold, and reports it. The package was checked with TeX Live 2023 only.
 - In classes with `\chapter`, LaTeX starts a chapter on a new page even if the page style lets it run on.
 - A document names a page style as a whole. It can't change single values of it.

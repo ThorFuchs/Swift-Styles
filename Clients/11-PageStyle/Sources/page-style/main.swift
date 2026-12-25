@@ -169,8 +169,8 @@ landscape.columns = PageColumns(count: 3, gap: .inch(0.25))
 landscape.header = PageRunningText(PageBand(inside: [.documentTitle], outside: [.chapterTitle]))
 try write("letter", landscape, info: .init(title: "Report", chapterLevel: 2), blocks: plain)
 
-// The book for a print shop: a wide page in the middle of a chapter, one that starts a chapter on an odd page, and an
-// index in three columns.
+// The book for a print shop: a wide page in the middle of a chapter, one that starts a chapter on an odd page, one
+// right before a chapter, and an index in three columns.
 var print = BuiltinPageStyles.book
 print.name = "Print"
 print.bleed = .mm(3)
@@ -182,6 +182,7 @@ try write(
     blocks: [
         .heading(1, "Basics"), .paragraphs(2), .section(.landscape, [.line("Wide."), .paragraphs(12)]), .line("After."),
         .section(.landscape, [.heading(1, "Tables"), .paragraphs(2)]), .line("Behind."), .paragraphs(1),
+        .section(.landscape, [.line("Last.")]),
         .section(.index, [.heading(1, "Index"), .paragraphs(16)]),
     ])
 // Sections with the values that every style has, in one where chapters run on.

@@ -149,6 +149,7 @@ struct PageStyleTests {
         #expect(!plain.contains("bleed:"))
         #expect(plain.contains("chapter, 6mm, body, width: 240mm, height: 170mm,"))
         // Page columns take their gap from the rules around the page, not from those in it.
+        #expect(plain.contains("place.y <= 24mm + 1pt and place.x <= 28mm + 1pt"))
         #expect(plain.contains("  set columns(gutter: gutter)\n  page(..setup, {"))
         style.bleed = .mm(3)
         style.index.columns = PageColumns(count: 3, gap: .mm(5))

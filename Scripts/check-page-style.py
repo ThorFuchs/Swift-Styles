@@ -160,22 +160,26 @@ check("Letter third column", any(near(w[0], third) for w in letter[0].body), thi
 # The book for a print shop: bleed, wide pages with margins of their own, chapters in them, an index in three columns.
 bleed = 0 if target == "chromium" or office else 3 * MM
 printed = pages("print", 24 * MM, 30 * MM, bleed, (20 * MM, 20 * MM))
-starts = {word: i for i, p in enumerate(printed, 1) for word in ("Wide.", "After.", "Tables", "Behind.", "Index")
+starts = {word: i for i, p in enumerate(printed, 1) for word in ("Wide.", "After.", "Tables", "Behind.", "Last.", "Index")
           if any(w[4] == word for w in p.body)}
-check("print has every part", len(starts) == 5, starts)
+check("print has every part", len(starts) == 6, starts)
 wide = [i for i, p in enumerate(printed, 1) if near(p.width, 240 * MM) and near(p.height, 170 * MM)]
 check("print paper", all(i in wide or near(p.width, 170 * MM) and near(p.height, 240 * MM) for i, p in enumerate(printed, 1)))
-check("only the wide parts are landscape", wide == [*range(starts["Wide."], starts["After."]), starts["Tables"]], wide)
+check("only the wide parts are landscape", wide == [*range(starts["Wide."], starts["After."]), starts["Tables"], starts["Last."]], wide)
 check("text goes on behind the wide parts", starts["Behind."] == starts["Tables"] + 1)
 if target != "chromium":
     check("chapters in sections on recto", starts["Tables"] % 2 == 1 and starts["Index"] % 2 == 1, starts)
+check("print empty pages are bare", all(p.body or not p.head and not p.foot for p in printed[1:]))
+# LibreOffice shows the running header on an opener behind an empty page and a section without an
+# opener, here the cover and the last wide part, in DOCX only.
+with_header = (3, starts["Index"]) if target == "docx" else ()
 for number, page in enumerate(printed[1:], 2):
     if number in wide:
         left = (15 if number % 2 else 25) * MM
         check(f"print {number} wide margins", near(page.left, left), page.left)
     elif page.text(page.body):
         check(f"print {number} margins", near(page.left, inside if number % 2 else outside), page.left)
-    if page.body and not (target == "docx" and number == 3):
+    if page.body and number not in with_header:
         opener = target != "chromium" and any(w[4] in ("Basics", "Tables", "Index") for w in page.body)
         check(f"print {number} header and number", bool(page.head) != opener and page.text(page.foot) == str(number),
               (page.text(page.head), page.text(page.foot)))

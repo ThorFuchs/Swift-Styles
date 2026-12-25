@@ -147,6 +147,7 @@ public enum TypstPageProjector {
         /// Functions the pages use. A chapter leaves two marks, where the text
         /// before it ends and where it starts; pages between them are empty.
         mutating func helpers() {
+            let leftmost = style.margins.inside.points > style.margins.outside.points ? style.margins.inside : style.margins.outside
             lines += [
                 "",
                 "#let page-kind() = {",
@@ -155,7 +156,12 @@ public enum TypstPageProjector {
                 "  for (index, start) in query(<page-style-start>).enumerate() {",
                 "    let start-page = start.location().page()",
                 "    if start-page == here-page and start.value == \"chapter\" { return \"opener\" }",
-                "    if ends.at(index).location().page() < here-page and here-page < start-page { return \"blank\" }",
+                "    if here-page >= start-page { continue }",
+                "    let end = ends.at(index).location()",
+                "    let place = end.position()",
+                "    // After a part with pages of its own, the last text ends at the top of an empty page.",
+                "    let fresh = place.y <= \(length(style.margins.top)) + 1pt and place.x <= \(length(leftmost)) + 1pt",
+                "    if end.page() < here-page or (end.page() == here-page and fresh) { return \"blank\" }",
                 "  }",
                 "  \"text\"",
                 "}",
