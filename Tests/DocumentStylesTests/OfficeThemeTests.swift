@@ -87,7 +87,7 @@ import Testing
         #expect(both.contains("<w:b/>") && both.contains("<w:i/>") && both.contains("DDEEFF"))
         // The later role wins, as the inner element does in HTML.
         #expect(both.contains("<w:color w:val=\"111111\"/>"))
-        #expect(word.styles.components(separatedBy: "w:type=\"character\"").count - 1 == 31 + 4)
+        #expect(word.styles.components(separatedBy: "w:type=\"character\"").count - 1 == 31 + 9)
         // Word would turn bold off in a bold paragraph if only the style said so.
         #expect(word.directProperties["StrongEmphasis"] == "<w:b/><w:bCs/><w:i/><w:iCs/>")
         #expect(word.directProperties["Strikethrough"] == nil)

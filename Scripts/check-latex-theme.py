@@ -25,6 +25,7 @@ def rgb(value):
 COLORS = {
     "paper": ("#FBFAF7", "#101818"), "accent": ("#0B5C63", "#6CC5CC"),
     "quote": ("#D5E8E6", "#18403F"), "code": ("#E9E4D8", "#33302A"),
+    "keyword": ("#A00060", "#FF90D0"),
 }
 
 for case in ("light", "dark", "chapter"):
@@ -35,7 +36,7 @@ for case in ("light", "dark", "chapter"):
 
     missing = [w for w in (
         [f"Quote {n}" for n in range(1, 31)] + [f"code {n} {{ \\x % # }}" for n in range(1, 61)]
-        + [f"Entry {n}" for n in range(1, 31)] + ["Inner", "Done", "Open", "Alert text.", "Caption image"]
+        + [f"function name{n} = {{ // remark\\{n} }}" for n in range(1, 10)] + [f"Entry {n}" for n in range(1, 31)] + ["Inner", "Done", "Open", "Alert text.", "Caption image"]
         + [f"Kind {k}" for k in ("note", "tip", "important", "warning", "caution")]
         + [f"Figure {'1.1' if case == 'chapter' else 1}: Caption figure", "Last words.", "Note below."]) if w not in words]
     check(f"{case}: all text", not missing, missing)
@@ -56,13 +57,13 @@ for case in ("light", "dark", "chapter"):
     dark = case == "dark"
     check(f"{case}: paper on every page",
           all(i.getpixel((3, 3)) == rgb(COLORS["paper"][dark]) for i in images), [i.getpixel((3, 3)) for i in images])
-    for name in ("accent", "quote", "code"):
+    for name in ("accent", "quote", "code", "keyword"):
         want = rgb(COLORS[name][dark])
         other = rgb(COLORS[name][not dark])
         pages = [dict((c, n) for n, c in i.getcolors(1 << 20)) for i in images]
         count = sum(p.get(want, 0) for p in pages)
-        check(f"{case}: color {name}", count > 50 and not any(p.get(other, 0) > 50 for p in pages), count)
-        if name != "accent":
+        check(f"{case}: color {name}", count > (15 if name == "keyword" else 50) and not any(p.get(other, 0) > 50 for p in pages), count)
+        if name in ("quote", "code"):
             check(f"{case}: {name} runs over a page break", sum(p.get(want, 0) > 500 for p in pages) >= 2)
 
 print(f"{failures} failures")

@@ -248,6 +248,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 
     /// The oldest format version that can hold the style.
     public var requiredFormatVersion: Int {
+        if role.requiresFormat7 { return 7 }
         if role.requiresFormat6 { return 6 }
         if role.requiresFormat5 || box != nil { return 5 }
         if role.requiresFormat4 || paletteRef != nil || text?.decoration == .lineThrough { return 4 }
@@ -277,7 +278,7 @@ public struct ThemeRoleStyle: Codable, Equatable, Sendable, Identifiable {
 /// data and check for losses before writing a converted theme.
 public struct StyleTheme: Codable, Equatable, Sendable, Identifiable {
     /// The newest format version this package reads and writes.
-    public static let currentFormatVersion = 6
+    public static let currentFormatVersion = 7
     /// The version new and saved themes have unless they use something newer,
     /// so that apps with an older release keep reading them.
     static let baselineFormatVersion = 4

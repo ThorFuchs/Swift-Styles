@@ -29,7 +29,7 @@ Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography ro
 
 Chart hosts add `ChartScaleProfile.v1` for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
 
-`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS, Typst or LaTeX drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md). `CSSThemeProjector.epubStylesheet(for:)` writes the [style sheet of an e-book](Docs/EPUBStyle.md). Nodes, edges, notes and the other [parts of a diagram](Docs/DiagramParts.md) have roles of their own.
+`ResolvedTheme.losses(in:)` names every value that a theme sets and CSS, Typst or LaTeX drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md). `CSSThemeProjector.epubStylesheet(for:)` writes the [style sheet of an e-book](Docs/EPUBStyle.md). Nodes, edges, notes and the other [parts of a diagram](Docs/DiagramParts.md) have roles of their own, and so do keywords, comments and the other [words of a code block](Docs/CodeRoles.md).
 
 ## Local checks
 

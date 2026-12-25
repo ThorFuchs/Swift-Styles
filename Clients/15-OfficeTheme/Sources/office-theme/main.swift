@@ -21,6 +21,7 @@ let theme = try ResolvedTheme(
             ThemeColor(id: "color/ink", label: "Ink", light: "#22302F", dark: "#E6ECEB"),
             ThemeColor(id: "color/accent", label: "Accent", light: "#0B5C63", dark: "#6CC5CC"),
             ThemeColor(id: "color/marker", label: "Marker", light: "#A03010", dark: "#FFB090"),
+            ThemeColor(id: "color/keyword", label: "Keyword", light: "#A00060", dark: "#FF90D0"),
         ],
         surfaces: [
             ThemeSurface(id: "surface/quote", label: "Quote", light: "#D5E8E6", dark: "#18403F"),
@@ -46,6 +47,8 @@ let theme = try ResolvedTheme(
                     paddingInline: .token("scale/pad"),
                     borderStart: .line(width: "scale/line", color: "color/accent", style: .solid))),
             ThemeRoleStyle(role: .code, fontRef: "font/code", surfaceRef: "surface/code"),
+            ThemeRoleStyle(role: .codeKeyword, foregroundRef: "color/keyword", text: .init(weight: .bold)),
+            ThemeRoleStyle(role: .codeComment, text: .init(slant: .italic)),
             ThemeRoleStyle(role: .inlineCode, fontRef: "font/code", surfaceRef: "surface/code"),
             ThemeRoleStyle(role: .alertWarning, surfaceRef: "surface/alert"),
             ThemeRoleStyle(role: .tableHeaderRow, surfaceRef: "surface/quote"),
@@ -65,7 +68,7 @@ indirect enum Block {
     case text([Words])
     case quote([String])
     case alert(String, [String])
-    case code(String)
+    case code([Words])
     case list(ordered: Bool, [(text: String, inner: Block?)])
     case tasks([(done: Bool, text: String)])
     case table([[String]])
@@ -86,7 +89,11 @@ let sample: [Block] =
     + (2...6).map { .heading($0, [Words(text: "Level \($0)")]) } + [
         .text(words), .quote(["First quoted words.", "Second quoted words."]), .text(words),
     ] + ["note", "tip", "important", "warning", "caution"].map { .alert($0, ["Alert text.", "More text."]) } + [
-        .code((1...4).map { "code \($0) { }" }.joined(separator: "\n")),
+        .code(
+            (1...4).flatMap {
+                [Words(text: "code", styles: ["CodeKeyword"]), Words(text: " \($0) { } "),
+                    Words(text: "// remark", styles: ["CodeComment"]), Words(text: $0 == 4 ? "" : "\n")]
+            }),
         .list(
             ordered: false,
             [("bullet-one", nil), ("bullet-two", .list(ordered: false, [("inner-one", nil), ("inner-two", nil)])), ("bullet-three", nil)]),
@@ -154,7 +161,7 @@ func docx(_ theme: DOCXThemeParts) -> [String: String] {
         case .alert(let kind, let texts):
             let style = "Alert" + kind.capitalized
             return box([(style + "Title", kind.capitalized)] + texts.map { (style, $0) })
-        case .code(let text): return paragraph("Code", [Words(text: text)])
+        case .code(let words): return paragraph("Code", words)
         case .list(let ordered, let items):
             let place = ordered ? layout.orderedList : layout.unorderedList
             let number = number(ordered, left: left + place.indent)
@@ -271,7 +278,7 @@ func odt(_ theme: ODTThemeParts) -> [String: String] {
         case .alert(let kind, let texts):
             let style = "Alert" + kind.capitalized
             return box([(style + "Title", kind.capitalized)] + texts.map { (style, $0) })
-        case .code(let text): return paragraph("Code", [Words(text: text)])
+        case .code(let words): return paragraph("Code", words)
         case .list(let ordered, let items):
             let place = ordered ? layout.orderedList : layout.unorderedList
             return "<text:list text:style-name=\"\(ordered ? "NumberDot" : "Bullet")\">"
@@ -345,7 +352,13 @@ func odt(_ theme: ODTThemeParts) -> [String: String] {
 func html(_ mode: ThemeMode) -> String {
     let elements = ["Strong": "strong", "Emphasis": "em", "Strikethrough": "del", "Hyperlink": "a", "InlineCode": "code"]
     func span(_ words: Words) -> String {
-        words.styles.reversed().reduce(words.text) { "<\(elements[$1]!)>\($0)</\(elements[$1]!)>" }
+        words.styles.reversed().reduce(words.text) { text, style in
+            // The words of code have a class: `CodeKeyword` is `code-keyword`.
+            guard let element = elements[style] else {
+                return "<span class=\"code-\(style.dropFirst(4).lowercased())\">\(text)</span>"
+            }
+            return "<\(element)>\(text)</\(element)>"
+        }
     }
     func text(_ texts: [String]) -> String { texts.map { "<p>\($0)</p>" }.joined() }
     func write(_ block: Block) -> String {
@@ -355,7 +368,7 @@ func html(_ mode: ThemeMode) -> String {
         case .quote(let texts): return "<blockquote>\(text(texts))</blockquote>"
         case .alert(let kind, let texts):
             return "<div class=\"markdown-alert markdown-alert-\(kind)\"><p class=\"markdown-alert-title\">\(kind.capitalized)</p>\(text(texts))</div>"
-        case .code(let text): return "<pre><code>\(text)</code></pre>"
+        case .code(let words): return "<pre><code>\(words.map(span).joined())</code></pre>"
         case .list(let ordered, let items):
             let list = ordered ? "ol" : "ul"
             return "<\(list)>" + items.map { "<li>\($0.text)\($0.inner.map(write) ?? "")</li>" }.joined() + "</\(list)>"

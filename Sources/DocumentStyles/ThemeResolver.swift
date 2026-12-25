@@ -461,7 +461,8 @@ public struct ResolvedTheme: Equatable, Sendable {
             // background of each kind of page.
             if role != .paper, !role.isPageFurniture, let foreground = checked {
                 let backgrounds: [ThemeColorValue] =
-                    switch style.surface {
+                    // The words of a code block stand on its background.
+                    switch role.isCodeToken ? styles.first(where: { $0.role == .code })?.surface : style.surface {
                     case .solid(let fill)?: [fill]
                     case .linear(let a, let b, _)?: [a, b]
                     case nil: [paper]

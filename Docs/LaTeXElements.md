@@ -33,6 +33,7 @@ LaTeX has no alerts, task boxes or inline code. A document writer uses these com
 | Command | Element |
 | --- | --- |
 | `\doccode{…}` | Inline code. Special characters are escaped as in text. |
+| `\doccodekeyword{…}`, `\doccodestring`, `\doccodenumber`, `\doccodecomment`, `\doccodename` | [Words of a code block](CodeRoles.md), see below. |
 | `\docmath{…}` | A formula in a line. |
 | `\begin{docalert}{note}{Note}` | An alert: `note`, `tip`, `important`, `warning` or `caution`, then the title. |
 | `\begin{doctaskitem}{1}` | A list item with a checked box, `{0}` with an empty one. `\doctask{1}` is the box alone. |
@@ -54,6 +55,14 @@ LaTeX has no alerts, task boxes or inline code. A document writer uses these com
 \bottomrule
 \end{longtable}
 \end{doctable}
+```
+
+A `verbatim` environment prints commands as text. To mark words, the writer opens it with `commandchars`. In the code it then writes `\{` for `{`, `\}` for `}` and `\textbackslash{}` for a backslash:
+
+```latex
+\begin{verbatim}[commandchars=\\\{\}]
+\doccodekeyword{func} run() \{ print(\doccodestring{"a\textbackslash{}n"}) \} \doccodecomment{// starts}
+\end{verbatim}
 ```
 
 A writer whose documents should also work without a theme gives each command a plain definition of its own with `\providecommand` after the theme.

@@ -40,4 +40,5 @@ A writer puts these over its own defaults:
 
 - Numbered lists: the marker of a theme replaces the patterns `1.` and `1)` that a writer names on the list. Other patterns stay.
 - Figures use the kinds `md-diagram` and `md-math` for drawn diagrams and formulas.
+- Code: `raw` finds the [words of a code block](CodeRoles.md) if the writer names the language. A writer that sets `raw(theme: …)` itself replaces the colors of the theme.
 - The text of task items has no rule yet. A theme that sets it gets a loss.

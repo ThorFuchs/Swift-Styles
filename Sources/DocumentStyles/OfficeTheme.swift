@@ -435,6 +435,10 @@ struct OfficeTheme {
             let style = style(role)
             result.append(Character(id: id, name: name, look: Self.look(style), box: Box(fill: Self.color(style.surface))))
         }
+        for role in DocumentStyleRole.allCases {
+            guard let token = role.codeToken?.capitalized else { continue }
+            result.append(Character(id: "Code" + token, name: "Code " + token, look: Self.look(style(role))))
+        }
         return result
     }
 

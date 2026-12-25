@@ -59,7 +59,7 @@ private struct RoleGroup: Identifiable {
             ("Headings", { $0.isHeading }),
             ("Lists", { $0.rawValue.hasPrefix("list.") }),
             ("Tables", { $0.rawValue.hasPrefix("table") }),
-            ("Code and Math", { [.code, .inlineCode, .inlineMath, .displayMath].contains($0) }),
+            ("Code and Math", { [.code, .inlineCode, .inlineMath, .displayMath].contains($0) || $0.isCodeToken }),
             ("Figures and Notes", { [.image, .diagram, .figureCaption, .footnote, .footnoteReference].contains($0) }),
             ("Diagram Parts", { $0.isDiagramPart }),
             ("Alerts", { $0.isAlert }),
