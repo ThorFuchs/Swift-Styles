@@ -240,7 +240,8 @@ struct StyleStudioDiagnosticsList: View {
         return diagnostics.filter { diagnostic in
             guard diagnostic.severity != .note else { return false }
             if isMissingFont(diagnostic), fallbacks.contains(where: { $0.hasPrefix("\(diagnostic.subject) ") }) { return false }
-            return seen.insert(text(diagnostic)).inserted
+            let isFallback = diagnostic.code == ThemeIssue.fontFallback.rawValue
+            return seen.insert(isFallback ? diagnostic.detail : "\(diagnostic.subject): \(diagnostic.detail)").inserted
         }
     }
 
