@@ -73,6 +73,13 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
     case diagramTitle = "diagram.title"
     case diagramAxis = "diagram.axis"
     case diagramLegend = "diagram.legend"
+    // The words of a code block (format 7). What a role doesn't set follows
+    // the role `code-block`. Without any of them code has one color.
+    case codeKeyword = "code.keyword"
+    case codeString = "code.string"
+    case codeNumber = "code.number"
+    case codeComment = "code.comment"
+    case codeName = "code.name"
 
     public var id: String { rawValue }
 
@@ -135,6 +142,11 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .diagramTitle: "Diagram Title"
         case .diagramAxis: "Diagram Axis"
         case .diagramLegend: "Diagram Legend"
+        case .codeKeyword: "Code Keyword"
+        case .codeString: "Code String"
+        case .codeNumber: "Code Number"
+        case .codeComment: "Code Comment"
+        case .codeName: "Code Name"
         }
     }
 
@@ -148,6 +160,17 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// Roles that came with format version 6.
     public var requiresFormat6: Bool { isDiagramPart }
+
+    /// Roles that came with format version 7.
+    public var requiresFormat7: Bool { isCodeToken }
+
+    /// Whether the role is a kind of word in a code block, such as a keyword
+    /// or a comment. What finds the words is the program that writes the
+    /// document, or Typst itself.
+    public var isCodeToken: Bool { rawValue.hasPrefix("code.") }
+
+    /// The kind of word: `keyword`, `string`, `number`, `comment` or `name`.
+    public var codeToken: String? { isCodeToken ? String(rawValue.dropFirst("code.".count)) : nil }
 
     /// Whether the role is a part of a diagram, such as a node or a note. The
     /// engine that draws the diagram applies it; text around it never does.
@@ -177,7 +200,7 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
 
     /// The oldest format version that has the role.
     public var formatVersion: Int {
-        requiresFormat6 ? 6 : requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
+        requiresFormat7 ? 7 : requiresFormat6 ? 6 : requiresFormat5 ? 5 : requiresFormat4 ? 4 : requiresFormat3 ? 3 : 1
     }
 
     /// Whether the role can have a background.
@@ -275,6 +298,8 @@ public enum DocumentStyleRole: String, CaseIterable, Codable, Sendable, Identifi
         case .diagramEdge: return [.border]
         case .diagramEdgeLabel: return [.font, .foreground, .size, .weight, .slant, .surface]
         case .diagramAxis: return [.font, .foreground, .size, .weight, .slant, .border]
+        // Another font or size would move the columns of the code.
+        case .codeKeyword, .codeString, .codeNumber, .codeComment, .codeName: return [.foreground, .weight, .slant]
         default: break
         }
         var result: Set<DocumentStyleProperty> = [.font, .foreground, .size, .weight, .slant]

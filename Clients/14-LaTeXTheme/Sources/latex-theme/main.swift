@@ -21,6 +21,7 @@ let theme = try ResolvedTheme(
             ThemeColor(id: "color/paper", label: "Paper", light: "#FBFAF7", dark: "#101818"),
             ThemeColor(id: "color/ink", label: "Ink", light: "#22302F", dark: "#E6ECEB"),
             ThemeColor(id: "color/accent", label: "Accent", light: "#0B5C63", dark: "#6CC5CC"),
+            ThemeColor(id: "color/keyword", label: "Keyword", light: "#A00060", dark: "#FF90D0"),
         ],
         surfaces: [
             ThemeSurface(id: "surface/quote", label: "Quote", light: "#D5E8E6", dark: "#18403F"),
@@ -48,6 +49,8 @@ let theme = try ResolvedTheme(
                     borderStart: .line(width: "scale/line", color: "color/accent", style: .solid))),
             ThemeRoleStyle(
                 role: .code, fontRef: "font/code", surfaceRef: "surface/code", box: .init(radius: .token("scale/pad"))),
+            ThemeRoleStyle(role: .codeKeyword, foregroundRef: "color/keyword", text: .init(weight: .bold)),
+            ThemeRoleStyle(role: .codeComment, text: .init(slant: .italic)),
             ThemeRoleStyle(role: .inlineCode, fontRef: "font/code", surfaceRef: "surface/code"),
             ThemeRoleStyle(role: .alertWarning, surfaceRef: "surface/alert"),
             ThemeRoleStyle(role: .tableHeaderRow, surfaceRef: "surface/quote"),
@@ -74,6 +77,10 @@ let body = #"""
     \#(["note", "tip", "important", "warning", "caution"].map { "\\begin{docalert}{\($0)}{Kind \($0)}\nAlert text.\n\\end{docalert}\n" }.joined(separator: "\n"))
     \begin{verbatim}
     \#(repeated(60) { "code \($0) { \\x % # }" })
+    \end{verbatim}
+
+    \begin{verbatim}[commandchars=\\\{\}]
+    \#(repeated(9) { "\\doccodekeyword{function} name\($0) = \\{ \\doccodecomment{// remark\\textbackslash{}\($0)} \\}" })
     \end{verbatim}
 
     \begin{enumerate}

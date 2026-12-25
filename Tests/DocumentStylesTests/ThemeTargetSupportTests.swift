@@ -65,7 +65,7 @@ import Testing
         case .size: style.sizeRef = "scale/z"
         case .surface: style.surfaceRef = "surface/z"
         case .weight:
-            text.weight = !office ? .medium : [.strong, .tableHeader].contains(role) || role.isHeading ? .normal : .bold
+            text.weight = role.isCodeToken ? .bold : !office ? .medium : [.strong, .tableHeader].contains(role) || role.isHeading ? .normal : .bold
         case .slant: text.slant = role == .emphasis ? .normal : .italic
         case .decoration: text.decoration = role == .link || role == .strikethrough ? StyleTextDecoration.none : .underline
         case .leading: layout.leadingRef = "scale/l"
@@ -147,8 +147,8 @@ import Testing
                 }
             }
         }
-        #expect(total == 358)
-        #expect(applied == [.css: 285, .typst: 253, .latex: 264, .docx: 268, .odt: 268])
+        #expect(total == 373)
+        #expect(applied == [.css: 300, .typst: 268, .latex: 279, .docx: 283, .odt: 283])
     }
 
     @Test func thePageProjectorsWriteThePageRoles() throws {

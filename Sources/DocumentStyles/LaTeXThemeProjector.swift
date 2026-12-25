@@ -203,6 +203,11 @@ public enum LaTeXThemeProjector {
             } else {
                 lines.append("\\DeclareRobustCommand\\doccode[1]{{\(text)#1}}")
             }
+            // The words of a code block, for a writer that finds them.
+            for role in DocumentStyleRole.allCases {
+                guard let token = role.codeToken else { continue }
+                lines.append("\\newcommand\\doccode\(token)[1]{{\(look(light.style(for: role), color: true))#1}}")
+            }
             let math = light.style(for: .inlineMath)
             let formula = ResolvedRoleStyle(role: .inlineMath, foreground: math.foreground, size: math.size)
             lines.append("\\DeclareRobustCommand\\docmath[1]{{\(look(formula, color: true))\\(#1\\)}}")

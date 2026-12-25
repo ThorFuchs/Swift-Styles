@@ -35,6 +35,7 @@ The projectors write named styles. Someone who opens the document finds them in 
 | `Rule` | A thematic break | An empty paragraph. |
 | `RendererDiagnostic`, `UnsupportedContent` | Placeholders | |
 | `Strong`, `Emphasis`, `Strikethrough`, `Hyperlink`, `InlineCode` | Words | |
+| `CodeKeyword`, `CodeString`, `CodeNumber`, `CodeComment`, `CodeName` | [Words of a code block](CodeRoles.md) | Inside a paragraph with the style `Code` |
 | `FootnoteReference` | The number of a footnote in the text | |
 | `CheckedMarker`, `UncheckedMarker` | The box of a task | The writer puts ☒ or ☐ in it. |
 | `InlineMath` | A formula in a line, written as text | Word only |

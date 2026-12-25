@@ -200,6 +200,8 @@ public enum TypstThemeProjector {
                     "  show raw.where(block: true): it => block(\(box(code).joined(separator: ", ")), width: 100%, it)")
             }
 
+            codeTokens(light)
+
             // Inline code: text and a background box.
             let inlineCode = light.style(for: .inlineCode)
             var inlineCodeText = textArguments(inlineCode, role: .inlineCode)
@@ -632,6 +634,46 @@ public enum TypstThemeProjector {
             default: role.rawValue.replacingOccurrences(of: ".", with: "-")
             }
         }
+
+        /// Typst finds the words of code itself and colors them with a TextMate theme.
+        mutating func codeTokens(_ light: ResolvedThemeMode) {
+            let styles = DocumentStyleRole.allCases.filter(\.isCodeToken).map { light.style(for: $0) }
+            guard styles.contains(where: { $0.foreground != nil || !$0.text.properties.isEmpty }) else { return }
+            // Text in the theme's own color keeps that of the document, and no role has this one.
+            let plain = "#000001"
+            func entry(_ scopes: String, _ color: String, _ style: String) -> String {
+                "    \"<dict><key>scope</key><string>\(scopes)</string><key>settings</key><dict><key>foreground</key><string>\" + \(color)"
+                    + " + \"</string><key>fontStyle</key><string>\(style)</string></dict></dict>\","
+            }
+            lines.append("  set raw(theme: bytes((")
+            lines.append(
+                "    \"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?><plist version=\\\"1.0\\\"><dict><key>name</key><string>theme</string><key>settings</key><array>\",")
+            lines.append(
+                "    \"<dict><key>settings</key><dict><key>foreground</key><string>\(plain)</string></dict></dict>\",")
+            for style in styles {
+                guard let scopes = Self.codeScopes[style.role] else { continue }
+                var traits: [String] = []
+                if let weight = style.text.weight, ![.normal, .medium].contains(weight) { traits.append("bold") }
+                if style.text.slant == .italic { traits.append("italic") }
+                let color = style.foreground == nil ? "\"\(plain)\"" : "c.\(colorKey(style.role)).to-hex()"
+                lines.append(entry(scopes, color, traits.joined(separator: " ")))
+            }
+            lines.append(entry("keyword.operator", "\"\(plain)\"", ""))
+            lines.append("    \"</array></dict></plist>\",")
+            lines.append("  ).join()))")
+        }
+
+        /// The names that syntax definitions give the words of each role. The word operators of some
+        /// languages are keywords, signs such as `+` are not.
+        static let codeScopes: [DocumentStyleRole: String] = [
+            .codeKeyword:
+                "keyword, storage, variable.language, keyword.operator.logical.python, keyword.operator.logical.sql, keyword.operator.word",
+            .codeString: "string",
+            .codeNumber: "constant.numeric, constant.language, constant.character",
+            .codeComment: "comment",
+            .codeName:
+                "entity.name, support.function, support.type, support.class, variable.function, entity.other.attribute-name",
+        ]
 
         func fillKey(_ role: DocumentStyleRole) -> String { colorKey(role) + "-fill" }
 

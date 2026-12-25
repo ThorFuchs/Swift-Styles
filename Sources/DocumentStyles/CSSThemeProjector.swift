@@ -221,6 +221,7 @@ public enum CSSThemeProjector {
             case .footnoteReference: ".footnote-ref"
             case .rendererDiagnostic: ".renderer-diagnostic"
             case .unsupportedContent: ".unsupported-content"
+            case .codeKeyword, .codeString, .codeNumber, .codeComment, .codeName: "pre .code-\(role.codeToken ?? "")"
             default: ""
             }
         if role == .strikethrough { return "\(scope) del, \(scope) s" }

@@ -25,6 +25,7 @@ def rgb(value):
 COLORS = {
     "paper": ("#FBFAF7", "#101818"), "accent": ("#0B5C63", "#6CC5CC"), "marker": ("#A03010", "#FFB090"),
     "quote": ("#D5E8E6", "#18403F"), "code": ("#E9E4D8", "#33302A"), "alert": ("#F6E3C5", "#453414"),
+    "keyword": ("#A00060", "#FF90D0"),
 }
 
 
@@ -50,7 +51,7 @@ for case in ("light", "dark"):
         words = " ".join(text.split())
         name = f"{case} {target}"
         missing = [w for w in (
-            [f"Level {n}" for n in range(2, 7)] + [f"code {n} {{ }}" for n in range(1, 5)]
+            [f"Level {n}" for n in range(2, 7)] + [f"code {n} {{ }} // remark" for n in range(1, 5)]
             + [f"row-{n} {n}" for n in range(1, 5)] + ["First quoted words.", "Second quoted words.", "Alert text."]
             + ["Note", "Tip", "Important", "Warning", "Caution", "☒ Done", "☐ Open", "Picture", "Caption", "Last words."])
             if w not in words]
@@ -59,7 +60,7 @@ for case in ("light", "dark"):
         check(f"{name}: square bullets", len(re.findall(r"▪\s+(?:bullet|inner)-", text)) == 5)
 
         fonts = (folder / "fonts.txt").read_text()
-        for font in ("DejaVuSans", "DejaVuSans-Bold", "LiberationSerif-Bold", "LiberationMono"):
+        for font in ("DejaVuSans", "DejaVuSans-Bold", "LiberationSerif-Bold", "LiberationMono", "LiberationMono-Bold", "LiberationMono-Italic"):
             check(f"{name}: {font}", re.search(rf"\+{font}\s", fonts) is not None, fonts)
         # Word turns bold off where a bold word stands in a bold heading, unless it is told otherwise.
         check(f"{name}: strong words in a heading stay bold", not re.search(r"\+LiberationSerif\s", fonts), fonts)
@@ -68,10 +69,10 @@ for case in ("light", "dark"):
         check(f"{name}: paper on every page", all(i.getpixel((3, 3)) == rgb(COLORS["paper"][dark]) for i in images),
               [i.getpixel((3, 3)) for i in images])
         pages = [dict((c, n) for n, c in i.getcolors(1 << 24)) for i in images]
-        for color in ("accent", "marker", "quote", "code", "alert"):
+        for color in ("accent", "marker", "quote", "code", "alert", "keyword"):
             count = sum(p.get(rgb(COLORS[color][dark]), 0) for p in pages)
             other = sum(p.get(rgb(COLORS[color][not dark]), 0) for p in pages)
-            check(f"{name}: color {color}", count > 50 and other < 50, (count, other))
+            check(f"{name}: color {color}", count > (15 if color == "keyword" else 50) and other < 50, (count, other))
 
         found = places(folder)
         for a, b in NEIGHBORS:
