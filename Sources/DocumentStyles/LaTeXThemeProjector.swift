@@ -252,7 +252,8 @@ public enum LaTeXThemeProjector {
             lines += [
                 "\\RecustomVerbatimEnvironment{verbatim}{Verbatim}{formatcom=\\doctheme@code,breaklines,"
                     + "breakanywhere,breaksymbolleft={},listparameters=\\setlength\\topsep{0pt}\\setlength\\partopsep{0pt}}",
-                "\\tcolorboxenvironment{verbatim}{doctheme block,breakable,\(layout)}",
+                // Directly after a heading fancyvrb adds a \parskip, which would be an empty line in the box.
+                "\\tcolorboxenvironment{verbatim}{doctheme block,breakable,before upper=\\global\\@nobreakfalse,\(layout)}",
             ]
 
             let rule = light.style(for: .thematicBreak)
