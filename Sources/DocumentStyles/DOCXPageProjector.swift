@@ -30,6 +30,12 @@ public struct DOCXPageParts: Equatable, Sendable {
         case text
         /// One chapter, if the page style starts chapters on a new page.
         case chapter
+        /// A part on landscape pages.
+        case landscape
+        /// An index in columns.
+        case index
+        /// Text that goes on after a landscape part or an index.
+        case continuation
     }
 
     public let files: [File]
@@ -49,19 +55,23 @@ public struct DOCXPageParts: Equatable, Sendable {
     public let diagnostics: [ThemeDiagnostic]
 
     let sections: [Section: String]
+    /// The landscape part and the index if they start a chapter.
+    let openers: [Section: String]
     let numbering: (format: String, start: Int)
 
     /// The element `w:sectPr` of a section.
     /// - Parameter isFirst: Whether the document starts with it. Page numbers
     ///   run on through the others.
-    public func sectionProperties(_ section: Section, isFirst: Bool) -> String {
+    /// - Parameter startsChapter: Whether a landscape part or an index starts
+    ///   with the heading of a chapter. The others don't need it.
+    public func sectionProperties(_ section: Section, isFirst: Bool, startsChapter: Bool = false) -> String {
         let start = isFirst && numbering.start != 1 ? " w:start=\"\(numbering.start)\"" : ""
-        return sections[section]!.replacingOccurrences(
+        return (startsChapter ? openers[section] ?? sections[section]! : sections[section]!).replacingOccurrences(
             of: "<w:pgNumType/>", with: "<w:pgNumType w:fmt=\"\(numbering.format)\"\(start)/>")
     }
 
     public static func == (a: DOCXPageParts, b: DOCXPageParts) -> Bool {
-        a.files == b.files && a.background == b.background && a.settings == b.settings && a.sections == b.sections
+        a.files == b.files && a.background == b.background && a.settings == b.settings && a.sections == b.sections && a.openers == b.openers
             && a.numbering == b.numbering && a.coverTextColor == b.coverTextColor && a.losses == b.losses
             && a.diagnostics == b.diagnostics
     }
@@ -80,7 +90,7 @@ public enum DOCXPageProjector {
     }
 
     private struct Writer {
-        let office: OfficePage
+        var office: OfficePage
         var style: PageStyle { office.style }
         var files: [DOCXPageParts.File] = []
         var shapes = 0
@@ -101,17 +111,24 @@ public enum DOCXPageProjector {
                 footer: style.footer, watermark: style.watermark)
             let start = recto ? "oddPage" : "nextPage"
             sections[.text] = section(text, start: start, margins: style.margins, columns: style.columns.count)
-            if style.chapterStart != .running, style.opener != PageVariant() {
-                // A first page has no even variant, so an opener on verso shows the recto band.
-                let opener = references(
-                    [("first", 1)], kind: "opener", header: style.opener.header.resolved(style.header),
-                    footer: style.opener.footer.resolved(style.footer),
-                    watermark: style.opener.watermark.resolved(style.watermark))
-                sections[.chapter] = section(
-                    opener + text, start: start, margins: style.margins, columns: style.columns.count, titlePage: true)
-            } else {
-                sections[.chapter] = sections[.text]
+            sections[.chapter] = chapter(text, start: start)
+            sections[.continuation] = section(text, start: "nextPage", margins: style.margins, columns: style.columns.count)
+            var openers: [DOCXPageParts.Section: String] = [:]
+            let page = style
+            for (name, part) in [(DOCXPageParts.Section.landscape, PageSection.landscape), (.index, .index)] {
+                office.style = page.style(of: part)
+                // The tab stops and the shapes behind the text belong to a page of one size.
+                let isSame = style.paper == page.paper && style.orientation == page.orientation && style.margins == page.margins
+                let references =
+                    isSame
+                    ? text
+                    : references(
+                        [("default", 1)] + (double ? [("even", 2)] : []), kind: "base", header: style.header,
+                        footer: style.footer, watermark: style.watermark)
+                sections[name] = section(references, start: "nextPage", margins: style.margins, columns: style.columns.count)
+                openers[name] = chapter(references, start: start)
             }
+            office.style = page
             let base = office.colors["base"]!.dropFirst()
             return DOCXPageParts(
                 files: files, background: base == "FFFFFF" ? "" : "<w:background w:color=\"\(base)\"/>",
@@ -119,7 +136,7 @@ public enum DOCXPageProjector {
                     + (double ? "<w:mirrorMargins/><w:evenAndOddHeaders/>" : ""),
                 chaptersAreSections: style.chapterStart != .running,
                 coverTextColor: String(office.colors["cover-text"]!.dropFirst()), columnWidth: office.columnWidth,
-                losses: office.losses(.word), diagnostics: office.palette.diagnostics(), sections: sections,
+                losses: office.losses(.word), diagnostics: office.palette.diagnostics(), sections: sections, openers: openers,
                 numbering: (numberFormat, style.numbering.start))
         }
 
@@ -129,6 +146,18 @@ public enum DOCXPageProjector {
             case .lowerRoman: "lowerRoman"
             case .upperRoman: "upperRoman"
             }
+        }
+
+        /// A section that starts a chapter. A first page has no even variant, so
+        /// an opener on verso shows the recto band.
+        mutating func chapter(_ text: String, start: String) -> String {
+            guard style.chapterStart != .running, style.opener != PageVariant() else {
+                return section(text, start: start, margins: style.margins, columns: style.columns.count)
+            }
+            let opener = references(
+                [("first", 1)], kind: "opener", header: style.opener.header.resolved(style.header),
+                footer: style.opener.footer.resolved(style.footer), watermark: style.opener.watermark.resolved(style.watermark))
+            return section(opener + text, start: start, margins: style.margins, columns: style.columns.count, titlePage: true)
         }
 
         /// The header and footer files of a kind of page, and the elements

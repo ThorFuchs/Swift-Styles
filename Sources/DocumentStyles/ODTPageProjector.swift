@@ -30,6 +30,11 @@ public struct ODTPageParts: Equatable, Sendable {
     /// The master page of a heading that starts a chapter, or `nil` if
     /// chapters run on.
     public let chapterMaster: String?
+    /// The master pages of landscape parts and indexes, and those of parts
+    /// that start with the heading of a chapter.
+    let sectionMasters: [PageSection: (plain: String, chapter: String)]
+    /// The master page of text that goes on after a landscape part or index.
+    public let continuationMaster: String
     /// The `style:page-number` of the document's first paragraph, or `nil` if
     /// it is 1.
     public let firstPageNumber: Int?
@@ -41,6 +46,19 @@ public struct ODTPageParts: Equatable, Sendable {
     public let losses: [PageTargetLoss]
     /// What the pages can't show as the theme says.
     public let diagnostics: [ThemeDiagnostic]
+
+    /// The master page of a landscape part or an index.
+    public func master(of section: PageSection, startsChapter: Bool = false) -> String {
+        let masters = sectionMasters[section]!
+        return startsChapter ? masters.chapter : masters.plain
+    }
+
+    public static func == (a: ODTPageParts, b: ODTPageParts) -> Bool {
+        a.automaticStyles == b.automaticStyles && a.masterStyles == b.masterStyles && a.pictures == b.pictures
+            && a.coverMaster == b.coverMaster && a.textMaster == b.textMaster && a.chapterMaster == b.chapterMaster
+            && a.firstPageNumber == b.firstPageNumber && a.coverTextColor == b.coverTextColor
+            && a.columnWidth == b.columnWidth && a.losses == b.losses && a.diagnostics == b.diagnostics
+    }
 }
 
 /// Turns a page style into the parts of an OpenDocument text. The names of
@@ -55,7 +73,7 @@ public enum ODTPageProjector {
     }
 
     private struct Writer {
-        let office: OfficePage
+        var office: OfficePage
         var style: PageStyle { office.style }
         var layouts = ""
         var masters = ""
@@ -77,26 +95,45 @@ public enum ODTPageProjector {
                     header: style.header, footer: style.footer, watermark: style.watermark)
             }
             let opens = style.chapterStart != .running
-            if opens {
+            if opens { chapter("Chapter", usage: usage) }
+            var paragraphs = paragraphs("")
+            var masters: [PageSection: (plain: String, chapter: String)] = [:]
+            let base = style
+            for section in PageSection.allCases {
+                let name = section.rawValue.capitalized
+                office.style = base.style(of: section)
                 page(
-                    "Chapter", usage: recto ? "right" : usage, kind: "opener", margins: style.margins,
-                    columns: style.columns.count, header: style.opener.header.resolved(style.header),
-                    footer: style.opener.footer.resolved(style.footer),
-                    watermark: style.opener.watermark.resolved(style.watermark))
+                    name, usage: usage, kind: "base", margins: style.margins, columns: style.columns.count,
+                    header: style.header, footer: style.footer, watermark: style.watermark, section: name)
+                if opens { chapter(name + "Chapter", usage: usage, section: name) }
+                paragraphs += self.paragraphs(name)
+                masters[section] = ("PageStyle\(name)", "PageStyle\(name)" + (opens ? "Chapter" : ""))
             }
+            office.style = base
             return ODTPageParts(
-                automaticStyles: layouts + paragraphs() + texts(), masterStyles: masters, pictures: pictures,
+                automaticStyles: layouts + paragraphs + texts(), masterStyles: self.masters, pictures: pictures,
                 coverMaster: "PageStyleCover", textMaster: recto ? "PageStyleStart" : "PageStyleText",
                 chapterMaster: opens ? "PageStyleChapter" : nil,
+                sectionMasters: masters, continuationMaster: "PageStyleText",
                 firstPageNumber: style.numbering.start == 1 ? nil : style.numbering.start,
                 coverTextColor: office.colors["cover-text"]!, columnWidth: office.columnWidth,
                 losses: office.losses(.libreOffice), diagnostics: office.palette.diagnostics())
         }
 
+        /// The first page of a chapter, in the text or in a section.
+        mutating func chapter(_ name: String, usage: String, section: String = "") {
+            page(
+                name, usage: style.chapterStart == .recto ? "right" : usage, kind: "opener", margins: style.margins,
+                columns: style.columns.count, header: style.opener.header.resolved(style.header),
+                footer: style.opener.footer.resolved(style.footer),
+                watermark: style.opener.watermark.resolved(style.watermark), section: section)
+        }
+
         /// A page layout and the master page that uses it.
         mutating func page(
             _ name: String, usage: String, kind: String, margins: PageMargins, columns: Int,
-            header: PageRunningText? = nil, footer: PageRunningText? = nil, watermark: PageWatermark? = nil
+            header: PageRunningText? = nil, footer: PageRunningText? = nil, watermark: PageWatermark? = nil,
+            section: String = ""
         ) {
             let size = style.pageSize
             let right = style.bindsRight(page: 1)
@@ -153,23 +190,23 @@ public enum ODTPageProjector {
             }
             layouts += layout + "</style:page-layout>"
 
-            let next = name == "Text" ? "" : " style:next-style-name=\"PageStyleText\""
+            let next = name == "Text" || name == section ? "" : " style:next-style-name=\"PageStyle\(section.isEmpty ? "Text" : section)\""
             masters +=
                 "<style:master-page style:name=\"PageStyle\(name)\" style:page-layout-name=\"PageStyle\(name)Layout\"\(next)>"
             for (part, running) in [("header", header), ("footer", footer)] {
                 guard let running else { continue }
-                masters += "<style:\(part)>\(paragraph(running, part: part, page: 1))</style:\(part)>"
+                masters += "<style:\(part)>\(paragraph(running, part: part, page: 1, section: section))</style:\(part)>"
                 if style.sides == .double {
-                    masters += "<style:\(part)-left>\(paragraph(running, part: part, page: 2))</style:\(part)-left>"
+                    masters += "<style:\(part)-left>\(paragraph(running, part: part, page: 2, section: section))</style:\(part)-left>"
                 }
             }
             masters += "</style:master-page>"
         }
 
         /// One line with tab stops in the middle and at the right.
-        func paragraph(_ running: PageRunningText, part: String, page: Int) -> String {
+        func paragraph(_ running: PageRunningText, part: String, page: Int, section: String) -> String {
             let places = office.places(running, page: page) ?? []
-            var result = "<text:p text:style-name=\"PageStyle\(part.capitalized)\">"
+            var result = "<text:p text:style-name=\"PageStyle\(part.capitalized)\(section)\">"
             for (index, contents) in places.enumerated() {
                 if index > 0, places[index...].contains(where: { !$0.isEmpty }) { result += "<text:tab/>" }
                 result += contents.map { content($0, part: part) }.joined()
@@ -213,10 +250,11 @@ public enum ODTPageProjector {
                 .replacingOccurrences(of: "^ | $", with: "<text:s/>", options: .regularExpression)
         }
 
-        func paragraphs() -> String {
+        /// The tab stops belong to the width of the text, so each section has its own.
+        func paragraphs(_ section: String) -> String {
             ["header", "footer"].map { part in
                 let role: DocumentStyleRole = part == "header" ? .pageHeader : .pageFooter
-                return "<style:style style:name=\"PageStyle\(part.capitalized)\" style:family=\"paragraph\">"
+                return "<style:style style:name=\"PageStyle\(part.capitalized)\(section)\" style:family=\"paragraph\">"
                     + "<style:paragraph-properties fo:margin=\"0pt\" fo:text-indent=\"0pt\" fo:text-align=\"start\" "
                     + "fo:line-height=\"\(points(office.lineHeight(role)))\"><style:tab-stops>"
                     + "<style:tab-stop style:position=\"\(points(office.textWidth / 2))\" style:type=\"center\"/>"

@@ -22,7 +22,9 @@ struct OfficePageTests {
         #expect(parts.settings.contains("<w:mirrorMargins/><w:evenAndOddHeaders/>"))
         #expect(!parts.sectionProperties(.cover, isFirst: true).contains("titlePg"))
         // Every reference has its file.
-        let all = DOCXPageParts.Section.allCases.map { parts.sectionProperties($0, isFirst: false) }.joined()
+        let all = DOCXPageParts.Section.allCases.flatMap { section in
+            [false, true].map { parts.sectionProperties(section, isFirst: false, startsChapter: $0) }
+        }.joined()
         for file in parts.files { #expect(all.contains("r:id=\"\(file.relationshipID)\"")) }
         #expect(all.components(separatedBy: "Reference ").count - 1 >= parts.files.count)
         for file in parts.files { #expect(isWellFormed(file.xml), "\(file.name)") }
@@ -68,6 +70,31 @@ struct OfficePageTests {
         }
     }
 
+    @Test func partsOfADocumentHavePagesOfTheirOwn() throws {
+        var style = BuiltinPageStyles.book
+        style.index.columns = PageColumns(count: 3, gap: .mm(5))
+        let word = try DOCXPageProjector.parts(for: style, theme: theme)
+        let wide = word.sectionProperties(.landscape, isFirst: false)
+        #expect(wide.contains("w:w=\"13606\" w:h=\"9638\""))
+        #expect(wide.contains("<w:type w:val=\"nextPage\"/>") && !wide.contains("titlePg"))
+        let opener = word.sectionProperties(.landscape, isFirst: false, startsChapter: true)
+        #expect(opener.contains("<w:type w:val=\"oddPage\"/>") && opener.contains("<w:titlePg/>"))
+        #expect(word.sectionProperties(.index, isFirst: false).contains("w:num=\"3\""))
+        let after = word.sectionProperties(.continuation, isFirst: false)
+        #expect(after.contains("<w:type w:val=\"nextPage\"/>") && after.contains("w:w=\"9638\""))
+
+        let text = try ODTPageProjector.parts(for: style, theme: theme)
+        for section in PageSection.allCases {
+            for master in [text.master(of: section), text.master(of: section, startsChapter: true)] {
+                #expect(text.masterStyles.contains("style:name=\"\(master)\""))
+                #expect(text.automaticStyles.contains("style:name=\"\(master)Layout\""))
+            }
+        }
+        #expect(text.masterStyles.contains("style:name=\"\(text.continuationMaster)\""))
+        let report = try ODTPageProjector.parts(for: BuiltinPageStyles.a4Report, theme: theme)
+        #expect(report.master(of: .index, startsChapter: true) == report.master(of: .index))
+    }
+
     @Test func wordsCannotBecomeMarkup() throws {
         var style = BuiltinPageStyles.a4Report
         style.header = PageRunningText(PageBand(inside: [.documentTitle], outside: [.text(" two  spaces ")]))
@@ -94,6 +121,10 @@ struct OfficePageTests {
         #expect(word.contains("header.section-title"))
         let text = try ODTPageProjector.parts(for: style, theme: theme).losses.map(\.part)
         #expect(text.contains("header.title"))
+        #expect(!word.contains("bleed") && !text.contains("bleed"))
+        style.bleed = .mm(3)
+        #expect(try DOCXPageProjector.parts(for: style, theme: theme).losses.map(\.part).contains("bleed"))
+        #expect(try ODTPageProjector.parts(for: style, theme: theme).losses.map(\.part).contains("bleed"))
         style.headerGap = style.margins.top
         #expect(try ODTPageProjector.parts(for: style, theme: theme).losses.map(\.part).contains("headerGap"))
     }

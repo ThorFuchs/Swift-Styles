@@ -226,7 +226,8 @@ private struct PageStudioPreview: View {
     /// Fits a spread in the width, and a page in the height where that isn't too small.
     private func fittingScale(in size: CGSize) -> Double {
         let widths = model.spreads.map { spread in
-            Double(spread.count) * (spread.compactMap { $0 }.first?.width ?? 1)
+            let pages = spread.compactMap { $0?.width }
+            return pages.reduce(0, +) + Double(spread.count - pages.count) * (pages.first ?? 0)
         }
         let height = model.spreads.first?.compactMap { $0 }.first?.height ?? 1
         let fitting = (size.width - 60) / max(widths.max() ?? 1, 1)
@@ -258,6 +259,8 @@ private struct PageStudioPreview: View {
             case .opener: "Chapter"
             case .text: "Text"
             case .blank: "Empty"
+            case .landscape: "Landscape"
+            case .index: "Index"
             }
         guard model.style.sides == .double else { return kind }
         return "\(kind) · \(page.isVerso ? "Verso" : "Recto")"

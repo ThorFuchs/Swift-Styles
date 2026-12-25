@@ -150,7 +150,9 @@ struct PageStudioTests {
     @Test func theSketchFollowsTheKindsAndSidesOfPages() throws {
         let style = BuiltinPageStyles.book
         let pages = PageSketch.sample(of: style)
-        #expect(pages.map(\.kind) == [.cover, .blank, .opener, .text, .text, .blank, .opener])
+        #expect(pages.map(\.kind) == [.cover, .blank, .opener, .text, .text, .blank, .opener, .landscape, .index])
+        #expect(pages[7].width == PageLength.mm(240).points && pages[7].columns.count == 1)
+        #expect(pages[7].header?.left == "Document Title" && pages[8].columns.count == 2)
         #expect(pages[0].background == .accent && pages[0].foreground == .paper && pages[0].footer == nil)
         #expect(pages[1].header == nil && pages[1].footer == nil)
         #expect(pages[2].header == nil && pages[2].footer?.center == "3")
@@ -161,13 +163,13 @@ struct PageStudioTests {
         #expect(pages[4].columns[0].x == PageLength.mm(20).points)
         #expect(pages[4].header?.edge == PageLength.mm(24).points - PageLength.mm(8).points)
         #expect(
-            PageSketch.spreads(pages, in: style).map { $0.map { $0?.page } } == [[nil, 1], [2, 3], [4, 5], [6, 7]])
+            PageSketch.spreads(pages, in: style).map { $0.map { $0?.page } } == [[nil, 1], [2, 3], [4, 5], [6, 7], [8, 9]])
 
         var right = style
         right.binding = .right
         let mirrored = PageSketch.sample(of: right)
         #expect(mirrored[3].footer?.right == "4")
-        #expect(PageSketch.spreads(mirrored, in: right).map { $0.map { $0?.page } } == [[1, nil], [3, 2], [5, 4], [7, 6]])
+        #expect(PageSketch.spreads(mirrored, in: right).map { $0.map { $0?.page } } == [[1, nil], [3, 2], [5, 4], [7, 6], [9, 8]])
     }
 
     @Test func theSketchShowsColumnsNumbersAndWatermark() throws {
@@ -178,7 +180,7 @@ struct PageStudioTests {
         style.watermark = PageWatermark(text: "Draft")
         style.blank.watermark = .remove
         let pages = PageSketch.sample(of: style)
-        #expect(pages[1].footer?.center == "X / XI")
+        #expect(pages[1].footer?.center == "X / XIII")
         #expect(pages[0].watermark == nil && pages[1].watermark?.text == "Draft")
         #expect(pages[0].columns.count == 1 && pages[1].columns.count == 2)
         let (first, second) = (pages[1].columns[0], pages[1].columns[1])

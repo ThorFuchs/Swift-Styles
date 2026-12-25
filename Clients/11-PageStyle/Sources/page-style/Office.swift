@@ -12,35 +12,47 @@ func docx(_ style: PageStyle, cover: String?, info: PageDocumentInfo, blocks: [B
         return "<w:p><w:pPr><w:pStyle w:val=\"\(style)\"/>\(section)</w:pPr><w:r>\(look)<w:t>\(text)</w:t></w:r></w:p>"
     }
     var body = ""
-    var section: DOCXPageParts.Section?
+    var section: (kind: DOCXPageParts.Section, startsChapter: Bool)?
     var isFirst = true
-    /// Ends the open section, in an empty paragraph without height.
-    func end() -> String {
-        guard let kind = section else { return "" }
-        defer { isFirst = false }
-        return "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>"
-            + parts.sectionProperties(kind, isFirst: isFirst) + "</w:pPr></w:p>"
+    /// Ends the open section, in an empty paragraph without height, and starts another.
+    func start(_ kind: DOCXPageParts.Section, startsChapter: Bool = false) {
+        if let section {
+            body += "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>"
+                + parts.sectionProperties(section.kind, isFirst: isFirst, startsChapter: section.startsChapter) + "</w:pPr></w:p>"
+            isFirst = false
+        }
+        section = (kind, startsChapter)
     }
     if let cover {
+        start(.cover)
         body += paragraph(cover, style: "Title", color: parts.coverTextColor)
-        section = .cover
-        body += end()
-        section = .text
     }
-    for (index, block) in blocks.enumerated() {
+    /// The section that text needs when it comes next.
+    var next: DOCXPageParts.Section? = .text
+    func add(_ block: Block, inSection: Bool = false) {
+        if case .section(let part, let blocks) = block {
+            start(part == .landscape ? .landscape : .index, startsChapter: parts.chaptersAreSections && startsChapter(blocks, info))
+            blocks.forEach { add($0, inSection: true) }
+            next = .continuation
+            return
+        }
+        if case .heading(info.chapterLevel, _) = block, parts.chaptersAreSections, !inSection {
+            start(.chapter)
+            next = nil
+        } else if let kind = next, !inSection {
+            start(kind)
+            next = nil
+        }
         switch block {
-        case .heading(let level, let title):
-            if level == info.chapterLevel, parts.chaptersAreSections {
-                if index > 0 { body += end() }
-                section = .chapter
-            }
-            body += paragraph(title, style: "Heading\(level)")
+        case .heading(let level, let title): body += paragraph(title, style: "Heading\(level)")
         case .paragraphs(let count): body += String(repeating: paragraph(sample), count: count)
         case .line(let words): body += paragraph(words)
         case .pageBreak: body += "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>"
+        case .section: break
         }
     }
-    body += parts.sectionProperties(section ?? .text, isFirst: isFirst)
+    blocks.forEach { add($0) }
+    body += parts.sectionProperties(section!.kind, isFirst: isFirst, startsChapter: section!.startsChapter)
 
     let w = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
     let r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -97,23 +109,30 @@ func odt(_ style: PageStyle, cover: String?, info: PageDocumentInfo, blocks: [Bl
     if let cover {
         body += "<text:p text:style-name=\"\(starting(parts.coverMaster, "Title", color: parts.coverTextColor))\">\(cover)</text:p>"
     }
-    var needsText = true
-    for block in blocks {
+    /// The master page for the next paragraph, if it starts a page.
+    var next: String? = parts.textMaster
+    func add(_ block: Block) {
+        func name(_ style: String) -> String {
+            defer { next = nil }
+            return next.map { starting($0, style) } ?? style
+        }
         switch block {
         case .heading(let level, let title):
-            var name = "Heading\(level)"
-            if level == info.chapterLevel, let master = parts.chapterMaster {
-                name = starting(master, name)
-            } else if needsText {
-                name = starting(parts.textMaster, name)
+            if level == info.chapterLevel, next == nil || next == parts.textMaster || next == parts.continuationMaster {
+                next = parts.chapterMaster ?? next
             }
-            needsText = false
-            body += "<text:h text:style-name=\"\(name)\" text:outline-level=\"\(level)\">\(title)</text:h>"
-        case .paragraphs(let count): body += String(repeating: "<text:p text:style-name=\"Body\">\(sample)</text:p>", count: count)
-        case .line(let words): body += "<text:p text:style-name=\"Body\">\(words)</text:p>"
+            body += "<text:h text:style-name=\"\(name("Heading\(level)"))\" text:outline-level=\"\(level)\">\(title)</text:h>"
+        case .paragraphs(let count):
+            for _ in 0..<count { body += "<text:p text:style-name=\"\(name("Body"))\">\(sample)</text:p>" }
+        case .line(let words): body += "<text:p text:style-name=\"\(name("Body"))\">\(words)</text:p>"
         case .pageBreak: body += "<text:p text:style-name=\"Break\"/>"
+        case .section(let section, let blocks):
+            next = parts.master(of: section, startsChapter: startsChapter(blocks, info))
+            blocks.forEach(add)
+            next = parts.continuationMaster
         }
     }
+    blocks.forEach(add)
     let namespaces = [
         "office", "text", "style", "table", "meta", "manifest",
     ].map { "xmlns:\($0)=\"urn:oasis:names:tc:opendocument:xmlns:\($0):1.0\"" }.joined(separator: " ")

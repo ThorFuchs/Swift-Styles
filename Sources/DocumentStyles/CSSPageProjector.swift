@@ -51,11 +51,16 @@ public struct CSSPageStyleSheet: Equatable, Sendable {
 /// <section class="page-cover">…</section>
 /// <section class="page-text">…</section>
 /// <section class="page-chapter page-chapter-1">…</section>
-/// <section class="page-chapter page-chapter-2">…</section>
+/// <section class="page-landscape page-chapter-2">…</section>
+/// <section class="page-text page-chapter-2">…</section>
+/// <section class="page-index page-chapter page-chapter-3">…</section>
 /// ```
 ///
 /// A chapter's section starts with its heading. Text before the first chapter,
 /// or all of it if the page style lets chapters run on, stands in `page-text`.
+/// Parts on landscape pages and the index stand between these sections, not
+/// in them. Such a part, and the text after it, names the chapter it belongs
+/// to. It has the class `page-chapter` too if it starts that chapter.
 public enum CSSPageProjector {
     public static func stylesheet(
         for style: PageStyle, theme: ResolvedTheme, options: CSSPageOptions = .init()
@@ -65,7 +70,7 @@ public enum CSSPageProjector {
     }
 
     private struct Writer {
-        let style: PageStyle
+        var style: PageStyle
         let options: CSSPageOptions
         let mode: ResolvedThemeMode
         let palette: PagePalette
@@ -97,8 +102,12 @@ public enum CSSPageProjector {
             cover()
             if opens { openers() }
             if style.sides == .double { blanks() }
+            for section in PageSection.allCases { self.section(section) }
             document()
             if chromium { chromiumLosses() }
+            if chromium, style.bleed.value != 0 {
+                lose("bleed", "Chromium makes pages as large as the paper, without bleed.")
+            }
             if style.numbering.start != 1, uses(.pageCount) {
                 lose("footer.page-count", "CSS counts the pages and doesn't show the number of the last one.")
             }
@@ -110,6 +119,7 @@ public enum CSSPageProjector {
         mutating func pages() {
             let size = style.pageSize
             var base = ["size: \(length(size.width)) \(length(size.height));", background("base", style.watermark)]
+            if !chromium, style.bleed.value != 0 { base.append("bleed: \(length(style.bleed));") }
             let sides = style.sides == .double ? [1, 2] : [1]
             var bySide: [Int: [String]] = [:]
             for page in sides {
@@ -135,6 +145,36 @@ public enum CSSPageProjector {
                         rule("@page page-chapter-\(index + 1)\(side(page))", boxes)
                     }
                 }
+            }
+        }
+
+        /// The pages of a landscape part or an index. Headers and footers come
+        /// from the base page.
+        mutating func section(_ section: PageSection) {
+            let base = style
+            defer { style = base }
+            style = base.style(of: section)
+            let size = style.pageSize
+            let name = "page-\(section.rawValue)"
+            let sides = style.sides == .double ? [1, 2] : [1]
+            func page(_ name: String) {
+                rule("@page \(name)", ["size: \(length(size.width)) \(length(size.height));", background("base", style.watermark)])
+                for page in sides { rule("@page \(name)\(side(page))", [margins(style.margins, page: page)]) }
+            }
+            page(name)
+            if chromium, opens, uses(.chapterTitle) {
+                for (index, title) in options.chapters.enumerated() {
+                    page("\(name)-\(index + 1)")
+                    for page in sides {
+                        rule(
+                            "@page \(name)-\(index + 1)\(side(page))",
+                            boxes("top", style.header, page: page, chapter: title, only: .chapterTitle)
+                                + boxes("bottom", style.footer, page: page, chapter: title, only: .chapterTitle))
+                    }
+                }
+            } else if !chromium, opens {
+                page("\(name)-chapter")
+                variant("@page \(name)-chapter:nth(1 of \(name)-chapter)", "opener", style.opener)
             }
         }
 
@@ -192,6 +232,14 @@ public enum CSSPageProjector {
             add(".page-cover", ["page: page-cover;", "break-after: \(style.chapterStart == .recto ? "right" : "page");"])
             add(".page-cover, .page-cover *", ["color: \(colors["cover-text"]!) !important;"])
             add(".page-text, .page-chapter", columns)
+            for section in PageSection.allCases {
+                let columns = style.style(of: section).columns
+                add(".page-\(section.rawValue)", [
+                    "page: page-\(section.rawValue);", "break-before: page;", "break-after: page;",
+                    columns.count == 1 ? "column-count: auto;" : "column-count: \(columns.count);",
+                    "column-gap: \(length(columns.gap));", "column-fill: auto;",
+                ])
+            }
             if opens {
                 add(".page-chapter", [
                     "break-before: \(style.chapterStart == .recto ? "right" : "page");", "page: page-chapter;",
@@ -199,6 +247,18 @@ public enum CSSPageProjector {
                 if chromium, uses(.chapterTitle) {
                     for index in options.chapters.indices {
                         add(".page-chapter-\(index + 1)", ["page: page-chapter-\(index + 1);"])
+                    }
+                }
+                for section in PageSection.allCases {
+                    let name = "page-\(section.rawValue)"
+                    let columns = style.style(of: section).columns.count
+                    add(".\(name).page-chapter", [
+                        "page: \(name)\(chromium ? "" : "-chapter");", "column-count: \(columns == 1 ? "auto" : "\(columns)");",
+                    ])
+                    if chromium, uses(.chapterTitle) {
+                        for index in options.chapters.indices {
+                            add(".\(name).page-chapter-\(index + 1)", ["page: \(name)-\(index + 1);"])
+                        }
                     }
                 }
                 add(".page-chapter > :first-child", ["break-before: avoid;", "margin-block-start: 0;"])
