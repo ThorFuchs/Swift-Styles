@@ -6,7 +6,11 @@ import PackageDescription
 // documents that share the public Petrol style, drives them with key events and walks their
 // accessibility tree. Default traits only; the font catalog is read from a local checkout when given.
 #if os(macOS)
-let ui: [Target.Dependency] = [.product(name: "DocumentStylesUI", package: "Swift-Styles")]
+let ui: [Target.Dependency] = [
+    .product(name: "DocumentStylesUI", package: "Swift-Styles"),
+    .product(name: "FontLibrary", package: "Swift-Styles"),
+    .product(name: "FontLibraryUI", package: "Swift-Styles"),
+]
 #else
 let ui: [Target.Dependency] = []
 #endif

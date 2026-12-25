@@ -73,6 +73,7 @@ extension FontLibraryIndex {
             try save(saved)
         }
         faces = Self.sorted(saved)
+        recordAdded(installed)
         return installed
     }
 
