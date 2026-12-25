@@ -113,6 +113,7 @@ name. `diagram-v1` stays the classic style. Nothing moves a stored document to t
 |---|---|---|
 | Categories, `editorial` (light) | green, blue, brown | `#0088FF`, `#34C759`, `#FF8D28` |
 | Categories, `midnight` (dark) | the same hues, lighter | `#0091FF`, `#30D158`, `#FF9230` |
+| Categories 4 to 8 | none | purple, red, teal, yellow, brown, see [the rounded scales](ChartScales.md#the-rounded-scales-chart-scales-rounded-v1) |
 | Background | `#F7F2E8`, `#222D36` | `#FFFFFF`, `#1C1C1E` |
 | Font | Source Sans 3 | Inter, in the Sans pack of Swift-Fonts |
 | Shape | plain | see below |
@@ -131,9 +132,15 @@ They are fixed values here, so a document looks the same everywhere and does not
 | `nodeRadius` | 14 px | corners of graph nodes |
 | `nodeBorderWidth` | 0 px | no border |
 | `nodeFill` | `#E0F1FF`, `#16344D` | fill of graph nodes |
+| `markLabelColor` | `#FFFFFF` | words on a filled mark, `StyleBindings.markLabelColor(on:in:)`, from 0.7.0 |
+| `markLabelContrast` | 3 | the least contrast for it; below, the stronger of text colour and background |
 
 Two rules protect data. A colour that stands for a number, as in a heatmap, never gets the gradient. A mark keeps its
 ends on its values, whatever the corners look like.
+
+**Words on marks.** Words are white on blue, purple, red and brown, as in Apple's charts, and dark on green, orange, teal and
+yellow, where white has 2.31 or less. Three to one is the usual limit for large or bold words, so set small ones
+at least semibold. A theme that wants more sets `component.markLabel.minimumContrast` to 4.5.
 
 **Contrast.** Green and orange reach only 2.22 and 2.30 against white, below the 3:1 of `diagram-v1`. That is a
 deliberate exception for this profile. Tell categories apart by a label, shape or line pattern as well. Blue has 3.52,
@@ -142,7 +149,7 @@ and all three have at least 5.26 on the dark background. Text, reference marks a
 **Font.** Without the Sans pack every role fails with `packNotLinked(familyID: "inter", pack: "sans")`. San Francisco is
 not used, because it is only available on Apple's platforms.
 
-`chart-scales-v1` accepts both profiles. `DiagramProfile` has the new case `rounded`, so a `switch` over all cases in a host needs it.
+`chart-scales-v1` accepts both profiles, `chart-scales-rounded-v1` has the eight categories and Apple's blue scale for this one. `DiagramProfile` has the new case `rounded`, so a `switch` over all cases in a host needs it.
 
 ## Reference faces
 

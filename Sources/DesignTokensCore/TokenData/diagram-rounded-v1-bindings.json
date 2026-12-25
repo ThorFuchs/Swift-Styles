@@ -14,7 +14,12 @@
   "categorical": [
    "semantic.color.accent",
    "semantic.color.secondary",
-   "semantic.color.warm"
+   "semantic.color.warm",
+   "semantic.color.category4",
+   "semantic.color.category5",
+   "semantic.color.category6",
+   "semantic.color.category7",
+   "semantic.color.category8"
   ],
   "overflow": "reject-or-explicit-qualified-expansion"
  },
@@ -25,6 +30,8 @@
   "labelColor": "component.axisLabel.color",
   "markGap": "component.mark.gap",
   "markGradient": "component.mark.gradient",
+  "markLabelColor": "component.markLabel.color",
+  "markLabelContrast": "component.markLabel.minimumContrast",
   "markRadius": "component.mark.radius",
   "nodeBorderWidth": "component.node.borderWidth",
   "nodeFill": "component.node.fill",

@@ -15,6 +15,18 @@ import Foundation
 /// ```
 public enum ChartScaleProfile: String, Hashable, Sendable, Codable, CaseIterable {
     case v1 = "chart-scales-v1"
+    /// For ``DiagramProfile/rounded`` only: eight categories in the order of Apple's charts, one blue scale from quiet
+    /// to strong, and blue to orange around a neutral centre. The scale colours are tokens of the profile, so they
+    /// differ between the light and the dark context.
+    case rounded = "chart-scales-rounded-v1"
+
+    /// The scales made for a diagram profile. A host that stores its choice stores the name, not this answer.
+    public static func recommended(for profile: DiagramProfile) -> ChartScaleProfile {
+        switch profile {
+        case .v1: .v1
+        case .rounded: .rounded
+        }
+    }
 
     public func binding() throws -> ChartScaleBinding {
         let binding = try JSONDecoder().decode(ChartScaleBinding.self, from: Bundle.module.resourceData(rawValue))
@@ -34,18 +46,28 @@ public struct ChartScaleBinding: Codable, Hashable, Sendable {
         public var capacity: Int { members.count }
     }
     public struct Sequential: Codable, Hashable, Sendable {
-        public enum Direction: String, Codable, Hashable, Sendable { case lightToDark = "light-to-dark" }
-        /// A palette of Swift-Color's catalogue.
+        public enum Direction: String, Codable, Hashable, Sendable {
+            /// The same on every background.
+            case lightToDark = "light-to-dark"
+            /// From close to the background to the accent: light to dark on light, dark to light on dark.
+            case quietToStrong = "quiet-to-strong"
+        }
+        /// A palette of Swift-Color's catalogue, or a name for the colours of ``tokens``.
         public var palette: String
         public var members: Int
-        /// From the lowest to the highest value. It is the same on a dark background.
+        /// From the lowest to the highest value.
         public var direction: Direction
+        /// Colours of the theme, evenly spaced from the lowest to the highest value. The scale is a straight line
+        /// between them in OKLab, given as ``members`` colours. `nil` takes the palette of the catalogue.
+        public var tokens: [TokenPath]?
     }
     public struct Diverging: Codable, Hashable, Sendable {
         public var palette: String
         public var members: Int
         /// The member of the neutral centre. Lower values run towards the first member.
         public var centerIndex: Int
+        /// The lowest, the neutral and the highest colour of the theme, as in ``Sequential/tokens``.
+        public var tokens: [TokenPath]?
     }
 
     public var id: String
@@ -72,7 +94,7 @@ public struct ChartScaleBinding: Codable, Hashable, Sendable {
     }
 
     func scales(for profile: DiagramProfile, context: [String: String], resolver: DTCGResolver, palettes: PaletteCatalog) throws -> ChartScales {
-        guard id == ChartScaleProfile.v1.rawValue, version == 1 else { throw ChartScaleError.unsupportedBinding(id, version: version) }
+        guard ChartScaleProfile(rawValue: id) != nil, version == 1 else { throw ChartScaleError.unsupportedBinding(id, version: version) }
         guard diagramProfiles.contains(profile.rawValue) else { throw ChartScaleError.unsupportedProfile(profile.rawValue) }
         if let other = context.sorted(by: { $0.key < $1.key }).first(where: { $0.key != "theme" || !themes.contains($0.value) }) {
             throw ChartScaleError.unsupportedContext("\(other.key)=\(other.value)")
@@ -90,11 +112,31 @@ public struct ChartScaleBinding: Codable, Hashable, Sendable {
             guard count >= 2, palette.members.count == count, colors.count == count else { throw ChartScaleError.changedPalette(id) }
             return (palette, colors)
         }
+        /// `count` colours along the tokens. Every token must be one of them, so that it appears unchanged.
+        func ramp(_ id: String, _ tokens: [TokenPath], _ count: Int) throws -> [RGBColor] {
+            guard tokens.count >= 2, count >= tokens.count, (count - 1).isMultiple(of: tokens.count - 1) else { throw ChartScaleError.changedPalette(id) }
+            let stops = try tokens.map(color)
+            return try (0..<count).map { try ChartScales.sample(stops, Double($0) / Double(count - 1)) }
+        }
         guard !categorical.members.isEmpty, Set(categorical.members).count == categorical.members.count else { throw ChartScaleError.incompleteCategories }
-        let (rising, low) = try ramp(sequential.palette, .sequential, sequential.members)
-        guard rising.direction == sequential.direction.rawValue else { throw ChartScaleError.changedPalette(rising.id) }
-        let (signed, both) = try ramp(diverging.palette, .diverging, diverging.members)
-        guard signed.centerIndex == diverging.centerIndex, diverging.centerIndex * 2 == diverging.members - 1 else { throw ChartScaleError.changedPalette(signed.id) }
+        let low: [RGBColor], both: [RGBColor]
+        if let tokens = sequential.tokens {
+            low = try ramp(sequential.palette, tokens, sequential.members)
+        } else {
+            let (rising, colors) = try ramp(sequential.palette, .sequential, sequential.members)
+            guard rising.direction == sequential.direction.rawValue else { throw ChartScaleError.changedPalette(rising.id) }
+            low = colors
+        }
+        guard diverging.centerIndex * 2 == diverging.members - 1 else { throw ChartScaleError.changedPalette(diverging.palette) }
+        if let tokens = diverging.tokens {
+            // An odd number, so that the centre is a token.
+            guard !tokens.count.isMultiple(of: 2) else { throw ChartScaleError.changedPalette(diverging.palette) }
+            both = try ramp(diverging.palette, tokens, diverging.members)
+        } else {
+            let (signed, colors) = try ramp(diverging.palette, .diverging, diverging.members)
+            guard signed.centerIndex == diverging.centerIndex else { throw ChartScaleError.changedPalette(signed.id) }
+            both = colors
+        }
         return try ChartScales(
             binding: self, diagramProfile: profile, theme: context["theme"],
             categories: categorical.members.map(color), sequentialMembers: low, divergingMembers: both,
@@ -155,7 +197,7 @@ public struct ChartScales: Hashable, Sendable {
     }
 
     /// Evenly spaced members with straight lines between them in OKLab.
-    private static func sample(_ members: [RGBColor], _ t: Double) throws -> RGBColor {
+    static func sample(_ members: [RGBColor], _ t: Double) throws -> RGBColor {
         let last = Double(members.count - 1)
         // A member is itself, without the rounding of the colour space conversion.
         let index = (t * last).rounded()

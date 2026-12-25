@@ -89,3 +89,30 @@ extension StyleBindings {
         return shape
     }
 }
+
+extension StyleBindings {
+    /// The colour of words on a filled mark or node of the colour `fill`, such as a value inside a bar.
+    ///
+    /// The role `markLabelColor` decides, white in ``DiagramProfile/rounded``, as long as it reaches the contrast of
+    /// `markLabelContrast` on `fill`. Otherwise, and in a profile without these roles, it is the stronger of the text
+    /// colour and the background. On a gradient, pass the colour behind the words.
+    ///
+    /// - Throws: ``DesignTokenError/invalidValue(_:_:)`` when only one of the two roles is bound, or a bound token is
+    ///   missing, of another type or out of range.
+    public func markLabelColor(on fill: RGBColor, in theme: PortableTheme) throws -> RGBColor {
+        func color(_ role: String) throws -> RGBColor {
+            guard let path = roleBindings[role] else { throw DesignTokenError.invalidValue(role, "role is not bound") }
+            guard let value = theme.color(path) else { throw DesignTokenError.invalidValue(path.description, role) }
+            return value
+        }
+        func contrast(_ color: RGBColor) -> Double { ColorDifference.contrastRatio(ColorKit.Color(color), ColorKit.Color(fill)) }
+        if roleBindings["markLabelColor"] != nil || roleBindings["markLabelContrast"] != nil {
+            let preferred = try color("markLabelColor")
+            guard let path = roleBindings["markLabelContrast"] else { throw DesignTokenError.invalidValue("markLabelContrast", "role is not bound") }
+            guard let least = theme.number(path), (1...21).contains(least) else { throw DesignTokenError.invalidValue(path.description, "markLabelContrast") }
+            if contrast(preferred) >= least { return preferred }
+        }
+        let ink = try color("labelColor"), paper = try color("background")
+        return contrast(ink) >= contrast(paper) ? ink : paper
+    }
+}
