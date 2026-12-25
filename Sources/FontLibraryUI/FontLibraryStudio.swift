@@ -381,7 +381,7 @@ public struct FontLibraryStudio: View {
     }
 
     @ViewBuilder private var families: some View {
-        let items = items
+        let items = self.items
         if items.isEmpty {
             ContentUnavailableView {
                 Label("No Fonts Here", systemImage: "textformat")

@@ -25,7 +25,7 @@ struct GoogleFontsPane: View {
     }
 
     var body: some View {
-        let families = families
+        let families = self.families
         VStack(alignment: .leading, spacing: 10) {
             if !model.hasGoogleFontsKey { connection.padding(.horizontal, 22) }
             HStack(spacing: 10) {
