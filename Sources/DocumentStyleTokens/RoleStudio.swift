@@ -506,7 +506,7 @@ extension JSONValue {
         }
     }
 
-    fileprivate mutating func nameResource(_ key: String, studio: RoleStudio) throws {
+    mutating func nameResource(_ key: String, studio: RoleStudio) throws {
         guard self["resourceNames"]?[key] == nil else { return }
         try set(["resourceNames", key], to: .string(studio.proposedResourceName(for: key)))
     }

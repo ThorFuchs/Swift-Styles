@@ -61,10 +61,13 @@ private struct ColorTokenRow: View {
     }
 }
 
-private struct ColorSlotEditor: View {
+/// One mode of a color token: picker, hex and the contrast with the page.
+struct ColorSlotEditor: View {
     let model: StyleStudioModel
     let token: StudioToken
     let mode: ThemeMode
+    /// The contrast with the page that the color needs, or `nil` to show none.
+    var minimumContrast: Double? = 4.5
     @State private var text = ""
 
     private var hex: String { model.hex(token.path, mode) ?? "#000000" }
@@ -92,11 +95,8 @@ private struct ColorSlotEditor: View {
                         .accessibilityIdentifier("color.\(token.id).\(mode.rawValue).hex")
                 }
             }
-            if let ratio = contrast {
-                Text(String(format: "%.2f:1", ratio))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(ratio >= 4.5 ? Color.secondary : Color.orange)
-                    .accessibilityLabel(String(format: "Contrast with the page %.1f to 1%@", ratio, ratio >= 4.5 ? "" : ", below 4.5"))
+            if let minimumContrast, let ratio = contrast {
+                ContrastLabel(ratio: ratio, minimum: minimumContrast, subject: "the page")
             }
         }
         .onAppear { text = hex }
@@ -239,36 +239,89 @@ struct NumberField: View {
 
 // MARK: - Surface
 
-/// Tile surfaces: pattern by family, a color token per channel, cell size and placement.
-/// Missing channels are named; channels the pattern doesn't use are kept and marked unused.
+/// The backgrounds of a style: tile patterns, and plain colors and gradients.
 struct SurfaceStudioPane: View {
+    enum Item: Hashable {
+        case pattern(String)
+        case fill(String)
+    }
+
     let model: StyleStudioModel
-    @State private var selection: String?
+    @State private var selection: Item?
+
+    /// Without a catalog there is no editor for patterns.
+    private var patterns: [String] { model.surface == nil ? [] : model.paintBindings }
+
+    private var current: Item? {
+        switch selection {
+        case .pattern(let name)? where patterns.contains(name): selection
+        case .fill(let id)? where model.palettes.fill(id) != nil: selection
+        default: patterns.first.map(Item.pattern) ?? model.palettes.fills.first.map { .fill($0.id) }
+        }
+    }
 
     var body: some View {
-        let bindings = model.paintBindings
-        if bindings.isEmpty || model.surface == nil {
-            ContentUnavailableView("No Surfaces", systemImage: "square.grid.3x3",
-                                   description: Text("This style binds no tile surfaces."))
-        } else {
-            HStack(spacing: 0) {
-                List(bindings, id: \.self, selection: $selection) { name in
-                    Text(name).font(.body.monospaced()).tag(name)
-                }
-                .frame(width: 180)
-                .accessibilityLabel("Surfaces")
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                list
                 Divider()
-                if let name = selection ?? bindings.first, let surface = model.surface,
-                   let binding = try? surface.binding(name, in: model.sources) {
-                    SurfaceBindingEditor(model: model, surface: surface, binding: binding)
-                } else {
-                    ContentUnavailableView("Select a Surface", systemImage: "square.grid.3x3")
+                Button("New Background", systemImage: "plus", action: add)
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+                    .accessibilityIdentifier("surface.new")
+            }
+            .frame(width: 180)
+            Divider()
+            editor.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var list: some View {
+        List(selection: Binding(get: { current }, set: { selection = $0 })) {
+            if !patterns.isEmpty {
+                Section("Patterns") {
+                    ForEach(patterns, id: \.self) { name in
+                        Text(name).font(.body.monospaced()).tag(Item.pattern(name))
+                    }
+                }
+            }
+            if !model.palettes.fills.isEmpty {
+                Section("Colors and Gradients") {
+                    ForEach(model.palettes.fills) { fill in
+                        FillRow(fill: fill, mode: model.previewMode).tag(Item.fill(fill.id))
+                    }
                 }
             }
         }
+        .accessibilityLabel("Surfaces")
+    }
+
+    @ViewBuilder private var editor: some View {
+        switch current {
+        case .pattern(let name)?:
+            if let surface = model.surface, let binding = try? surface.binding(name, in: model.sources) {
+                SurfaceBindingEditor(model: model, surface: surface, binding: binding)
+            } else {
+                ContentUnavailableView("This pattern can’t be read", systemImage: "square.grid.3x3")
+            }
+        case .fill(let id)?:
+            if let fill = model.palettes.fill(id) { FillEditor(model: model, fill: fill).id(id) }
+        case nil:
+            ContentUnavailableView("No Surfaces", systemImage: "square.grid.3x3",
+                                   description: Text("This style has no patterns, colors or gradients for backgrounds."))
+        }
+    }
+
+    private func add() {
+        var added: String?
+        model.edit { added = try $0.addFill("New Background", start: StudioSwatch(light: "#E6EEF0", dark: "#22343A")) }
+        if let added { selection = .fill(added) }
     }
 }
 
+/// Tile surfaces: pattern by family, a color token per channel, cell size and placement.
+/// Missing channels are named; channels the pattern doesn't use are kept and marked unused.
 private struct SurfaceBindingEditor: View {
     let model: StyleStudioModel
     let surface: SurfaceStudio

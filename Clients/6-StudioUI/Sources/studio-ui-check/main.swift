@@ -391,6 +391,7 @@ Task { @MainActor in
         }
         try await checkPageStudio()
         try await checkStyleFile()
+        try await checkPaintEditors()
     } catch {
         check(false, "scenario", "\(error)")
     }
@@ -402,7 +403,7 @@ Task { @MainActor in
 }
 
 // Fail rather than hang when the window server never runs the scenario.
-DispatchQueue.main.asyncAfter(deadline: .now() + 180) {
+DispatchQueue.main.asyncAfter(deadline: .now() + 240) {
     print("FAIL timeout")
     exit(1)
 }

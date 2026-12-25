@@ -171,7 +171,8 @@ public struct ThemePreview: View {
         switch value {
         case .solid(let fill): AnyShapeStyle(color(fill))
         case .linear(let start, let end, _):
-            AnyShapeStyle(LinearGradient(colors: [color(start), color(end)], startPoint: .top, endPoint: .bottom))
+            // A theme gradient runs from left to right, as in CSS and Typst.
+            AnyShapeStyle(LinearGradient(colors: [color(start), color(end)], startPoint: .leading, endPoint: .trailing))
         case nil: nil
         }
     }
