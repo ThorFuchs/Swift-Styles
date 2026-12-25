@@ -32,7 +32,7 @@ public struct StyleProjectSources: Equatable, Sendable {
     /// Decodes the typed documents and compiles them.
     public func compile(
         overrides: DocumentStyleOverrides = .init(), revision: Int = 0,
-        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256()
+        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256(), identity: StyleThemeIdentity? = nil
     ) throws -> CompiledStyleProject {
         let decoder = JSONDecoder()
         let encoder = JSONEncoder()
@@ -40,7 +40,7 @@ public struct StyleProjectSources: Equatable, Sendable {
         let sheet = try decoder.decode(StyleSheetDocument.self, from: encoder.encode(styles))
         return try CompiledStyleProject.compile(
             resolver: DTCGResolver(document: resolver), resources: resources, sheet: sheet, overrides: overrides,
-            revision: revision, catalogFileSHA256: catalogFileSHA256)
+            revision: revision, catalogFileSHA256: catalogFileSHA256, identity: identity)
     }
 
     static func encoded(_ value: JSONValue) throws -> Data {
@@ -235,6 +235,17 @@ public struct StyleProjectDraft: Sendable {
             var fonts = $0.resources["fonts"]?.objectValue ?? [:]
             fonts[selector] = value
             try $0.resources.set(["fonts"][...], to: .object(fonts))
+        }
+    }
+
+    /// Adds or replaces an entry of a resource table that ``StyleSheetDocument/extendedFormat`` knows.
+    mutating func setResource(_ table: String, _ selector: String, _ binding: some Encodable) throws {
+        let value = try JSONValue(data: JSONEncoder().encode(binding))
+        try record {
+            var entries = $0.resources[table]?.objectValue ?? [:]
+            entries[selector] = value
+            try $0.resources.set([table][...], to: .object(entries))
+            try $0.styles.set(["format"], to: .string(StyleSheetDocument.extendedFormat))
         }
     }
 

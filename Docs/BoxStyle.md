@@ -48,5 +48,5 @@ A theme with a box needs format 5, like the page roles. All other themes keep th
 - Typst draws a line centered on the edge of the box, CSS inside it. With a wide bar the text of a quote therefore starts closer to it, by half of the bar's width.
 - The box of a figure includes the caption in Typst and only the picture in CSS. Dash lengths differ.
 - Tables have no outer border or radius, and cells no border: their lines come from the table's foreground.
-- `spaceBefore` and `spaceAfter` of a style project still refuse a token of zero length.
+- `spaceBefore` and `spaceAfter` of a style project take a token of zero length since 0.8.0.
 - The SwiftUI theme editor and preview don't show boxes.

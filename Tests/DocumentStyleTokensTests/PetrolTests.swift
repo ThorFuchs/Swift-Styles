@@ -118,7 +118,8 @@ private func failures(_ sources: StyleProjectSources) -> [String] {
     // A 0 px token is a value: the space is there and zero.
     var zero = StyleProjectDraft(sources: try Petrol.sources())
     try zero.setToken("space.paragraph", value: .object(["value": .number(0), "unit": .string("px")]))
-    #expect(failures(zero.sources) == ["theme-invalid"])  // spacing scales must be positive in DocumentStyles
+    // Scale steps must be positive in DocumentStyles, so the theme binds zero without one.
+    #expect(try zero.sources.compile().theme.style(for: .paragraph)?.layout?.after == .zero)
 }
 
 @Test func impermissibleAssignmentStaysDiagnosable() throws {

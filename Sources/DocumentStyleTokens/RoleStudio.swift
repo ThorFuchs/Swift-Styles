@@ -9,6 +9,8 @@ import Foundation
 public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendable, Identifiable {
     case typography, font, foreground, surface, spaceBefore, spaceAfter
     case paddingBlock, paddingInline, border, borderTop, borderEnd, borderBottom, borderStart, radius
+    case size, leading, weight, slant, decoration, alignment, measure, firstLineIndent, indent, itemSpacing
+    case markerPosition, marker, palette
 
     public var id: String { rawValue }
 
@@ -28,6 +30,19 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .borderBottom: "Border Bottom"
         case .borderStart: "Border Start"
         case .radius: "Corner Radius"
+        case .size: "Size"
+        case .leading: "Line Height"
+        case .weight: "Weight"
+        case .slant: "Slant"
+        case .decoration: "Decoration"
+        case .alignment: "Alignment"
+        case .measure: "Widest Line"
+        case .firstLineIndent: "First Line Indent"
+        case .indent: "Indent"
+        case .itemSpacing: "Space Between Items"
+        case .markerPosition: "Marker Position"
+        case .marker: "Marker"
+        case .palette: "Palette"
         }
     }
 
@@ -43,17 +58,54 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .paddingBlock, .paddingInline: .padding
         case .border, .borderTop, .borderEnd, .borderBottom, .borderStart: .border
         case .radius: .radius
+        case .size: .size
+        case .leading: .leading
+        case .weight: .weight
+        case .slant: .slant
+        case .decoration: .decoration
+        case .alignment: .alignment
+        case .measure: .measure
+        case .firstLineIndent: .firstLineIndent
+        case .indent: .indent
+        case .itemSpacing: .itemSpacing
+        case .markerPosition: .markerPosition
+        case .marker: .markerKind
+        case .palette: .palette
         }
     }
 
-    /// The token type a value must have, or `nil` when the value names a resource binding.
+    /// The words a property chooses from, or `nil` when its value names a token or a resource.
+    public var keywords: [String]? {
+        switch self {
+        case .weight: StyleFontWeight.allCases.map(\.rawValue)
+        case .slant: StyleFontSlant.allCases.map(\.rawValue)
+        case .decoration: StyleTextDecoration.allCases.map(\.rawValue)
+        case .alignment: StyleAlignment.allCases.map(\.rawValue)
+        case .markerPosition: StyleMarkerPosition.allCases.map(\.rawValue)
+        case .marker: StyleMarkerKind.allCases.map(\.rawValue)
+        default: nil
+        }
+    }
+
+    /// Whether the property needs ``StyleSheetDocument/extendedFormat``.
+    var isExtended: Bool {
+        switch self {
+        case .typography, .font, .foreground, .surface, .spaceBefore, .spaceAfter, .paddingBlock, .paddingInline, .border,
+            .borderTop, .borderEnd, .borderBottom, .borderStart, .radius: false
+        default: true
+        }
+    }
+
+    /// The token type a value must have, or `nil` when the value is a keyword or names a resource binding.
     public var tokenKind: StudioToken.Kind? {
         switch self {
         case .typography: .typography
         case .foreground: .color
-        case .spaceBefore, .spaceAfter, .paddingBlock, .paddingInline, .radius: .dimension
+        case .spaceBefore, .spaceAfter, .paddingBlock, .paddingInline, .radius, .size, .measure, .firstLineIndent, .indent,
+            .itemSpacing: .dimension
+        case .leading: .number
         case .border, .borderTop, .borderEnd, .borderBottom, .borderStart: .border
-        case .font, .surface: nil
+        case .font, .surface, .weight, .slant, .decoration, .alignment, .markerPosition, .marker, .palette: nil
         }
     }
 
@@ -73,6 +125,27 @@ public enum StyleStudioProperty: String, CaseIterable, Codable, Hashable, Sendab
         case .borderBottom: Self.text(style.borderBottom)
         case .borderStart: Self.text(style.borderStart)
         case .radius: Self.text(style.radius)
+        case .size: Self.text(style.size)
+        case .leading: Self.text(style.leading)
+        case .measure: Self.text(style.measure)
+        case .firstLineIndent: Self.text(style.firstLineIndent)
+        case .indent: Self.text(style.indent)
+        case .itemSpacing: Self.text(style.itemSpacing)
+        case .weight: Self.word(style.weight)
+        case .slant: Self.word(style.slant)
+        case .decoration: Self.word(style.decoration)
+        case .alignment: Self.word(style.alignment)
+        case .markerPosition: Self.word(style.markerPosition)
+        case .marker: Self.word(style.marker)
+        case .palette: style.palette
+        }
+    }
+
+    private static func word<Word: RawRepresentable<String>>(_ field: StyleField<Word>) -> StyleField<String> {
+        switch field {
+        case .inherit: .inherit
+        case .remove: .remove
+        case .value(let word): .value(word.rawValue)
         }
     }
 
@@ -127,13 +200,20 @@ public struct RoleStudio: Equatable, Sendable {
     private let tokens: StudioTokens
     private let fonts: [String]
     private let paints: [String]
+    private let borders: [String]
+    private let palettes: [String]
 
     /// Reads the style document. Throws when it does not have the style sheet's shape.
     public init(_ sources: StyleProjectSources) throws {
         sheet = try JSONDecoder().decode(StyleSheetDocument.self, from: JSONEncoder().encode(sources.styles))
         tokens = StudioTokens(sources)
-        fonts = (sources.resources["fonts"]?.objectValue ?? [:]).keys.sorted()
-        paints = (sources.resources["paints"]?.objectValue ?? [:]).keys.sorted()
+        func names(_ members: String...) -> [String] {
+            Set(members.flatMap { (sources.resources[$0]?.objectValue ?? [:]).keys }).sorted()
+        }
+        fonts = names("fonts", "families")
+        paints = names("paints", "fills")
+        borders = names("borders")
+        palettes = names("palettes")
     }
 
     /// The roles a style can be assigned to: all but paper.
@@ -212,12 +292,19 @@ public struct RoleStudio: Equatable, Sendable {
         return value(property, of: parents.first)
     }
 
-    /// The tokens or resource bindings a property can name.
-    public func candidates(for property: StyleStudioProperty) -> [String] {
+    /// The tokens, resource bindings or keywords a property can have, for a role only those that fit it.
+    public func candidates(for property: StyleStudioProperty, role: DocumentStyleRole? = nil) -> [String] {
+        if property == .marker, let role {
+            return StyleMarkerKind.allCases.filter { $0.isAllowed(for: role) }.map(\.rawValue)
+        }
+        if let keywords = property.keywords { return keywords }
         switch property {
-        case .font: fonts
-        case .surface: paints
-        default: tokens.tokens.filter { $0.kind == property.tokenKind }.map(\.id)
+        case .font: return fonts
+        case .surface: return paints
+        case .palette: return palettes
+        case .border, .borderTop, .borderEnd, .borderBottom, .borderStart:
+            return borders + tokens.tokens.filter { $0.kind == .border }.map(\.id)
+        default: return tokens.tokens.filter { $0.kind == property.tokenKind }.map(\.id)
         }
     }
 
@@ -414,7 +501,8 @@ extension JSONValue {
         case .remove: try setStyleMember(style, property.rawValue, .some(.null))
         case .value(let value):
             try setStyleMember(style, property.rawValue, .string(value))
-            try nameResource(value, studio: studio)
+            if property.keywords == nil { try nameResource(value, studio: studio) }
+            if property.isExtended { try set(["format"], to: .string(StyleSheetDocument.extendedFormat)) }
         }
     }
 

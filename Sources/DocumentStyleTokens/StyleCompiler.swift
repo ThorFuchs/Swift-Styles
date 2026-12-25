@@ -150,6 +150,21 @@ public enum PaintCatalogFile {
     }
 }
 
+/// What a theme generated from a style project is called and known by.
+public struct StyleThemeIdentity: Equatable, Sendable {
+    public var id: UUID
+    public var name: String
+    public var summary: String
+    public var category: String
+
+    public init(id: UUID, name: String, summary: String = "", category: String = "") {
+        self.id = id
+        self.name = name
+        self.summary = summary
+        self.category = category
+    }
+}
+
 /// A compiled style project.
 public struct CompiledStyleProject: Sendable {
     public var name: String
@@ -178,20 +193,29 @@ extension CompiledStyleProject {
     public static func compile(
         resolver: DTCGResolver, resources: StyleResourceBindings, sheet: StyleSheetDocument,
         overrides: DocumentStyleOverrides = .init(), revision: Int = 0, catalog: TileCatalog? = nil,
-        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256()
+        catalogFileSHA256: String? = PaintCatalogFile.bundledSHA256(), identity: StyleThemeIdentity? = nil
     ) throws -> CompiledStyleProject {
-        guard sheet.format == StyleSheetDocument.format else { throw StyleCompileError.invalidFormat(sheet.format) }
+        guard [StyleSheetDocument.format, StyleSheetDocument.extendedFormat].contains(sheet.format) else {
+            throw StyleCompileError.invalidFormat(sheet.format)
+        }
         guard resources.format == StyleResourceBindings.format else {
             throw StyleCompileError.invalidFormat(resources.format)
         }
         var compiler = Compiler(sheet: sheet, resources: resources)
         compiler.catalogFileSHA256 = catalogFileSHA256
         try compiler.resolveModes(resolver)
+        compiler.readSource(resolver)
         try compiler.build(catalog: catalog ?? TileCatalog.bundled())
         let diagnostics = compiler.diagnostics
         if diagnostics.contains(where: { $0.severity == .error }) { throw StyleCompileError.failed(diagnostics) }
         var theme = compiler.theme()
         theme.revision = revision
+        if let identity {
+            theme.id = identity.id
+            theme.name = identity.name
+            theme.summary = identity.summary
+            theme.category = identity.category
+        }
         let resolved: ResolvedTheme
         do {
             resolved = try ResolvedTheme(theme, overrides: overrides)
@@ -304,6 +328,9 @@ private struct Compiler {
     var fontUses: [FontUse] = []
     var families: [String: [String: FontResourceBinding]] = [:]
     var tileUses: [TileUse] = []
+    var palettes: [String: ThemePalette] = [:]
+    /// The tokens as written, for their units and descriptions.
+    var source: StudioTokens?
 
     init(sheet: StyleSheetDocument, resources: StyleResourceBindings) {
         self.sheet = sheet
@@ -354,6 +381,33 @@ private struct Compiler {
         }
     }
 
+    /// Reads units and descriptions, which the resolved values no longer have.
+    mutating func readSource(_ resolver: DTCGResolver) {
+        guard sheet.targets.css.units == "source" || sheet.library != nil else { return }
+        source = StudioTokens(StyleProjectSources(resolver: resolver.document, resources: .null, styles: .null))
+    }
+
+    func label(_ path: TokenPath) -> String {
+        guard sheet.library != nil, let text = source?[path]?.summary, !text.isEmpty else { return path.description }
+        return String(text.prefix(60))
+    }
+
+    /// A length in the unit the theme keeps: rem, or with `units` set to `source` that of the token.
+    func length(_ px: Double, _ path: TokenPath) -> (value: Double, unit: ThemeScaleUnit) {
+        let rem = (px / sheet.targets.css.pxPerRem, ThemeScaleUnit.rem)
+        guard sheet.targets.css.units == "source" else { return rem }
+        var current = path
+        for _ in 0..<32 {
+            guard let slot = source?[current]?.slots[.light] else { break }
+            if let next = slot.alias {
+                current = next
+            } else {
+                return slot.value["unit"]?.stringValue == "rem" ? rem : (px, .px)
+            }
+        }
+        return (px, .px)
+    }
+
     func value(_ path: TokenPath, _ mode: ThemeMode) -> PortableTokenValue? { tokens[mode]?[path] }
 
     /// The theme resource ID for a token path or selector, from the explicit name table.
@@ -389,7 +443,7 @@ private struct Compiler {
             error("color-alpha", path.description, "the theme model holds opaque colors")
             return nil
         }
-        colors[id] = ThemeColor(id: id, label: path.description, light: Self.hex(light), dark: Self.hex(dark))
+        colors[id] = ThemeColor(id: id, label: label(path), light: Self.hex(light), dark: Self.hex(dark))
         return id
     }
 
@@ -397,8 +451,101 @@ private struct Compiler {
         guard let id = resourceID(path.description, prefix: "scale"),
               let px = modeInvariant(path, { if case .dimension(let v) = $0 { v } else { nil } }, kind: "dimension")
         else { return nil }
-        scales[id] = ThemeScale(id: id, label: path.description, kind: .spacing, value: px / sheet.targets.css.pxPerRem, unit: .rem)
+        let length = length(px, path)
+        scales[id] = ThemeScale(id: id, label: label(path), kind: .spacing, value: length.value, unit: length.unit)
         return id
+    }
+
+    mutating func size(_ path: TokenPath, kind: ThemeScaleKind) -> String? {
+        guard let id = resourceID(path.description, prefix: "scale"),
+              let px = modeInvariant(path, { if case .dimension(let v) = $0 { v } else { nil } }, kind: "dimension")
+        else { return nil }
+        let length = length(px, path)
+        scales[id] = ThemeScale(id: id, label: label(path), kind: kind, value: length.value, unit: length.unit)
+        return id
+    }
+
+    mutating func leading(_ path: TokenPath) -> String? {
+        guard let id = resourceID(path.description, prefix: "scale"),
+              let value = modeInvariant(path, { if case .number(let v) = $0 { v } else { nil } }, kind: "number")
+        else { return nil }
+        scales[id] = ThemeScale(id: id, label: label(path), kind: .leading, value: value)
+        return id
+    }
+
+    mutating func family(_ selector: String, _ binding: FontFamilyBinding) -> String? {
+        guard let id = resourceID(selector, prefix: "font") else { return nil }
+        var family = binding.family
+        if let token = binding.token {
+            family = modeInvariant(token, { if case .fontFamily(let name) = $0 { name } else { nil } }, kind: "fontFamily")
+        }
+        guard let family else {
+            if binding.token == nil { error("font-binding-missing", selector, "names neither a token nor a family") }
+            return nil
+        }
+        fonts[id] = ThemeFont(id: id, label: binding.label ?? selector, family: family, fallback: binding.generic)
+        return id
+    }
+
+    /// The opaque colors of a token in light and dark.
+    mutating func pair(_ path: TokenPath) -> (light: String, dark: String)? {
+        guard let light = tokens[.light]?.color(path), let dark = tokens[.dark]?.color(path) else {
+            error("token-missing", path.description, "expected a color in light and dark")
+            return nil
+        }
+        guard light.alpha == 1, dark.alpha == 1 else {
+            error("color-alpha", path.description, "the theme model holds opaque colors")
+            return nil
+        }
+        return (Self.hex(light), Self.hex(dark))
+    }
+
+    mutating func fill(_ selector: String, _ binding: FillBinding) -> String? {
+        guard let id = resourceID(selector, prefix: "surface"), let first = pair(binding.color),
+              let second = binding.secondary == nil ? first : pair(binding.secondary!) else { return nil }
+        surfaces[id] = ThemeSurface(
+            id: id, label: binding.label ?? selector, light: first.light, lightSecondary: second.light, dark: first.dark,
+            darkSecondary: second.dark)
+        return id
+    }
+
+    mutating func palette(_ selector: String) -> String? {
+        guard let binding = resources.palettes[selector] else {
+            error("palette-missing", selector, "no palette has this name")
+            return nil
+        }
+        guard let id = resourceID(selector, prefix: "palette") else { return nil }
+        let pairs = binding.colors.compactMap { pair($0) }
+        guard pairs.count == binding.colors.count else { return nil }
+        palettes[id] = ThemePalette(id: id, label: binding.label ?? selector, light: pairs.map(\.light), dark: pairs.map(\.dark))
+        return id
+    }
+
+    /// Adds what the library lists and no style has added yet.
+    mutating func buildLibrary() {
+        guard let library = sheet.library else { return }
+        for path in library.colors { _ = color(path) }
+        for path in library.sizes { _ = size(path, kind: .typeSize) }
+        for path in library.spacings { _ = spacing(path) }
+        for path in library.leadings { _ = leading(path) }
+        for path in library.measures { _ = size(path, kind: .measure) }
+        for name in library.fonts {
+            if let family = resources.families[name] {
+                _ = self.family(name, family)
+            } else if let binding = resources.fonts[name], let id = resourceID(name, prefix: "font") {
+                fonts[id] = ThemeFont(id: id, label: name, family: binding.familyName, fallback: binding.generic)
+            } else {
+                error("font-binding-missing", name, "no font has this name")
+            }
+        }
+        for name in library.surfaces {
+            if let fill = resources.fills[name] {
+                _ = self.fill(name, fill)
+            } else if resources.paints[name] == nil {
+                error("paint-binding-missing", name, "no surface has this name")
+            }
+        }
+        for name in library.palettes { _ = palette(name) }
     }
 
     /// A length of a box, which may be zero. The theme model writes zero without a scale step.
@@ -409,6 +556,12 @@ private struct Compiler {
 
     /// A border token as a scale step for its width and a color, both named after the token.
     mutating func border(_ path: TokenPath) -> StyleBorderBinding? {
+        if let binding = resources.borders[path.description] {
+            guard let width = self.binding(binding.width) else { return nil }
+            guard case .token(let widthID) = width else { return .zero }
+            guard let colorID = color(binding.color) else { return nil }
+            return .line(width: widthID, color: colorID, style: binding.style)
+        }
         guard let line = modeInvariant(path, { value -> BorderLine? in
             if case .border(let border) = value { BorderLine(width: border.width, style: border.style) } else { nil }
         }, kind: "border width and style") else { return nil }
@@ -546,8 +699,66 @@ private struct Compiler {
                 }
             }
 
+            // Single properties win over the parts of `typography`.
+            if let (path, by) = lookup(chain, \.size), permit("size", [.size], by), let id = size(path, kind: .typeSize) {
+                out.sizeRef = id
+                resolution.properties["size"] = RolePropertySource(style: by, source: path.description)
+            }
+            func set<V: RawRepresentable<String>>(
+                _ field: KeyPath<StyleDefinition, StyleField<V>>, _ name: String, _ need: DocumentStyleProperty,
+                _ apply: (V) -> Void
+            ) {
+                guard let (value, by) = lookup(chain, { $0[keyPath: field] }), permit(name, [need], by) else { return }
+                apply(value)
+                resolution.properties[name] = RolePropertySource(style: by, source: value.rawValue)
+            }
+            var text = out.text ?? SemanticTextOverrides()
+            set(\.weight, "weight", .weight) { text.weight = $0 }
+            set(\.slant, "slant", .slant) { text.slant = $0 }
+            set(\.decoration, "decoration", .decoration) { text.decoration = $0 }
+            if !text.properties.isEmpty { out.text = text }
+            var extra = out.layout ?? SemanticLayoutBindings()
+            set(\.alignment, "alignment", .alignment) { extra.alignment = $0 }
+            set(\.markerPosition, "markerPosition", .markerPosition) { extra.markerPosition = $0 }
+            set(\.marker, "marker", .markerKind) { out.marker = $0 }
+            if let marker = out.marker, !marker.isAllowed(for: role) {
+                out.marker = nil
+                resolution.properties["marker"] = nil
+                diagnostics.append(StyleDiagnostic(
+                    .warning, "property-not-allowed", subject: roleID, "\(marker.rawValue) is no marker of \(roleID); it is left out"))
+            }
+            if let (path, by) = lookup(chain, \.leading), permit("leading", [.leading], by), let id = leading(path) {
+                extra.leadingRef = id
+                resolution.properties["leading"] = RolePropertySource(style: by, source: path.description)
+            }
+            if let (path, by) = lookup(chain, \.measure), permit("measure", [.measure], by), let id = size(path, kind: .measure) {
+                extra.measureRef = id
+                resolution.properties["measure"] = RolePropertySource(style: by, source: path.description)
+            }
+            for (field, name, need, keyPath) in [
+                (\StyleDefinition.firstLineIndent, "firstLineIndent", DocumentStyleProperty.firstLineIndent,
+                 \SemanticLayoutBindings.firstLineIndent),
+                (\StyleDefinition.indent, "indent", .indent, \SemanticLayoutBindings.indent),
+                (\StyleDefinition.itemSpacing, "itemSpacing", .itemSpacing, \SemanticLayoutBindings.itemSpacing),
+            ] {
+                guard let (path, by) = lookup(chain, { $0[keyPath: field] }), permit(name, [need], by),
+                      let binding = binding(path) else { continue }
+                extra[keyPath: keyPath] = binding
+                resolution.properties[name] = RolePropertySource(style: by, source: path.description)
+            }
+            if !extra.properties.isEmpty { out.layout = extra }
+            if let (name, by) = lookup(chain, \.palette), permit("palette", [.palette], by), let id = palette(name) {
+                out.paletteRef = id
+                resolution.properties["palette"] = RolePropertySource(style: by, source: name)
+            }
+
             if let (selector, by) = lookup(chain, \.font), permit("font", [.font], by) {
-                if let binding = resources.fonts[selector], let id = resourceID(selector, prefix: "font") {
+                if resources.fonts[selector] == nil, let family = resources.families[selector] {
+                    if let id = self.family(selector, family) {
+                        out.fontRef = id
+                        resolution.properties["font"] = RolePropertySource(style: by, source: selector)
+                    }
+                } else if let binding = resources.fonts[selector], let id = resourceID(selector, prefix: "font") {
                     fonts[id] = ThemeFont(id: id, label: selector, family: binding.familyName, fallback: binding.generic)
                     out.fontRef = id
                     fontUses.append(FontUse(role: role, selector: selector, binding: binding))
@@ -568,9 +779,9 @@ private struct Compiler {
                 (\StyleDefinition.spaceAfter, "spaceAfter", \SemanticLayoutBindings.after),
             ] {
                 guard let (path, by) = lookup(chain, { $0[keyPath: field] }),
-                      permit(name, [name == "spaceBefore" ? .before : .after], by), let id = spacing(path) else { continue }
+                      permit(name, [name == "spaceBefore" ? .before : .after], by), let binding = binding(path) else { continue }
                 var layout = out.layout ?? SemanticLayoutBindings()
-                layout[keyPath: keyPath] = .token(id)
+                layout[keyPath: keyPath] = binding
                 out.layout = layout
                 resolution.properties[name] = RolePropertySource(style: by, source: path.description)
             }
@@ -619,6 +830,11 @@ private struct Compiler {
                         tileUses.append(use)
                         resolution.properties["surface"] = RolePropertySource(style: by, source: name)
                     }
+                } else if let fill = resources.fills[name] {
+                    if let id = self.fill(name, fill) {
+                        out.surfaceRef = id
+                        resolution.properties["surface"] = RolePropertySource(style: by, source: name)
+                    }
                 } else {
                     error("paint-binding-missing", name, "no paint binding")
                 }
@@ -630,6 +846,7 @@ private struct Compiler {
             error("role-required", "body", "the document profile requires a body style")
             return
         }
+        buildLibrary()
         // The theme needs a color named `ink`, the default for text. When no used token has that name,
         // for example after the body got another color, it is the body's color.
         if colors["color/ink"] == nil, let body = styles.first(where: { $0.role == .body })?.foregroundRef,
@@ -733,6 +950,7 @@ private struct Compiler {
             category: "Generated",
             fonts: fonts.values.sorted { $0.id < $1.id }, colors: colors.values.sorted { $0.id < $1.id },
             surfaces: surfaces.values.sorted { $0.id < $1.id }, scales: scales.values.sorted { $0.id < $1.id },
+            palettes: palettes.values.sorted { $0.id < $1.id },
             styles: styles.sorted { order.firstIndex(of: $0.role)! < order.firstIndex(of: $1.role)! })
     }
 }

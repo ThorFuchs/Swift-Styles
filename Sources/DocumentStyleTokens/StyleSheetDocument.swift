@@ -50,11 +50,11 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
     public var inherits: String?
     /// A DTCG `typography` token: size, line height and weight.
     public var typography: StyleField<TokenPath>
-    /// A font selector in ``StyleResourceBindings/fonts``.
+    /// A font selector in ``StyleResourceBindings/fonts`` or ``StyleResourceBindings/families``.
     public var font: StyleField<String>
     /// A DTCG `color` token for the text.
     public var foreground: StyleField<TokenPath>
-    /// A paint binding in ``StyleResourceBindings/paints``.
+    /// A selector in ``StyleResourceBindings/paints`` or ``StyleResourceBindings/fills``.
     public var surface: StyleField<String>
     /// DTCG `dimension` tokens for the space around the block.
     public var spaceBefore: StyleField<TokenPath>
@@ -62,7 +62,7 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
     /// DTCG `dimension` tokens for the space inside the box: above and below the content, and beside it.
     public var paddingBlock: StyleField<TokenPath>
     public var paddingInline: StyleField<TokenPath>
-    /// A DTCG `border` token for every side that has none of its own.
+    /// A DTCG `border` token, or a selector in ``StyleResourceBindings/borders``, for every side that has none of its own.
     public var border: StyleField<TokenPath>
     /// DTCG `border` tokens for one side. They win over `border` from any style in the chain.
     public var borderTop: StyleField<TokenPath>
@@ -71,6 +71,25 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
     public var borderStart: StyleField<TokenPath>
     /// A DTCG `dimension` token for the rounded corners.
     public var radius: StyleField<TokenPath>
+    /// A DTCG `dimension` token for the font size alone. It wins over `typography` from any style in the chain, as
+    /// `leading` and `weight` do.
+    public var size: StyleField<TokenPath>
+    /// A DTCG `number` token for the line height.
+    public var leading: StyleField<TokenPath>
+    /// A DTCG `dimension` token for the widest line.
+    public var measure: StyleField<TokenPath>
+    public var weight: StyleField<StyleFontWeight>
+    public var slant: StyleField<StyleFontSlant>
+    public var decoration: StyleField<StyleTextDecoration>
+    public var alignment: StyleField<StyleAlignment>
+    /// DTCG `dimension` tokens for indents and the space between the items of a list.
+    public var firstLineIndent: StyleField<TokenPath>
+    public var indent: StyleField<TokenPath>
+    public var itemSpacing: StyleField<TokenPath>
+    public var markerPosition: StyleField<StyleMarkerPosition>
+    public var marker: StyleField<StyleMarkerKind>
+    /// A selector in ``StyleResourceBindings/palettes``.
+    public var palette: StyleField<String>
 
     public init(
         inherits: String? = nil, typography: StyleField<TokenPath> = .inherit, font: StyleField<String> = .inherit,
@@ -79,7 +98,20 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         paddingBlock: StyleField<TokenPath> = .inherit, paddingInline: StyleField<TokenPath> = .inherit,
         border: StyleField<TokenPath> = .inherit, borderTop: StyleField<TokenPath> = .inherit,
         borderEnd: StyleField<TokenPath> = .inherit, borderBottom: StyleField<TokenPath> = .inherit,
-        borderStart: StyleField<TokenPath> = .inherit, radius: StyleField<TokenPath> = .inherit
+        borderStart: StyleField<TokenPath> = .inherit, radius: StyleField<TokenPath> = .inherit,
+        size: StyleField<TokenPath> = .inherit,
+        leading: StyleField<TokenPath> = .inherit,
+        measure: StyleField<TokenPath> = .inherit,
+        weight: StyleField<StyleFontWeight> = .inherit,
+        slant: StyleField<StyleFontSlant> = .inherit,
+        decoration: StyleField<StyleTextDecoration> = .inherit,
+        alignment: StyleField<StyleAlignment> = .inherit,
+        firstLineIndent: StyleField<TokenPath> = .inherit,
+        indent: StyleField<TokenPath> = .inherit,
+        itemSpacing: StyleField<TokenPath> = .inherit,
+        markerPosition: StyleField<StyleMarkerPosition> = .inherit,
+        marker: StyleField<StyleMarkerKind> = .inherit,
+        palette: StyleField<String> = .inherit
     ) {
         self.inherits = inherits
         self.typography = typography
@@ -96,11 +128,26 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         self.borderBottom = borderBottom
         self.borderStart = borderStart
         self.radius = radius
+        self.size = size
+        self.leading = leading
+        self.measure = measure
+        self.weight = weight
+        self.slant = slant
+        self.decoration = decoration
+        self.alignment = alignment
+        self.firstLineIndent = firstLineIndent
+        self.indent = indent
+        self.itemSpacing = itemSpacing
+        self.markerPosition = markerPosition
+        self.marker = marker
+        self.palette = palette
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case inherits, typography, font, foreground, surface, spaceBefore, spaceAfter
         case paddingBlock, paddingInline, border, borderTop, borderEnd, borderBottom, borderStart, radius
+        case size, leading, measure, weight, slant, decoration, alignment, firstLineIndent, indent, itemSpacing
+        case markerPosition, marker, palette
     }
 
     public init(from decoder: any Decoder) throws {
@@ -120,6 +167,19 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         borderBottom = try c.decodeField(TokenPath.self, forKey: .borderBottom)
         borderStart = try c.decodeField(TokenPath.self, forKey: .borderStart)
         radius = try c.decodeField(TokenPath.self, forKey: .radius)
+        size = try c.decodeField(TokenPath.self, forKey: .size)
+        leading = try c.decodeField(TokenPath.self, forKey: .leading)
+        measure = try c.decodeField(TokenPath.self, forKey: .measure)
+        weight = try c.decodeField(StyleFontWeight.self, forKey: .weight)
+        slant = try c.decodeField(StyleFontSlant.self, forKey: .slant)
+        decoration = try c.decodeField(StyleTextDecoration.self, forKey: .decoration)
+        alignment = try c.decodeField(StyleAlignment.self, forKey: .alignment)
+        firstLineIndent = try c.decodeField(TokenPath.self, forKey: .firstLineIndent)
+        indent = try c.decodeField(TokenPath.self, forKey: .indent)
+        itemSpacing = try c.decodeField(TokenPath.self, forKey: .itemSpacing)
+        markerPosition = try c.decodeField(StyleMarkerPosition.self, forKey: .markerPosition)
+        marker = try c.decodeField(StyleMarkerKind.self, forKey: .marker)
+        palette = try c.decodeField(String.self, forKey: .palette)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -139,12 +199,28 @@ public struct StyleDefinition: Codable, Equatable, Sendable {
         try c.encodeField(borderBottom, forKey: .borderBottom)
         try c.encodeField(borderStart, forKey: .borderStart)
         try c.encodeField(radius, forKey: .radius)
+        try c.encodeField(size, forKey: .size)
+        try c.encodeField(leading, forKey: .leading)
+        try c.encodeField(measure, forKey: .measure)
+        try c.encodeField(weight, forKey: .weight)
+        try c.encodeField(slant, forKey: .slant)
+        try c.encodeField(decoration, forKey: .decoration)
+        try c.encodeField(alignment, forKey: .alignment)
+        try c.encodeField(firstLineIndent, forKey: .firstLineIndent)
+        try c.encodeField(indent, forKey: .indent)
+        try c.encodeField(itemSpacing, forKey: .itemSpacing)
+        try c.encodeField(markerPosition, forKey: .markerPosition)
+        try c.encodeField(marker, forKey: .marker)
+        try c.encodeField(palette, forKey: .palette)
     }
 }
 
 /// Reusable styles, their assignment to document roles and the target settings.
 public struct StyleSheetDocument: Codable, Equatable, Sendable {
     public static let format = "swift-styles.stylesheet/1"
+    /// The format of a style sheet that uses what came with ``StyleDocument``: single text and list properties, the
+    /// named fonts, fills, borders and palettes, and a ``Library``. Earlier releases refuse it instead of dropping them.
+    public static let extendedFormat = "swift-styles.stylesheet/2"
 
     public struct Paper: Codable, Equatable, Sendable {
         public var background: TokenPath
@@ -155,6 +231,8 @@ public struct StyleSheetDocument: Codable, Equatable, Sendable {
         public struct CSS: Codable, Equatable, Sendable {
             /// CSS pixels per rem. The document profile uses 16.
             public var pxPerRem: Double
+            /// `"source"` keeps the unit of each `dimension` token. Absent, every length is written in rem.
+            public var units: String?
         }
         public struct Typst: Codable, Equatable, Sendable {
             /// Typographic points per CSS pixel. 16 px is 12 pt.
@@ -167,6 +245,48 @@ public struct StyleSheetDocument: Codable, Equatable, Sendable {
         public var paintFallback: String?
     }
 
+    /// Resources that the theme holds even if no style uses them, by token path or selector. Targets read some by
+    /// their name, such as `color/accent`, `color/rule`, `scale/leading` and `palette/categorical`. With a library the
+    /// labels of the theme's colors and scale steps are the tokens' descriptions.
+    public struct Library: Codable, Equatable, Sendable {
+        public var colors: [TokenPath]
+        public var sizes: [TokenPath]
+        public var spacings: [TokenPath]
+        public var leadings: [TokenPath]
+        public var measures: [TokenPath]
+        public var fonts: [String]
+        public var surfaces: [String]
+        public var palettes: [String]
+
+        public init(
+            colors: [TokenPath] = [], sizes: [TokenPath] = [], spacings: [TokenPath] = [], leadings: [TokenPath] = [],
+            measures: [TokenPath] = [], fonts: [String] = [], surfaces: [String] = [], palettes: [String] = []
+        ) {
+            self.colors = colors
+            self.sizes = sizes
+            self.spacings = spacings
+            self.leadings = leadings
+            self.measures = measures
+            self.fonts = fonts
+            self.surfaces = surfaces
+            self.palettes = palettes
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case colors, sizes, spacings, leadings, measures, fonts, surfaces, palettes
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            func paths(_ key: CodingKeys) throws -> [TokenPath] { try c.decodeIfPresent([TokenPath].self, forKey: key) ?? [] }
+            func names(_ key: CodingKeys) throws -> [String] { try c.decodeIfPresent([String].self, forKey: key) ?? [] }
+            self.init(
+                colors: try paths(.colors), sizes: try paths(.sizes), spacings: try paths(.spacings),
+                leadings: try paths(.leadings), measures: try paths(.measures), fonts: try names(.fonts),
+                surfaces: try names(.surfaces), palettes: try names(.palettes))
+        }
+    }
+
     public var format: String
     public var name: String
     public var profile: String
@@ -177,6 +297,7 @@ public struct StyleSheetDocument: Codable, Equatable, Sendable {
     /// Style name by role ID, such as `body` → `reading`.
     public var assignments: [String: String]
     public var targets: Targets
+    public var library: Library?
 }
 
 /// A font face bound by provider revision, face ID, index and file digest.
@@ -257,10 +378,112 @@ public struct PaintBinding: Codable, Equatable, Sendable {
     public var required: Bool?
 }
 
+/// A font by the name of its family. No file is bound, so a target uses the installed family or `generic`.
+public struct FontFamilyBinding: Codable, Equatable, Sendable {
+    /// A DTCG `fontFamily` token.
+    public var token: TokenPath?
+    /// The name itself, for one that the token type doesn't allow.
+    public var family: String?
+    public var generic: GenericFontFamily
+    public var label: String?
+
+    public init(token: TokenPath, generic: GenericFontFamily, label: String? = nil) {
+        self.token = token
+        self.generic = generic
+        self.label = label
+    }
+
+    public init(family: String, generic: GenericFontFamily, label: String? = nil) {
+        self.family = family
+        self.generic = generic
+        self.label = label
+    }
+}
+
+/// A background: a DTCG `color` token, or a gradient to a second one.
+public struct FillBinding: Codable, Equatable, Sendable {
+    public var color: TokenPath
+    public var secondary: TokenPath?
+    public var label: String?
+
+    public init(color: TokenPath, secondary: TokenPath? = nil, label: String? = nil) {
+        self.color = color
+        self.secondary = secondary
+        self.label = label
+    }
+}
+
+/// A line from a DTCG `dimension` and a `color` token of its own. A width of zero is no line.
+public struct BorderBinding: Codable, Hashable, Sendable {
+    public var width: TokenPath
+    public var color: TokenPath
+    public var style: StyleBorderStyle
+
+    public init(width: TokenPath, color: TokenPath, style: StyleBorderStyle) {
+        self.width = width
+        self.color = color
+        self.style = style
+    }
+}
+
+/// The colors of data series, as DTCG `color` tokens in order.
+public struct PaletteBinding: Codable, Equatable, Sendable {
+    public var colors: [TokenPath]
+    public var label: String?
+
+    public init(colors: [TokenPath], label: String? = nil) {
+        self.colors = colors
+        self.label = label
+    }
+}
+
 /// Concrete resources a style project uses.
 public struct StyleResourceBindings: Codable, Equatable, Sendable {
     public static let format = "swift-styles.resources/1"
     public var format: String
     public var fonts: [String: FontResourceBinding]
     public var paints: [String: PaintBinding]
+    public var families: [String: FontFamilyBinding]
+    public var fills: [String: FillBinding]
+    public var borders: [String: BorderBinding]
+    public var palettes: [String: PaletteBinding]
+
+    public init(
+        format: String = Self.format, fonts: [String: FontResourceBinding] = [:], paints: [String: PaintBinding] = [:],
+        families: [String: FontFamilyBinding] = [:], fills: [String: FillBinding] = [:],
+        borders: [String: BorderBinding] = [:], palettes: [String: PaletteBinding] = [:]
+    ) {
+        self.format = format
+        self.fonts = fonts
+        self.paints = paints
+        self.families = families
+        self.fills = fills
+        self.borders = borders
+        self.palettes = palettes
+    }
+
+    private enum CodingKeys: String, CodingKey { case format, fonts, paints, families, fills, borders, palettes }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            format: try c.decode(String.self, forKey: .format),
+            fonts: try c.decode([String: FontResourceBinding].self, forKey: .fonts),
+            paints: try c.decode([String: PaintBinding].self, forKey: .paints),
+            families: try c.decodeIfPresent([String: FontFamilyBinding].self, forKey: .families) ?? [:],
+            fills: try c.decodeIfPresent([String: FillBinding].self, forKey: .fills) ?? [:],
+            borders: try c.decodeIfPresent([String: BorderBinding].self, forKey: .borders) ?? [:],
+            palettes: try c.decodeIfPresent([String: PaletteBinding].self, forKey: .palettes) ?? [:])
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(format, forKey: .format)
+        try c.encode(fonts, forKey: .fonts)
+        try c.encode(paints, forKey: .paints)
+        if !families.isEmpty { try c.encode(families, forKey: .families) }
+        if !fills.isEmpty { try c.encode(fills, forKey: .fills) }
+        if !borders.isEmpty { try c.encode(borders, forKey: .borders) }
+        if !palettes.isEmpty { try c.encode(palettes, forKey: .palettes) }
+    }
 }
