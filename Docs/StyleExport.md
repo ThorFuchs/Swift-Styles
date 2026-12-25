@@ -2,7 +2,7 @@
 
 ```swift
 let export = try StyleExporter.export(style, as: .word, options: .init(pageStyle: style.pageStyle))
-let data = try export.fileData { entries in try zip(entries) }   // Petrol.dotx
+let data = try export.fileData()                                 // Petrol.dotx
 export.findings                                                  // what Word shows differently
 ```
 
@@ -20,17 +20,15 @@ export.findings                                                  // what Word sh
 - `findings` lists what the style sets and the format can't show, and what has to come from elsewhere.
 - Fonts are named, not included.
 
-## Packing
+## Archives
 
-Word and OpenDocument templates are ZIP archives. This package has no ZIP writer. `files` are the entries in their order, and the host packs them. In an OpenDocument template `mimetype` stays first and uncompressed. With `ZIPFormat` from Swift-ZIP:
+Word and OpenDocument templates are ZIP archives. `fileData()` writes them with `ZIPFormat` from [Swift-ZIP](https://github.com/ThorFuchs/Swift-ZIP): entries in the order of `files`, uncompressed and with a fixed date, so the same style always gives the same bytes. In an OpenDocument template `mimetype` comes first. For CSS, Typst and LaTeX with several files, `fileData()` is `nil` and the host writes `files` into a folder.
 
-```swift
-try ZIPWriter.write(entries.map { .file($0.path, $0.data) })
-```
+Only `DocumentStyleTokens` uses Swift-ZIP. `DocumentStyles` and its projectors give the parts of a document and know no archive.
 
 ## The export sheet
 
-`StyleExportView(style:pack:)` in `DocumentStylesUI` offers the formats, shows the findings and saves the file or folder. Without `pack` it leaves out the two archives.
+`StyleExportView(style:)` in `DocumentStylesUI` offers the formats, shows the findings and saves the file or folder.
 
 ## Templates for word processors
 

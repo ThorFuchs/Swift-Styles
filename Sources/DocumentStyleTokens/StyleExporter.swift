@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // A style as files for other programs: templates for word processors, style sheets and modules. The text
 // styling comes from DocumentStyles' projectors; this file adds what turns their parts into something that
-// opens by itself. Word and OpenDocument templates are ZIP archives. This package has no ZIP writer, so the
-// host packs the listed parts.
+// opens by itself. Word and OpenDocument templates are ZIP archives, which Swift-ZIP writes.
 import DesignTokensCore
 import DocumentStyles
 import Foundation
+import ZIPFormat
 
 /// What a style can be exported as.
 public enum StyleExportFormat: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -47,7 +47,7 @@ public enum StyleExportFormat: String, CaseIterable, Codable, Identifiable, Send
         }
     }
 
-    /// Whether the export is one ZIP archive that the host packs.
+    /// Whether the export is one ZIP archive.
     public var isArchive: Bool { self == .word || self == .openDocument }
 
     /// Whether a file holds only light or only dark colors, so that the mode has to be chosen.
@@ -88,9 +88,6 @@ public struct StyleExportFile: Equatable, Sendable {
 
 /// An exported style.
 public struct StyleExport: Equatable, Sendable {
-    /// Packs the entries of an archive in the given order. `mimetype` must stay first and uncompressed.
-    public typealias Packer = @Sendable ([StyleExportFile]) throws -> Data
-
     public var format: StyleExportFormat
     /// A name without extension for the file or folder.
     public var name: String
@@ -105,9 +102,10 @@ public struct StyleExport: Equatable, Sendable {
     /// The name of the exported file or folder.
     public var fileName: String { isFolder ? name : "\(name).\(format.fileExtension)" }
 
-    /// The one file of the export, or `nil` for a folder.
-    public func fileData(pack: Packer) throws -> Data? {
-        if format.isArchive { return try pack(files) }
+    /// The one file of the export, or `nil` for a folder. The same export always gives the same bytes.
+    public func fileData() throws -> Data? {
+        // Entries are stored in their order, so `mimetype` comes first and uncompressed, as OpenDocument wants it.
+        if format.isArchive { return try ZIPWriter.write(files.map { .file($0.path, $0.data) }) }
         return isFolder ? nil : files.first?.data
     }
 }
@@ -116,7 +114,7 @@ public struct StyleExport: Equatable, Sendable {
 ///
 /// ```swift
 /// let export = try StyleExporter.export(style, as: .word, options: .init(pageStyle: style.pageStyle))
-/// let data = try export.fileData { entries in try zip(entries) }
+/// let data = try export.fileData()
 /// ```
 public enum StyleExporter {
     public static func export(

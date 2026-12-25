@@ -9,15 +9,10 @@ import UniformTypeIdentifiers
 /// where to save it.
 ///
 /// ```swift
-/// .sheet(isPresented: $exporting) {
-///     StyleExportView(style: style) { entries in try zip(entries) }
-/// }
+/// .sheet(isPresented: $exporting) { StyleExportView(style: style) }
 /// ```
-///
-/// Word and OpenDocument templates are ZIP archives, which the host packs. Without `pack` the sheet doesn't offer them.
 public struct StyleExportView: View {
     private let style: StyleDocument
-    private let pack: StyleExport.Packer?
     @Environment(\.dismiss) private var dismiss
     @State private var settings: Settings
     @State private var export: StyleExport?
@@ -30,15 +25,9 @@ public struct StyleExportView: View {
         var pageStyle: UUID?
     }
 
-    public init(style: StyleDocument, format: StyleExportFormat? = nil, pack: StyleExport.Packer? = nil) {
+    public init(style: StyleDocument, format: StyleExportFormat = .word) {
         self.style = style
-        self.pack = pack
-        let first = format ?? (pack == nil ? .css : .word)
-        _settings = State(initialValue: Settings(format: first, pageStyle: style.defaultPageStyle))
-    }
-
-    private var formats: [StyleExportFormat] {
-        StyleExportFormat.allCases.filter { pack != nil || !$0.isArchive }
+        _settings = State(initialValue: Settings(format: format, pageStyle: style.defaultPageStyle))
     }
 
     private var hasPages: Bool { ![.styleDocument, .designTokens].contains(settings.format) }
@@ -48,7 +37,7 @@ public struct StyleExportView: View {
             Form {
                 Section {
                     Picker("Format", selection: $settings.format) {
-                        ForEach(formats) { Text($0.title).tag($0) }
+                        ForEach(StyleExportFormat.allCases) { Text($0.title).tag($0) }
                     }
                     .accessibilityIdentifier("style-export.format")
                     if settings.format.hasOneMode {
@@ -155,7 +144,7 @@ public struct StyleExportView: View {
     private func prepare() {
         guard let export else { return }
         do {
-            file = try StyleExportDocument(export, pack: pack)
+            file = try StyleExportDocument(export)
         } catch {
             problem = error.localizedDescription
         }
@@ -172,14 +161,11 @@ struct StyleExportDocument: FileDocument {
     private let data: Data?
     private let files: [StyleExportFile]
 
-    init(_ export: StyleExport, pack: StyleExport.Packer?) throws {
+    init(_ export: StyleExport) throws {
         name = export.fileName
         files = export.files
         contentType = export.isFolder ? .folder : Self.contentType(of: export.format)
-        data = try export.fileData { entries in
-            guard let pack else { throw CocoaError(.featureUnsupported) }
-            return try pack(entries)
-        }
+        data = try export.fileData()
     }
 
     init(configuration: ReadConfiguration) throws { throw CocoaError(.fileReadUnsupportedScheme) }
