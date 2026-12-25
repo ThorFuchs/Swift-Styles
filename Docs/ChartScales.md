@@ -40,6 +40,7 @@ the colours of `editorial`. The palettes are the same in all contexts.
 
 The binding also accepts `diagram-rounded-v1`, whose categories and background differ; its contrast is listed in
 [the diagram profile](DiagramProfile.md#the-rounded-profile-diagram-rounded-v1). The measurements below are for `diagram-v1`.
+Charts in the rounded profile should use [`chart-scales-rounded-v1`](#the-rounded-scales-chart-scales-rounded-v1) instead.
 
 Values stay fixed. Other values become a new case of `ChartScaleProfile`.
 
@@ -82,6 +83,47 @@ and a palette with other members, direction or centre are errors too. Each has a
   highest on `midnight` (1.12). Cells need an outline.
 - A simulation does not replace a look by people with a colour vision deficiency. The status of the binding stays
   `candidate-not-color-vision-qualified` until that has happened.
+
+## The rounded scales `chart-scales-rounded-v1`
+
+`ChartScaleProfile.rounded` belongs to `diagram-rounded-v1` and refuses other profiles. Available from Swift-Styles 0.7.0.
+`ChartScaleProfile.recommended(for:)` names the scales made for a diagram profile. The roles for missing values and lines
+are those of `chart-scales-v1`.
+
+| Role | Light (`editorial`) | Dark (`midnight`) | Rule |
+|---|---|---|---|
+| 1 blue | `#0088FF` | `#0091FF` | |
+| 2 green | `#34C759` | `#30D158` | |
+| 3 orange | `#FF8D28` | `#FF9230` | |
+| 4 purple | `#CB30E0` | `#DB34F2` | |
+| 5 red | `#FF383C` | `#FF4245` | |
+| 6 teal | `#00C3D0` | `#00D2E0` | |
+| 7 yellow | `#FFCC00` | `#FFD600` | |
+| 8 brown | `#AC7F5E` | `#B78A66` | a ninth is `categoricalOverflow` |
+| sequential | `#D3E7FF` to `#0088FF` | `#080E21` to `#0091FF` | from quiet to strong, 11 members |
+| diverging | `#0088FF`, `#FBFBFB`, `#C55300` | `#0091FF`, `#242426`, `#C55300` | blue below the centre, orange above, 11 members |
+
+**What comes from Apple.** Swift Charts on macOS 26 gives the first seven categories these colours in this order and starts
+again with blue at the eighth. It draws numbers on the blue scale above, also when they go from -5 to 5. Both were
+measured on 2026-12-25 with a rendered chart in each appearance. The colours are the system colours of the
+[Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/color).
+
+**What does not.** An eighth series would repeat the first colour, so brown follows: of the remaining system colours it
+stays furthest from the seven, also for simulated colour vision deficiencies. Swift Charts has no diverging scale.
+`#C55300` is the orange of the guidelines for increased contrast. It is about as strong as the blue, the normal orange
+is much lighter.
+
+The colours are tokens of the profile, `semantic.color.category4` to `category8` and `semantic.scale`. A theme can replace them.
+
+[rounded-values.tsv](ChartScales/rounded-values.tsv) and
+[rounded-measurements.tsv](ChartScales/rounded-measurements.tsv) list every colour and number. What they mean for a chart:
+
+- **Colour alone is not enough.** The closest two of eight categories are 18.27 (light) and 15.97 (dark) apart in CIEDE2000. For
+  simulated deutan vision blue and purple are only about 4 apart, from the fourth category on. For tritan vision green and teal are
+  about 6 apart. Label the marks directly or add shapes, line patterns and gaps.
+- **Contrast on white is low** for green, orange, teal (2.16) and yellow (1.51). Avoid them for thin lines and never use them
+  for words. On the dark background every category has at least 4.69.
+- **The lowest number is quiet.** It is close to the background in both contexts, so cells need an outline.
 
 ## Reproduce
 

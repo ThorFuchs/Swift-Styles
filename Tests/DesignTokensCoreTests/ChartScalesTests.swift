@@ -90,6 +90,10 @@ private func hex(_ c: RGBColor) -> String {
         _ = try old.scales(for: .rounded)
     }
     check(.unsupportedProfile("diagram-v1")) { $0.diagramProfiles = [] }
+    check(.changedPalette("sequential.teal")) { $0.sequential.tokens = ["semantic.color.accent"] }
+    check(.changedPalette("sequential.teal")) { $0.sequential.tokens = Array(repeating: "semantic.color.accent", count: 4) }
+    check(.unresolvedRole("semantic.color.unknown")) { $0.sequential.tokens = ["semantic.color.accent", "semantic.color.unknown"] }
+    check(.changedPalette("diverging.blue-orange")) { $0.diverging.tokens = ["semantic.color.accent", "semantic.color.warm"] }
     check(.missingPalette("sequential.unknown")) { $0.sequential.palette = "sequential.unknown" }
     check(.wrongKind("diverging.blue-orange", expected: "sequential", found: "diverging")) { $0.sequential.palette = "diverging.blue-orange" }
     check(.wrongKind("sequential.teal", expected: "diverging", found: "sequential")) { $0.diverging.palette = "sequential.teal" }
@@ -167,6 +171,74 @@ private func hex(_ c: RGBColor) -> String {
     }
     let text = report.joined(separator: "\n") + "\n"
     let file = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Docs/ChartScales/measurements.tsv").standardized
+    #expect(try String(contentsOf: file, encoding: .utf8) == text, "\(text)")
+}
+
+private func rounded(_ context: [String: String] = [:]) throws -> ChartScales {
+    try ChartScaleProfile.rounded.binding().scales(for: .rounded, context: context)
+}
+
+/// The published values, and the scale of numbers equal to the one Swift Charts draws on macOS 26, measured on 2026-12-25.
+@Test func roundedScalesKeepTheirPublishedValues() throws {
+    #expect(try ChartScaleProfile.recommended(for: .rounded) == .rounded && ChartScaleProfile.recommended(for: .v1) == .v1)
+    #expect(try ChartScaleProfile.rounded.binding().categorical.members == DiagramProfile.rounded.styleBindings().palette.categorical)
+    let day = try rounded(), night = try rounded(["theme": "midnight"])
+    #expect(day.sequentialMembers.map(hex) == ["d3e7ff", "c2deff", "b2d5ff", "a1ccff", "90c3ff", "7fbaff", "6db0ff", "5aa7ff", "469dff", "2e93ff", "0088ff"])
+    #expect(night.sequentialMembers.map(hex) == ["080e21", "0c1933", "0f2547", "11315c", "133d71", "144a87", "14589e", "1266b5", "0f74cd", "0a82e6", "0091ff"])
+    let row = { (s: ChartScales) in (s.categories + s.sequentialMembers + s.divergingMembers + [s.missing, s.gridLine, s.guideLine, s.referenceMark]).map(hex).joined(separator: " ") }
+    let file = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Docs/ChartScales/rounded-values.tsv").standardized
+    let text = "editorial\t\(row(day))\nmidnight\t\(row(night))\n"
+    #expect(try String(contentsOf: file, encoding: .utf8) == text, "\(text)")
+    #expect(throws: ChartScaleError.unsupportedProfile("diagram-v1")) { try ChartScaleProfile.rounded.binding().scales(for: .v1) }
+    #expect(try JSONDecoder().decode(ChartScaleBinding.self, from: JSONEncoder().encode(day.binding)) == day.binding)
+}
+
+@Test func eightRoundedCategoriesAndNoNinth() throws {
+    for context in contexts {
+        let s = try rounded(context)
+        #expect(try s.categorical(count: 8) == s.categories && Set(s.categories).count == 8)
+        #expect(throws: ChartScaleError.categoricalOverflow(requested: 9, capacity: 8)) { try s.categorical(count: 9) }
+    }
+}
+
+/// Away from the background the scale gets stronger with every step: darker on light, lighter on dark.
+@Test func roundedScalesAreMonotonic() throws {
+    let steps = Array(stride(from: 0.0, through: 1.0, by: 0.01))
+    for (theme, sign) in [("editorial", -1.0), ("midnight", 1.0)] {
+        let s = try rounded(["theme": theme])
+        func rises(_ values: [RGBColor]) -> Bool { zip(values, values.dropFirst()).allSatisfy { (lightness($1) - lightness($0)) * sign > 0 } }
+        #expect(rises(try steps.map(s.sequential)))
+        #expect(rises(try steps.map(s.diverging)))
+        #expect(rises(try steps.map { try s.diverging(at: -$0) }))
+        // Equal distances from the centre look about equally strong.
+        #expect(abs(lightness(s.divergingMembers[0]) - lightness(s.divergingMembers[10])) < 0.08)
+        for color in s.sequentialMembers + s.divergingMembers { #expect(ColorDifference.deltaE2000(kit(color), kit(s.missing)) > 5, "\(theme) \(hex(color))") }
+    }
+}
+
+/// Docs/ChartScales.md explains the numbers. They are measurements and no approval: Apple's colours are not made for
+/// colour vision deficiencies, so categories always need a second mark.
+@Test func roundedCategoriesAreMeasured() throws {
+    var report = ["theme\tmeasure\tvalue"]
+    for name in ["editorial", "midnight"] {
+        let s = try rounded(["theme": name]), theme = try DiagramProfile.rounded.resolver().resolveStrict(context: ["theme": name])
+        let paper = try #require(theme.color("component.canvas.fill"))
+        func note(_ measure: String, _ value: Double) { report.append("\(name)\t\(measure)\t\(String(format: "%.2f", value))") }
+        for (i, color) in s.categories.enumerated() { note("contrast category \(i + 1)", ColorDifference.contrastRatio(kit(color), kit(paper))) }
+        for sight in Sight.allCases {
+            for count in 3...8 {
+                let seen = s.categories.prefix(count).map { kit(sight.see($0)) }
+                let nearest = seen.indices.flatMap { i in seen.indices.filter { $0 > i }.map { ColorDifference.deltaE2000(seen[i], seen[$0]) } }.min() ?? 0
+                note("ΔE2000 first \(count) categories, \(sight.rawValue)", nearest)
+                if sight == .full { #expect(nearest > 15, "\(name) \(count)") }
+            }
+            let ends = [s.divergingMembers[0], s.divergingMembers[10]].map { kit(sight.see($0)) }
+            note("ΔE2000 diverging ends, \(sight.rawValue)", ColorDifference.deltaE2000(ends[0], ends[1]))
+            #expect(ColorDifference.deltaE2000(ends[0], ends[1]) > 40)
+        }
+    }
+    let text = report.joined(separator: "\n") + "\n"
+    let file = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Docs/ChartScales/rounded-measurements.tsv").standardized
     #expect(try String(contentsOf: file, encoding: .utf8) == text, "\(text)")
 }
 

@@ -27,7 +27,7 @@ print(theme.light.style(for: .body).size?.points as Any) // 12 pt
 
 Diagram hosts choose `DiagramProfile.v1` by name: one theme, eight typography roles and, with `FontResolution`, a font binding for each of them. `DiagramProfile.rounded` is a second look with rounded marks, a light gradient and Inter, and `StyleBindings.shape(in:)` reads its corners, gaps and node boxes. See [the diagram profile](Docs/DiagramProfile.md).
 
-Chart hosts add `ChartScaleProfile.v1` for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
+Chart hosts add `ChartScaleProfile.v1`, or `.rounded` with the rounded profile, for category order, sequential and diverging scales, missing values and lines. See [the chart scales](Docs/ChartScales.md).
 
 `ResolvedTheme.losses(in:)` names every value that a theme sets and CSS, Typst or LaTeX drops. See [what each target supports](Docs/TargetSupport.md). Quotes, code, figures and alerts can have [padding, borders and rounded corners](Docs/BoxStyle.md). `CSSThemeProjector.epubStylesheet(for:)` writes the [style sheet of an e-book](Docs/EPUBStyle.md). Nodes, edges, notes and the other [parts of a diagram](Docs/DiagramParts.md) have roles of their own, and so do keywords, comments and the other [words of a code block](Docs/CodeRoles.md) and the [title block and table of contents](Docs/TitleAndContents.md).
 

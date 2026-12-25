@@ -28,7 +28,9 @@ private func hex(_ c: RGBColor) -> String {
         #expect(shape.markRadius == 8 && shape.markGap == 2.5 && shape.markGradient == 0.24)
         #expect(shape.node?.radius == 14 && shape.node?.borderWidth == 0)
         #expect(shape.node.map { hex($0.fill) } == (dark ? "16344D" : "E0F1FF"))
-        #expect(bindings.categoricalPalette(in: theme).map(hex) == (dark ? ["0091FF", "30D158", "FF9230"] : ["0088FF", "34C759", "FF8D28"]))
+        #expect(bindings.categoricalPalette(in: theme).map(hex) == (dark
+            ? ["0091FF", "30D158", "FF9230", "DB34F2", "FF4245", "00D2E0", "FFD600", "B78A66"]
+            : ["0088FF", "34C759", "FF8D28", "CB30E0", "FF383C", "00C3D0", "FFCC00", "AC7F5E"]))
         #expect(theme.color("component.canvas.fill").map(hex) == (dark ? "1C1C1E" : "FFFFFF"))
         for role in bindings.typographyRoles {
             #expect(theme.typography(role) == TypographyStyle(fontFamily: "Inter", fontSize: 16, fontWeight: 400, letterSpacing: 0, lineHeight: 1.25))
@@ -39,13 +41,14 @@ private func hex(_ c: RGBColor) -> String {
 /// A renderer can switch the profile without knowing another role, context or token.
 @Test func theRoundedProfileHasEveryRoleAndTokenOfTheOlderOne() throws {
     let old = try DiagramProfile.v1.styleBindings(), new = try DiagramProfile.rounded.styleBindings()
-    #expect(new.typographyRoles == old.typographyRoles && new.palette == old.palette && new.dataProtection == old.dataProtection)
+    #expect(new.typographyRoles == old.typographyRoles && new.palette.overflow == old.palette.overflow && new.dataProtection == old.dataProtection)
+    #expect(Array(new.palette.categorical.prefix(3)) == old.palette.categorical)  // More categories follow, none moves.
     #expect(old.roleBindings.allSatisfy { new.roleBindings[$0.key] == $0.value })
     for context in contexts {
         let before = try DiagramProfile.v1.resolver().resolveStrict(context: context), after = try DiagramProfile.rounded.resolver().resolveStrict(context: context)
         #expect(Set(before.values.keys).isSubset(of: after.values.keys))
         let scales = try ChartScaleProfile.v1.binding().scales(for: .rounded, context: context)
-        #expect(scales.categories == new.categoricalPalette(in: after) && scales.diagramProfile == .rounded)
+        #expect(scales.categories == Array(new.categoricalPalette(in: after).prefix(3)) && scales.diagramProfile == .rounded)
     }
 }
 
@@ -92,4 +95,41 @@ private func hex(_ c: RGBColor) -> String {
     fails { $1.values["component.mark.gradient"] = .number(1.01) }
     fails { $1.values["component.mark.radius"] = .dimension(-1) }
     fails { $1.values["component.mark.gap"] = .dimension(.nan) }
+}
+
+/// White on blue, as in Apple's charts, and the text colour where white would be too weak.
+@Test func wordsOnMarksAreWhiteWhereWhiteCanBeRead() throws {
+    let bindings = try DiagramProfile.rounded.styleBindings()
+    for (context, white) in [("editorial", [0, 3, 4, 7]), ("midnight", [0, 3, 4, 7])] {
+        let theme = try DiagramProfile.rounded.resolver().resolveStrict(context: ["theme": context])
+        for (i, fill) in bindings.categoricalPalette(in: theme).enumerated() {
+            let word = try bindings.markLabelColor(on: fill, in: theme)
+            #expect(hex(word) == (white.contains(i) ? "FFFFFF" : "1C1C1E"), "\(context) category \(i + 1)")
+            #expect(ColorDifference.contrastRatio(ColorKit.Color(word), ColorKit.Color(fill)) >= 3)
+        }
+    }
+}
+
+@Test func wordsOnMarksFollowTheTheme() throws {
+    let good = try DiagramProfile.rounded.styleBindings(), theme = try DiagramProfile.rounded.resolver().resolveStrict()
+    let blue = try #require(theme.color("semantic.color.accent")), ink = try #require(theme.color("semantic.color.ink"))
+    var changed = theme
+    changed.values["component.markLabel.color"] = .color(RGBColor(red: 1, green: 1, blue: 0.8))
+    #expect(try hex(good.markLabelColor(on: blue, in: changed)) == "FFFFCC")
+    changed.values["component.markLabel.minimumContrast"] = .number(4.5)
+    #expect(try good.markLabelColor(on: blue, in: changed) == ink)
+    // Without the roles, as in `diagram-v1`, the stronger of text colour and background.
+    let old = try DiagramProfile.v1.styleBindings(), classic = try DiagramProfile.v1.resolver().resolveStrict()
+    for fill in old.categoricalPalette(in: classic) {
+        #expect(try old.markLabelColor(on: fill, in: classic) == classic.color("component.canvas.fill"))
+    }
+    for role in ["markLabelColor", "markLabelContrast"] {
+        for path in [nil, "component.unknown", "component.axisLabel.typography"] as [TokenPath?] {
+            var bad = good
+            bad.roleBindings[role] = path
+            #expect(throws: DesignTokenError.self) { try bad.markLabelColor(on: blue, in: theme) }
+        }
+    }
+    changed.values["component.markLabel.minimumContrast"] = .number(0.5)
+    #expect(throws: DesignTokenError.self) { try good.markLabelColor(on: blue, in: changed) }
 }
