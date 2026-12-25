@@ -31,7 +31,7 @@ func checkStyleFile() async throws {
     check(saved?.revision == 2, "Command-S saves a style file", model.message ?? "revision \(saved?.revision ?? -1)")
     capture(window, "style-file")
 
-    let sheet = NSWindow(contentViewController: NSHostingController(rootView: StyleExportView(style: style) { _ in Data() }))
+    let sheet = NSWindow(contentViewController: NSHostingController(rootView: StyleExportView(style: style)))
     sheet.styleMask = [.titled, .closable, .resizable]
     sheet.isReleasedWhenClosed = false
     sheet.setContentSize(NSSize(width: 520, height: 560))

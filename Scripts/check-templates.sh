@@ -15,8 +15,6 @@ out="$(mkdir -p "$1" && cd "$1" && pwd)"
 swift run -q --package-path "$root/Clients/16-Templates" style-templates "$out"
 
 for case in light dark book plain; do
-  python3 "$root/Scripts/pack-document.py" "$out/$case/word" ../template.dotx
-  python3 "$root/Scripts/pack-document.py" "$out/$case/openDocument" ../template.ott
   if command -v typst > /dev/null; then
     typst compile "$out/$case/typst/template.typ" "$out/$case/typst.pdf"
   fi

@@ -6,6 +6,7 @@ import DocumentStyles
 import DocumentStyleTokens
 import Foundation
 import Testing
+import ZIPFormat
 #if canImport(FoundationXML)
 import FoundationXML
 #endif
@@ -27,7 +28,7 @@ private func isWellFormed(_ xml: String) -> Bool { XMLParser(data: Data(xml.utf8
                 #expect(!export.files.isEmpty)
                 #expect(Set(export.files.map(\.path)).count == export.files.count)
                 #expect(export.findings.allSatisfy { $0.target == format.rawValue && $0.severity != .error })
-                #expect(try export.fileData { _ in Data([1]) } == nil || !export.isFolder)
+                #expect(try (export.fileData() == nil) == export.isFolder)
                 for (path, text) in files(export) where path.hasSuffix(".xml") || path.hasSuffix(".rels") {
                     #expect(isWellFormed(text), "\(style.name) \(path)")
                 }
@@ -76,11 +77,25 @@ private func isWellFormed(_ xml: String) -> Bool { XMLParser(data: Data(xml.utf8
     }
 }
 
+@Test func templatesAreArchivesWithTheListedFiles() throws {
+    for format in [StyleExportFormat.word, .openDocument] {
+        let export = try StyleExporter.export(style(), as: format, options: .init(pageStyle: BuiltinPageStyles.a4Report))
+        let data = try #require(try export.fileData())
+        #expect(try data == export.fileData())
+        let archive = try ZIPReader(data: data)
+        #expect(archive.entries.map(\.path) == export.files.map(\.path))
+        for (entry, file) in zip(archive.entries, export.files) { #expect(try archive.data(for: entry) == file.data) }
+    }
+    // Programs recognize an OpenDocument template by its type at byte 38, uncompressed and without extra fields.
+    let data = try #require(try StyleExporter.export(style(), as: .openDocument).fileData())
+    #expect(data.dropFirst(30).starts(with: Data("mimetypeapplication/vnd.oasis.opendocument.text-template".utf8)))
+}
+
 @Test func theStyleSheetHasBothModes() throws {
     let style = try style()
     let export = try StyleExporter.export(style, as: .css)
     #expect(export.fileName == "\(style.name).css")
-    let css = try String(decoding: #require(export.fileData { _ in Data() }), as: UTF8.self)
+    let css = try String(decoding: #require(try export.fileData()), as: UTF8.self)
     let parts = css.components(separatedBy: "@media (prefers-color-scheme: dark) {\n")
     #expect(parts.count == 2)
     let theme = try style.theme()

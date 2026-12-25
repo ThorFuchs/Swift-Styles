@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
-// Client 16: exports a style in every format. Scripts/check-templates.sh packs the templates for word processors and
-// opens each as a new document in LibreOffice.
+// Client 16: exports a style in every format. Scripts/check-templates.sh opens each template for a word processor as a new document in LibreOffice.
 let package = Package(
     name: "TemplatesClient",
     platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],

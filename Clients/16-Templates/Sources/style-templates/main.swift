@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// Exports a style in every format, one folder per format and case. A template for a word processor stays
-// unpacked, as this package has no ZIP writer; Scripts/check-templates.sh packs it with pack-document.py.
+// Exports a style in every format, one folder per format and case. The templates for word processors
+// are also written as template.dotx and template.ott, which Scripts/check-templates.sh opens.
 import DocumentStyles
 import DocumentStyleTokens
 import Foundation
@@ -49,6 +49,9 @@ for (name, options) in [
             let url = folder.appendingPathComponent(file.path)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try file.data.write(to: url)
+        }
+        if format.isArchive, let data = try export.fileData() {
+            try data.write(to: out.appendingPathComponent(name).appendingPathComponent("template.\(format.fileExtension)"))
         }
         try Data(export.findings.map { $0.description + "\n" }.joined().utf8).write(to: out.appendingPathComponent(name).appendingPathComponent("\(format.rawValue).findings.txt"))
     }
