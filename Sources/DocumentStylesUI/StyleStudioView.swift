@@ -212,7 +212,7 @@ struct StyleStudioPreviewPane: View {
                 ForEach(ThemeMode.allCases, id: \.self) { mode in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(mode == .light ? "Light" : "Dark").font(.caption.weight(.semibold))
-                        ThemePreview(theme: compiled.theme, mode: mode)
+                        ThemePreview(theme: compiled.theme, mode: mode, zoom: 0.8)
                             .frame(minHeight: 180)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                             .accessibilityElement(children: .contain)
@@ -232,15 +232,33 @@ struct StyleStudioPreviewPane: View {
 struct StyleStudioDiagnosticsList: View {
     let diagnostics: [StyleDiagnostic]
 
+    /// Errors and warnings, each once. A missing font is reported for the font and for the style that uses it;
+    /// the second also says what is shown instead.
+    private var shown: [StyleDiagnostic] {
+        let fallbacks = diagnostics.filter { $0.code == ThemeIssue.fontFallback.rawValue }.map(\.detail)
+        var seen = Set<String>()
+        return diagnostics.filter { diagnostic in
+            guard diagnostic.severity != .note else { return false }
+            if isMissingFont(diagnostic), fallbacks.contains(where: { $0.hasPrefix("\(diagnostic.subject) ") }) { return false }
+            return seen.insert(text(diagnostic)).inserted
+        }
+    }
+
+    private func isMissingFont(_ diagnostic: StyleDiagnostic) -> Bool { diagnostic.code == "font-family-unavailable" }
+
+    private func text(_ diagnostic: StyleDiagnostic) -> String {
+        isMissingFont(diagnostic) ? "\(diagnostic.subject): \(diagnostic.detail)" : diagnostic.detail
+    }
+
     var body: some View {
-        let shown = diagnostics.filter { $0.severity != .note }
+        let shown = shown
         if shown.isEmpty {
             Label("Ready to apply", systemImage: "checkmark.circle")
                 .foregroundStyle(.green)
                 .accessibilityIdentifier("style-studio.diagnostics")
         } else {
             List(shown, id: \.self) { diagnostic in
-                Label(diagnostic.detail, systemImage: diagnostic.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
+                Label(text(diagnostic), systemImage: diagnostic.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
                     .help(diagnostic.description)
                     .accessibilityLabel("\(diagnostic.severity == .error ? "Error" : "Warning"): \(diagnostic.subject), \(diagnostic.detail)")
             }

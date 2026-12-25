@@ -8,10 +8,17 @@ import SwiftUI
 public struct ThemePreview: View {
     private let theme: StyleTheme
     private let mode: ThemeMode
+    /// The size of the sample. Below 1 it is a small overview for a narrow column, with narrow margins.
+    private let zoom: Double
 
     public init(theme: StyleTheme, mode: ThemeMode) {
+        self.init(theme: theme, mode: mode, zoom: 1)
+    }
+
+    init(theme: StyleTheme, mode: ThemeMode, zoom: Double) {
         self.theme = theme
         self.mode = mode
+        self.zoom = zoom
     }
 
     public var body: some View {
@@ -42,7 +49,7 @@ public struct ThemePreview: View {
                 code(theme)
             }
             .frame(maxWidth: min(theme.measure.points * 1.25, 560), alignment: .leading)
-            .padding(28)
+            .padding(zoom < 1 ? 16 : 28)
             .frame(maxWidth: .infinity)
         }
         .background(color(theme.paper))
@@ -113,14 +120,14 @@ public struct ThemePreview: View {
     }
 
     private func lineSpacing(_ theme: ResolvedThemeMode, size: Double) -> Double {
-        max(0, (theme.leading - 1.2) * size)
+        max(0, (theme.leading - 1.2) * size * zoom)
     }
 
     private func font(
         _ style: ResolvedRoleStyle, fallback: ResolvedRoleStyle, _ theme: ResolvedThemeMode, scale: Double = 1,
         weight: Font.Weight? = nil, italic: Bool = false, monospaced: Bool = false
     ) -> Font {
-        let points = CGFloat(size(style, theme, scale: scale)) * 4 / 3
+        let points = CGFloat(size(style, theme, scale: scale) * zoom) * 4 / 3
         let resolved = style.font ?? fallback.font
         var result: Font
         if let resolved, !monospaced || resolved.generic == .monospace {

@@ -18,10 +18,17 @@ func columnsOutside(_ window: NSWindow) -> [String] {
     }
     collect(content)
     guard !splits.isEmpty else { return ["no split view"] }
-    return splits.flatMap { split in [split] + split.arrangedSubviews.filter { !split.isSubviewCollapsed($0) } }
-        .map { $0.convert($0.bounds, to: nil) }
-        .filter { $0.minX < -1 || $0.maxX > content.bounds.width + 1 }
-        .map { "\(Int($0.minX))...\(Int($0.maxX))" }
+    var outside: [String] = []
+    for split in splits {
+        let columns: [NSView] = split.arrangedSubviews.filter { !split.isSubviewCollapsed($0) }
+        for view in [split as NSView] + columns {
+            let frame: NSRect = view.convert(view.bounds, to: nil)
+            if frame.minX < -1 || frame.maxX > content.bounds.width + 1 {
+                outside.append("\(Int(frame.minX))...\(Int(frame.maxX))")
+            }
+        }
+    }
+    return outside
 }
 
 @MainActor
@@ -52,15 +59,16 @@ func checkStyleFile() async throws {
     check(saved?.revision == 2, "Command-S saves a style file", model.message ?? "revision \(saved?.revision ?? -1)")
     try await checkPalettes(model, in: window)
     // A laptop screen, then a window without room for the preview.
-    for width in [1024.0, 900.0] {
+    for width in [1024, 900] as [CGFloat] {
         window.setContentSize(NSSize(width: width, height: 676))
         for section in [StyleStudioSection.styles, .colors, .palettes, .scale, .surfaces] {
             model.section = section
             await pause(800)
             let outside = columnsOutside(window)
-            check(window.contentView?.bounds.width == width && outside.isEmpty,
+            let shown: CGFloat = window.contentView?.bounds.width ?? 0
+            check(shown == width && outside.isEmpty,
                   "Style Studio, \(section.title): every column is inside a window of \(Int(width)) points",
-                  "window \(window.contentView?.bounds.width ?? 0), \(outside)")
+                  "window \(shown), \(outside)")
             capture(window, "style-file-\(Int(width))-\(section.rawValue)")
         }
     }
