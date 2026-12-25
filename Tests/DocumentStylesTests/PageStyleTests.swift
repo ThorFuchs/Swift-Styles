@@ -66,7 +66,7 @@ struct PageStyleTests {
                 return nil
             } catch { return error as? PageStyleError }
         }
-        #expect(error { $0.formatVersion = 2 } == .unsupportedFormat(2))
+        #expect(error { $0.formatVersion = 3 } == .unsupportedFormat(3))
         #expect(error { $0.name = "  " } == .invalidIdentity)
         #expect(error { $0.margins.inside = .mm(150) } == .noRoomForText)
         #expect(error { $0.margins.top = .mm(-1) } == .invalidValue("margins.top"))
@@ -84,6 +84,79 @@ struct PageStyleTests {
         #expect(error { $0.watermark = PageWatermark(text: "A\nB") } == .invalidValue("watermark.text"))
         #expect(error { $0.watermark = PageWatermark(text: "A", opacity: 2) } == .invalidValue("watermark.opacity"))
         #expect(error { $0.blank.footer = .value(PageRunningText(PageBand(center: [.text("")]))) } == .invalidValue("blank.footer.text"))
+    }
+
+    @Test func onlyNewValuesNeedFormat2() throws {
+        let book = BuiltinPageStyles.book
+        let old = String(decoding: try JSONEncoder().encode(book), as: UTF8.self)
+        #expect(old.contains("\"formatVersion\":1"))
+        for key in ["bleed", "landscape", "index"] { #expect(!old.contains("\"\(key)\":")) }
+        // The identity that releases before format 2 gave to the book.
+        #expect(try book.pageIdentity() == "736d927e17466f91f223814660aee7f58d699780c1b487e7140def7d5a7b796e")
+
+        var style = book
+        style.bleed = .mm(3)
+        style.landscape.margins = PageMargins(top: .mm(20), bottom: .mm(20), inside: .mm(15), outside: .mm(25))
+        style.index.columns = PageColumns(count: 3, gap: .mm(5))
+        #expect(try style.validated().formatVersion == 2)
+        let read = try JSONDecoder().decode(PageStyle.self, from: JSONEncoder().encode(style))
+        #expect(try read == style.validated())
+        #expect(try read.pageIdentity() == style.pageIdentity() && style.pageIdentity() != book.pageIdentity())
+        style.bleed = .mm(0)
+        style.landscape = .init()
+        style.index = .init()
+        #expect(try style.validated().formatVersion == 1)
+    }
+
+    @Test func sectionsFollowTheBasePage() throws {
+        let book = BuiltinPageStyles.book
+        let wide = book.style(of: .landscape)
+        #expect(wide.pageSize.width == .mm(240) && wide.margins == book.margins && wide.columns.count == 1)
+        #expect(book.style(of: .index).columns.count == 2 && book.style(of: .index).pageSize.width == .mm(170))
+        var turned = BuiltinPageStyles.a4Report
+        turned.orientation = .landscape
+        #expect(turned.style(of: .landscape).pageSize.width == .mm(297))
+
+        // Margins that leave no room on the turned page turn with it.
+        var high = book
+        high.margins.top = .mm(80)
+        high.margins.bottom = .mm(85)
+        #expect(high.style(of: .landscape).margins.outside == .mm(80))
+        #expect(high.style(of: .landscape).margins.inside == .mm(85))
+        #expect(try high.validated() == high)
+        var narrow = book
+        narrow.margins.inside = .mm(120)
+        #expect(narrow.style(of: .index).columns.count == 1)
+
+        func error(_ change: (inout PageStyle) -> Void) -> PageStyleError? {
+            var style = book
+            change(&style)
+            do { _ = try style.validated() } catch { return error as? PageStyleError }
+            return nil
+        }
+        #expect(error { $0.bleed = .mm(-1) } == .invalidValue("bleed"))
+        #expect(error { $0.bleed = .mm(30) } == .invalidValue("bleed"))
+        #expect(error { $0.landscape.columns = PageColumns(count: 0) } == .invalidValue("landscape.columns.count"))
+        #expect(error { $0.index.margins = PageMargins(top: .mm(2), bottom: .mm(20), inside: .mm(20), outside: .mm(20)) }
+            == .invalidValue("index.gap"))
+        #expect(error { $0.index.columns = PageColumns(count: 6, gap: .mm(20)) } == .noRoomForText)
+    }
+
+    @Test func moduleHasPagesForSections() throws {
+        let theme = try ResolvedTheme(BuiltinThemes.all[0])
+        var style = BuiltinPageStyles.book
+        let plain = try TypstPageProjector.module(for: style, theme: theme).source
+        #expect(!plain.contains("bleed:"))
+        #expect(plain.contains("chapter, 6mm, body, width: 240mm, height: 170mm,"))
+        // Page columns take their gap from the rules around the page, not from those in it.
+        #expect(plain.contains("place.y <= 24mm + 1pt and place.x <= 28mm + 1pt"))
+        #expect(plain.contains("  set columns(gutter: gutter)\n  page(..setup, {"))
+        style.bleed = .mm(3)
+        style.index.columns = PageColumns(count: 3, gap: .mm(5))
+        let print = try TypstPageProjector.module(for: style, theme: theme).source
+        #expect(print.contains("    bleed: 3mm,"))
+        #expect(print.contains("chapter, 5mm, body, width: 170mm, height: 240mm,"))
+        #expect(TypstPageProjector.importLines().contains("page-landscape, page-index"))
     }
 
     @Test func identityFollowsTheContent() throws {

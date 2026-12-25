@@ -43,6 +43,19 @@ struct LaTeXPageProjectorTests {
             right.contains("\\ifpagestyle@verso\\pagestyle@band{in}{}{out}\\else\\pagestyle@band{out}{}{in}\\fi"))
     }
 
+    @Test func sectionsSwitchTheLayout() throws {
+        var style = BuiltinPageStyles.book
+        let plain = try LaTeXPageProjector.package(for: style, theme: theme).source
+        #expect(plain.contains("\\pagestyle@layout{240mm}{170mm}"))
+        #expect(!plain.contains("TrimBox ["))
+        style.bleed = .pt(10)
+        style.index.columns = PageColumns(count: 3, gap: .mm(5))
+        let print = try LaTeXPageProjector.package(for: style, theme: theme).source
+        #expect(print.contains("/TrimBox [10 10 "))
+        #expect(print.contains("\\begin{multicols*}{3}"))
+        #expect(print.contains("\\RequirePackage{multicol}"))
+    }
+
     @Test func wordsCannotBecomeCommands() throws {
         #expect(
             LaTeXPageProjector.escaped("\\x{1}$&#_%^~\n")
@@ -101,6 +114,22 @@ struct CSSPageProjectorTests {
         let marked = try CSSPageProjector.stylesheet(for: style, theme: theme, options: options)
         #expect(marked.losses.map(\.part) == ["header.section-title", "watermark"])
         #expect(marked.source.contains("position: fixed;"))
+    }
+
+    @Test func sectionsHavePagesOfTheirOwn() throws {
+        var style = BuiltinPageStyles.book
+        style.bleed = .mm(3)
+        let paged = try CSSPageProjector.stylesheet(for: style, theme: theme, options: .init(info: info))
+        #expect(paged.losses.isEmpty)
+        #expect(paged.source.contains("bleed: 3mm;"))
+        #expect(paged.source.contains("@page page-landscape {\n  size: 240mm 170mm;"))
+        #expect(paged.source.contains("@page page-index-chapter:nth(1 of page-index-chapter)"))
+        let chromium = try CSSPageProjector.stylesheet(
+            for: style, theme: theme, options: .init(renderer: .chromium, info: info, chapters: ["One", "Two"]))
+        #expect(chromium.losses.map(\.part).contains("bleed"))
+        #expect(!chromium.source.contains("bleed:"))
+        #expect(chromium.source.contains("@page page-landscape-2:right {\n  @top-right { content: \"Two\";"))
+        #expect(chromium.source.contains(".page-index.page-chapter-1 { page: page-index-1; }"))
     }
 
     @Test func numbersWithAStartAndMixedPlacesAreReported() throws {

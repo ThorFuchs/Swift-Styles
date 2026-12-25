@@ -52,9 +52,14 @@ public struct TypstPageModule: Equatable, Sendable {
 /// #show: theme
 /// #show: page-style.with(title: "Handbook")
 /// #page-cover[Handbook]
+/// …
+/// #page-landscape[…]
+/// #page-index(chapter: true)[= Index …]
 /// ```
 ///
-/// `page-cover` is optional and comes first. The module finds chapters by
+/// `page-cover` is optional and comes first. `page-landscape` and
+/// `page-index` hold a part of the document on pages of its own, and
+/// `chapter` says that it starts with the heading of a chapter. The module finds chapters by
 /// their headings, so headings that start chapters must not be inside a
 /// container such as a block.
 public enum TypstPageProjector {
@@ -70,7 +75,7 @@ public enum TypstPageProjector {
         if let date = info.date { arguments.append("date: \(quoted(date))") }
         if info.chapterLevel != 1 { arguments.append("chapter-level: \(info.chapterLevel)") }
         let show = arguments.isEmpty ? "page-style" : "page-style.with(\(arguments.joined(separator: ", ")))"
-        return "#import \(quoted(path)): page-style, page-cover\n#show: \(show)\n"
+        return "#import \(quoted(path)): page-style, page-cover, page-landscape, page-index\n#show: \(show)\n"
     }
 
     /// The module of a page style with the look a theme gives it.
@@ -108,7 +113,7 @@ public enum TypstPageProjector {
                 "// Applying a page style again replaces this file.",
                 "//",
                 "// Use it at the top of the main file, after the theme:",
-                "//   #import \"\(comment(options.path))\": page-style, page-cover",
+                "//   #import \"\(comment(options.path))\": page-style, page-cover, page-landscape, page-index",
                 "//   #show: page-style.with(title: \"…\")",
                 "",
                 "#let page-colors = (",
@@ -122,6 +127,7 @@ public enum TypstPageProjector {
             helpers()
             cover()
             pages()
+            sections()
             return TypstPageModule(
                 source: lines.joined(separator: "\n") + "\n", families: text.families, missingFamilies: text.missing,
                 diagnostics: text.diagnostics + palette.diagnostics())
@@ -141,6 +147,7 @@ public enum TypstPageProjector {
         /// Functions the pages use. A chapter leaves two marks, where the text
         /// before it ends and where it starts; pages between them are empty.
         mutating func helpers() {
+            let leftmost = style.margins.inside.points > style.margins.outside.points ? style.margins.inside : style.margins.outside
             lines += [
                 "",
                 "#let page-kind() = {",
@@ -149,7 +156,12 @@ public enum TypstPageProjector {
                 "  for (index, start) in query(<page-style-start>).enumerate() {",
                 "    let start-page = start.location().page()",
                 "    if start-page == here-page and start.value == \"chapter\" { return \"opener\" }",
-                "    if ends.at(index).location().page() < here-page and here-page < start-page { return \"blank\" }",
+                "    if here-page >= start-page { continue }",
+                "    let end = ends.at(index).location()",
+                "    let place = end.position()",
+                "    // After a part with pages of its own, the last text ends at the top of an empty page.",
+                "    let fresh = place.y <= \(length(style.margins.top)) + 1pt and place.x <= \(length(leftmost)) + 1pt",
+                "    if end.page() < here-page or (end.page() == here-page and fresh) { return \"blank\" }",
                 "  }",
                 "  \"text\"",
                 "}",
@@ -184,7 +196,7 @@ public enum TypstPageProjector {
             if let size = theme.light.style(for: .pageWatermark).size {
                 lines.append("  place(center + horizon, rotate(-angle, mark(\(text.pt(size)))))")
             } else {
-                lines.append("  let fit = \(length(style.pageSize.width)) * 0.7 / measure(mark(100pt)).width")
+                lines.append("  let fit = page.width * 0.7 / measure(mark(100pt)).width")
                 lines.append("  place(center + horizon, rotate(-angle, mark(100pt * fit)))")
             }
             lines.append("}")
@@ -208,6 +220,19 @@ public enum TypstPageProjector {
         }
 
         mutating func pages() {
+            if style.chapterStart != .running {
+                let to = style.chapterStart == .recto ? ", to: \"odd\"" : ""
+                lines += [
+                    "",
+                    "// Starts a chapter on a page of its own. `page-opened` says that this is done.",
+                    "#let page-opened = state(\"page-style-opened\", false)",
+                    "#let page-open = {",
+                    "  [#metadata(none)<page-style-end>]",
+                    "  pagebreak(weak: true\(to))",
+                    "  [#metadata(\"chapter\")<page-style-start>]",
+                    "}",
+                ]
+            }
             let size = style.pageSize
             lines += [
                 "",
@@ -219,24 +244,43 @@ public enum TypstPageProjector {
                 "    numbering: \"\(pattern)\",",
                 "    header-ascent: \(length(style.headerGap)), footer-descent: \(length(style.footerGap)),",
             ]
+            if style.bleed.value != 0 { lines.append("    bleed: \(length(style.bleed)),") }
             running("header", role: .pageHeader, base: style.header, opener: style.opener.header, blank: style.blank.header)
             running("footer", role: .pageFooter, base: style.footer, opener: style.opener.footer, blank: style.blank.footer)
             background()
             lines.append("  )")
             if style.columns.count > 1 { lines.append("  set columns(gutter: \(length(style.columns.gap)))") }
             if style.chapterStart != .running {
-                let to = style.chapterStart == .recto ? ", to: \"odd\"" : ""
                 lines += [
-                    "  show heading.where(level: chapter-level): it => {",
-                    "    [#metadata(none)<page-style-end>]",
-                    "    pagebreak(weak: true\(to))",
-                    "    [#metadata(\"chapter\")<page-style-start>]",
+                    "  show heading.where(level: chapter-level): it => context {",
+                    "    if page-opened.get() { page-opened.update(false) } else { page-open }",
                     "    it",
                     "  }",
                 ]
             }
             if style.numbering.start != 1 { lines.append("  counter(page).update(\(style.numbering.start))") }
             lines += ["  body", "}"]
+        }
+
+        /// Functions for parts with pages of their own. A page that has just
+        /// begun isn't empty for a page break, so a part that starts a chapter
+        /// breaks first and its heading doesn't.
+        mutating func sections() {
+            lines += ["", "#let page-section(chapter, gutter, body, ..setup) = {"]
+            if style.chapterStart != .running { lines.append("  if chapter { page-open }") }
+            lines += ["  set columns(gutter: gutter)", "  page(..setup, {"]
+            if style.chapterStart != .running { lines.append("    if chapter { page-opened.update(true) }") }
+            lines += ["    body", "  })", "}"]
+            for section in PageSection.allCases {
+                let style = style.style(of: section)
+                let size = style.pageSize
+                lines += [
+                    "#let page-\(section.rawValue)(chapter: false, body) = page-section(",
+                    "  chapter, \(length(style.columns.gap)), body, width: \(length(size.width)), height: \(length(size.height)),",
+                    "  margin: \(margins(style.margins)), columns: \(style.columns.count),",
+                    ")",
+                ]
+            }
         }
 
         /// A header or footer that looks up the kind and side of its page.

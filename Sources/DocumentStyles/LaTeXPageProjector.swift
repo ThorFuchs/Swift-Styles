@@ -36,11 +36,15 @@ public struct LaTeXPagePackage: Equatable, Sendable {
 /// \begin{document}
 /// \begin{pagestylecover}\Huge Handbook\end{pagestylecover}
 /// \section{Basics}
+/// \begin{pagestylelandscape}…\end{pagestylelandscape}
+/// \begin{pagestyleindex}[chapter]\section{Index}…\end{pagestyleindex}
 /// ```
 ///
 /// The package only knows pages. Text, headings and lists are up to the
 /// document or to a package loaded before this one. The cover is optional and
-/// comes first. Titles in the header and the page count come from the previous
+/// comes first. `pagestylelandscape` and `pagestyleindex` hold a part of the
+/// document on pages of its own, and `chapter` says that it starts with the
+/// heading of a chapter. Titles in the header and the page count come from the previous
 /// run, so a document needs two.
 public enum LaTeXPageProjector {
     /// The sectioning command of the document's level 1 headings.
@@ -72,12 +76,16 @@ public enum LaTeXPageProjector {
     public static func package(
         for style: PageStyle, theme: ResolvedTheme, name: String = "page", generator: String = "Swift-Styles"
     ) throws -> LaTeXPagePackage {
-        var writer = Writer(style: try style.validated(), theme: theme, name: name, generator: generator)
+        let style = try style.validated()
+        var writer = Writer(
+            style: style.untrimmed, sections: PageSection.allCases.map { ($0, style.style(of: $0).untrimmed) }, theme: theme, name: name, generator: generator)
         return writer.write()
     }
 
     private struct Writer {
+        /// The style with pages as large as the sheet before the cut.
         let style: PageStyle
+        let sections: [(PageSection, PageStyle)]
         let theme: ResolvedTheme
         let name: String
         let generator: String
@@ -99,7 +107,9 @@ public enum LaTeXPageProjector {
                 "\\RequirePackage{graphicx}",
                 "\\RequirePackage{geometry}",
             ]
-            if style.columns.count > 2 { lines.append("\\RequirePackage{multicol}") }
+            if ([style] + sections.map(\.1)).contains(where: { $0.columns.count > 2 }) {
+                lines.append("\\RequirePackage{multicol}")
+            }
             lines.append("")
             for mode in ThemeMode.allCases {
                 for (name, color) in palette.colors(theme.mode(mode)) {
@@ -114,6 +124,7 @@ public enum LaTeXPageProjector {
             watermarks()
             cover()
             chapters()
+            layouts()
             return LaTeXPagePackage(
                 source: lines.joined(separator: "\n") + "\n\\endinput\n", families: families, losses: losses,
                 diagnostics: palette.diagnostics())
@@ -248,7 +259,7 @@ public enum LaTeXPageProjector {
                     if let size {
                         "\\fontsize{\(number(size.points))bp}{0pt}\\selectfont \(words)"
                     } else {
-                        "\\resizebox{.7\\paperwidth}{!}{\\fontsize{100bp}{0pt}\\selectfont \(words)}"
+                        "\\resizebox{.7\\dimexpr\\paperwidth-\(number(2 * style.bleed.points))bp\\relax}{!}{\\fontsize{100bp}{0pt}\\selectfont \(words)}"
                     }
                 lines.append(
                     "\\@namedef{pagestyle@watermark@\(kind)}"
@@ -276,17 +287,44 @@ public enum LaTeXPageProjector {
         mutating func chapters() {
             if style.chapterStart == .recto { lines.append("\\pagestyle@rectotrue") }
             if style.chapterStart != .running {
-                lines.append("\\newcommand\\pagestyle@chapter{\\pagestyle@open{opener}}")
-            } else {
-                lines.append("\\newcommand\\pagestyle@chapter{}")
-            }
-            if style.columns.count > 2 {
                 lines += [
-                    "\\setlength\\multicolsep{0pt}",
-                    "\\renewcommand\\pagestyle@begincolumns{\\begin{multicols*}{\(style.columns.count)}\\raggedcolumns"
-                        + "\\global\\pagestyle@columnstrue}",
-                    "\\renewcommand\\pagestyle@endcolumns"
-                        + "{\\ifpagestyle@columns\\end{multicols*}\\global\\pagestyle@columnsfalse\\fi}",
+                    "\\newcommand\\pagestyle@chapter{\\pagestyle@open{opener}}",
+                    "\\newcommand\\pagestyle@chapterbreak{\\pagestyle@break{opener}}",
+                ]
+            } else {
+                lines += [
+                    "\\newcommand\\pagestyle@chapter{}",
+                    "\\newcommand\\pagestyle@chapterbreak{\\par\\pagestyle@endcolumns\\clearpage}",
+                ]
+            }
+        }
+
+        /// The pages of the sections, and of the text to return to them.
+        mutating func layouts() {
+            for (name, style) in [("base", style)] + sections.map({ ($0.0.rawValue, $0.1) }) {
+                let size = style.pageSize
+                let area = style.textArea(page: 1)
+                let count = style.columns.count
+                let columns =
+                    count > 2
+                    ? "{\\setlength\\multicolsep{0pt}\\begin{multicols*}{\(count)}\\raggedcolumns\\global\\pagestyle@columnstrue}"
+                        + "{\\ifpagestyle@columns\\end{multicols*}\\global\\pagestyle@columnsfalse\\fi}"
+                    : "{}{}"
+                let trim = style.bleed.points
+                let (width, height) = (size.width.points, size.height.points)
+                let boxes =
+                    trim == 0
+                    ? ""
+                    : "/TrimBox [\(number(trim)) \(number(trim)) \(number(width - trim)) \(number(height - trim))] "
+                        + "/BleedBox [0 0 \(number(width)) \(number(height))]"
+                lines += [
+                    "\\@namedef{pagestyle@layout@\(name)}{%",
+                    "  \\pagestyle@layout{\(length(size.width))}{\(length(size.height))}{\(number(area.width))bp}"
+                        + "{\(number(area.height))bp}{\(length(style.margins.top))}"
+                        + "{\(number(area.x))bp}{\(number(style.textArea(page: 2).x))bp}{\(length(style.columns.gap))}"
+                        + "{\(count == 2 ? "\\twocolumn" : "\\onecolumn")}%",
+                    "  \\pagestyle@layoutcolumns\(columns)%",
+                    "  \\global\\pdfvariable pageattr{\(boxes)}}",
                 ]
             }
         }
@@ -461,13 +499,43 @@ public enum LaTeXPageProjector {
         \newif\ifpagestyle@columns
         \newcommand\pagestyle@begincolumns{}
         \newcommand\pagestyle@endcolumns{}
-        \newcommand\pagestyle@open[1]{%
+        \newcommand\pagestyle@open[1]{\pagestyle@break{#1}\pagestyle@begincolumns}
+        \newcommand\pagestyle@break[1]{%
           \par\pagestyle@endcolumns\clearpage
           \ifpagestyle@recto\ifodd\ReadonlyShipoutCounter
             \gdef\pagestyle@kind{blank}\null\clearpage
           \fi\fi
-          \gdef\pagestyle@kind{#1}%
-          \pagestyle@begincolumns}
+          \gdef\pagestyle@kind{#1}}
+
+        % Changes the pages from here on: paper, text area, top margin, left margins of recto and
+        % verso, space between columns. The current page must be empty.
+        \newcommand\pagestyle@layout[9]{%
+          \global\paperwidth=#1\relax\global\paperheight=#2\relax
+          \global\pagewidth\paperwidth\global\pageheight\paperheight
+          \global\textwidth=#3\relax\global\textheight=#4\relax
+          \global\topmargin=\dimexpr#5-1in-\headheight-\headsep\relax
+          \xdef\pagestyle@rectomargin{\the\dimexpr#6-1in\relax}%
+          \xdef\pagestyle@versomargin{\the\dimexpr#7-1in\relax}%
+          \global\columnsep=#8\relax
+          \global\@colht\textheight\global\@colroom\textheight\global\vsize\textheight
+          #9\relax}
+        \newcommand\pagestyle@layoutcolumns[2]{%
+          \gdef\pagestyle@begincolumns{#1}\gdef\pagestyle@endcolumns{#2}}
+
+        % A part with pages of its own. The page before it ends outside the group of the
+        % environment, because columns that end there began outside it too.
+        \newcommand\pagestyle@beginsection[2]{%
+          \endgroup
+          \def\@tempa{#2}\def\@tempb{chapter}%
+          \ifx\@tempa\@tempb\pagestyle@chapterbreak\else\par\pagestyle@endcolumns\clearpage\fi
+          \csname pagestyle@layout@#1\endcsname
+          \begingroup\def\@currenvir{pagestyle#1}%
+          \pagestyle@begincolumns\ignorespaces}
+        \newcommand\pagestyle@endsection{%
+          \par\pagestyle@endcolumns\clearpage\aftergroup\pagestyle@aftersection}
+        \newcommand\pagestyle@aftersection{\csname pagestyle@layout@base\endcsname\pagestyle@begincolumns}
+        \newenvironment{pagestylelandscape}[1][]{\pagestyle@beginsection{landscape}{#1}}{\pagestyle@endsection}
+        \newenvironment{pagestyleindex}[1][]{\pagestyle@beginsection{index}{#1}}{\pagestyle@endsection}
 
         \newenvironment{pagestylecover}{%
           \par\pagestyle@endcolumns\clearpage
@@ -516,8 +584,7 @@ public enum LaTeXPageProjector {
           \fi}
         \AddToHook{begindocument/end}{%
           \nopagecolor
-          \edef\pagestyle@rectomargin{\the\oddsidemargin}%
-          \edef\pagestyle@versomargin{\the\if@twoside\evensidemargin\else\oddsidemargin\fi}%
+          \csname pagestyle@layout@base\endcsname
           \let\pagestyle@outputpage\@outputpage
           \def\@outputpage{\pagestyle@side\pagestyle@outputpage}%
           \if@filesw\immediate\write\@auxout{\string\providecommand\string\pagestyleheading[3]{}}\fi

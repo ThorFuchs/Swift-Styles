@@ -3,7 +3,7 @@ import Foundation
 /// What the projectors for word processors share: the look of the page roles
 /// with every value filled in, and what such a program can't show.
 struct OfficePage {
-    let style: PageStyle
+    var style: PageStyle
     let info: PageDocumentInfo
     let mode: ResolvedThemeMode
     let palette: PagePalette
@@ -94,6 +94,9 @@ struct OfficePage {
         let variants = opens ? [style.opener.header, style.opener.footer] : []
         let contents = Set(
             ([style.header, style.footer] + variants.map { $0.resolved(nil) }).flatMap { $0?.contents ?? [] })
+        if style.bleed.value != 0 {
+            result.append(.init(part: "bleed", reason: "\(program) has no bleed, so the pages are as large as the paper."))
+        }
         if style.chapterStart == .recto, style.blank != .bare || style.watermark != nil || colors["blank"] != "#FFFFFF" {
             result.append(
                 .init(

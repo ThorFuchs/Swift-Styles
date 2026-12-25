@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.6.0**: [release notes](Releases/0.6.0.md) with landscape pages in a document, an index in columns and bleed.
+
 **0.5.0**: [release notes](Releases/0.5.0.md) with roles for the title block and the table of contents.
 
 **0.4.0**: [release notes](Releases/0.4.0.md) with roles for the words of a code block.

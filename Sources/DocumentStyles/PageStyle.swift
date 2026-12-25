@@ -372,6 +372,31 @@ public struct PageCover: Codable, Equatable, Sendable {
     }
 }
 
+/// A part of a document with pages of its own, which the document marks. It
+/// starts and ends on a new page.
+public enum PageSection: String, Codable, CaseIterable, Sendable {
+    /// Wide pages, such as for a table.
+    case landscape
+    /// An index or register in narrow columns.
+    case index
+}
+
+/// How the pages of a section differ from the base page. Headers, footers,
+/// background and watermark are the same.
+public struct PageSectionLayout: Codable, Equatable, Sendable {
+    /// `nil` keeps the margins of the base page. If they leave no room on the
+    /// turned paper of a landscape page, they turn with it.
+    public var margins: PageMargins?
+    /// `nil` is one column on landscape pages. For an index it is two, or one
+    /// if the page is too narrow.
+    public var columns: PageColumns?
+
+    public init(margins: PageMargins? = nil, columns: PageColumns? = nil) {
+        self.margins = margins
+        self.columns = columns
+    }
+}
+
 /// Why a page style isn't valid. The detail names the part.
 public enum PageStyleError: Error, Equatable, Sendable {
     case unsupportedFormat(Int)
@@ -388,8 +413,10 @@ public enum PageStyleError: Error, Equatable, Sendable {
 /// header looks (the `page.*` roles), the page style where it stands and what
 /// it says. Views without pages ignore the page style.
 public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
-    /// The newest format version, which this package writes.
-    public static let currentFormatVersion = 1
+    /// The newest format version this package reads. A style has the oldest one
+    /// that holds its values, so that earlier versions can still read it:
+    /// 2 if it sets ``bleed``, ``landscape`` or ``index``, otherwise 1.
+    public static let currentFormatVersion = 2
 
     public var formatVersion: Int
     public var id: UUID
@@ -415,22 +442,30 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
     /// The space between the text and the footer.
     public var footerGap: PageLength
     public var watermark: PageWatermark?
+    /// How far backgrounds go beyond the cut edge of the paper. Zero makes a
+    /// page as large as the paper, for screens and office printers.
+    public var bleed: PageLength
 
     public var cover: PageCover
     /// The first page of a chapter that starts a new page.
     public var opener: PageVariant
     /// A page left empty so that a chapter starts on recto.
     public var blank: PageVariant
+    /// The pages of a part marked as landscape.
+    public var landscape: PageSectionLayout
+    /// The pages of a part marked as index.
+    public var index: PageSectionLayout
 
     public init(
-        formatVersion: Int = PageStyle.currentFormatVersion, id: UUID = UUID(), revision: Int = 0,
+        formatVersion: Int = 1, id: UUID = UUID(), revision: Int = 0,
         origin: ThemeOrigin = .personal, name: String, summary: String = "", paper: PagePaper,
         orientation: PageOrientation = .portrait, sides: PageSides = .single, binding: PageBinding = .left,
         margins: PageMargins, columns: PageColumns = .init(), chapterStart: PageChapterStart = .running,
         numbering: PageNumbering = .init(), background: PageColor = .paper, header: PageRunningText? = nil,
         footer: PageRunningText? = nil, headerGap: PageLength = .mm(6), footerGap: PageLength = .mm(6),
-        watermark: PageWatermark? = nil, cover: PageCover = .init(), opener: PageVariant = .init(),
-        blank: PageVariant = .bare
+        watermark: PageWatermark? = nil, bleed: PageLength = .mm(0), cover: PageCover = .init(),
+        opener: PageVariant = .init(), blank: PageVariant = .bare, landscape: PageSectionLayout = .init(),
+        index: PageSectionLayout = .init()
     ) {
         self.formatVersion = formatVersion
         self.id = id
@@ -452,9 +487,71 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
         self.headerGap = headerGap
         self.footerGap = footerGap
         self.watermark = watermark
+        self.bleed = bleed
         self.cover = cover
         self.opener = opener
         self.blank = blank
+        self.landscape = landscape
+        self.index = index
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case formatVersion, id, revision, origin, name, summary, paper, orientation, sides, binding, margins, columns
+        case chapterStart, numbering, background, header, footer, headerGap, footerGap, watermark, bleed, cover, opener
+        case blank, landscape, index
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        func value<Value: Decodable>(_ key: CodingKeys) throws -> Value { try container.decode(Value.self, forKey: key) }
+        try self.init(
+            formatVersion: value(.formatVersion), id: value(.id), revision: value(.revision), origin: value(.origin),
+            name: value(.name), summary: value(.summary), paper: value(.paper), orientation: value(.orientation),
+            sides: value(.sides), binding: value(.binding), margins: value(.margins), columns: value(.columns),
+            chapterStart: value(.chapterStart), numbering: value(.numbering), background: value(.background),
+            header: container.decodeIfPresent(PageRunningText.self, forKey: .header),
+            footer: container.decodeIfPresent(PageRunningText.self, forKey: .footer), headerGap: value(.headerGap),
+            footerGap: value(.footerGap),
+            watermark: container.decodeIfPresent(PageWatermark.self, forKey: .watermark),
+            bleed: container.decodeIfPresent(PageLength.self, forKey: .bleed) ?? .mm(0), cover: value(.cover),
+            opener: value(.opener), blank: value(.blank),
+            landscape: container.decodeIfPresent(PageSectionLayout.self, forKey: .landscape) ?? .init(),
+            index: container.decodeIfPresent(PageSectionLayout.self, forKey: .index) ?? .init())
+    }
+
+    /// Writes the parts of format 2 only if they say something.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(max(formatVersion, neededFormatVersion), forKey: .formatVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(revision, forKey: .revision)
+        try container.encode(origin, forKey: .origin)
+        try container.encode(name, forKey: .name)
+        try container.encode(summary, forKey: .summary)
+        try container.encode(paper, forKey: .paper)
+        try container.encode(orientation, forKey: .orientation)
+        try container.encode(sides, forKey: .sides)
+        try container.encode(binding, forKey: .binding)
+        try container.encode(margins, forKey: .margins)
+        try container.encode(columns, forKey: .columns)
+        try container.encode(chapterStart, forKey: .chapterStart)
+        try container.encode(numbering, forKey: .numbering)
+        try container.encode(background, forKey: .background)
+        try container.encodeIfPresent(header, forKey: .header)
+        try container.encodeIfPresent(footer, forKey: .footer)
+        try container.encode(headerGap, forKey: .headerGap)
+        try container.encode(footerGap, forKey: .footerGap)
+        try container.encodeIfPresent(watermark, forKey: .watermark)
+        if bleed.value != 0 { try container.encode(bleed, forKey: .bleed) }
+        try container.encode(cover, forKey: .cover)
+        try container.encode(opener, forKey: .opener)
+        try container.encode(blank, forKey: .blank)
+        if landscape != .init() { try container.encode(landscape, forKey: .landscape) }
+        if index != .init() { try container.encode(index, forKey: .index) }
+    }
+
+    private var neededFormatVersion: Int {
+        bleed.value != 0 || landscape != .init() || index != .init() ? 2 : 1
     }
 
     /// Width and height of the page, with the orientation applied.
@@ -480,10 +577,61 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
         )
     }
 
+    /// The style of the pages in a section: paper, margins and columns as they
+    /// apply there, and everything else as in this one.
+    public func style(of section: PageSection) -> PageStyle {
+        var result = self
+        switch section {
+        case .landscape:
+            let size = pageSize
+            if size.width.points < size.height.points {
+                result.orientation = orientation == .portrait ? .landscape : .portrait
+            }
+            result.columns = landscape.columns ?? PageColumns(count: 1, gap: columns.gap)
+            if let margins = landscape.margins {
+                result.margins = margins
+            } else if !result.hasRoomForText {
+                result.margins = PageMargins(
+                    top: margins.inside, bottom: margins.outside, inside: margins.bottom, outside: margins.top)
+            }
+        case .index:
+            result.margins = index.margins ?? margins
+            result.columns = index.columns ?? PageColumns(count: 2, gap: columns.gap)
+            if index.columns == nil, !result.hasRoomForText { result.columns.count = 1 }
+        }
+        return result
+    }
+
+    /// The style of a page as large as paper and bleed together, for targets
+    /// whose page is the sheet before the cut. Text stays where it is.
+    var untrimmed: PageStyle {
+        guard bleed.value != 0 else { return self }
+        func wider(_ length: PageLength, by times: Double = 1) -> PageLength { .pt(length.points + times * bleed.points) }
+        func wider(_ margins: PageMargins) -> PageMargins {
+            PageMargins(
+                top: wider(margins.top), bottom: wider(margins.bottom), inside: wider(margins.inside),
+                outside: wider(margins.outside))
+        }
+        var result = self
+        let size = pageSize
+        result.orientation = .portrait
+        result.paper = .custom(width: wider(size.width, by: 2), height: wider(size.height, by: 2))
+        result.margins = wider(margins)
+        result.cover.margins = cover.margins.map(wider)
+        return result
+    }
+
+    /// Whether every column is half an inch wide and high.
+    private var hasRoomForText: Bool {
+        let area = textArea(page: 1)
+        let width = (area.width - Double(columns.count - 1) * columns.gap.points) / Double(columns.count)
+        return width >= 36 && area.height >= 36
+    }
+
     /// A new personal style with the same pages.
     public func customizedCopy(name: String? = nil) -> PageStyle {
         var result = self
-        result.formatVersion = Self.currentFormatVersion
+        result.formatVersion = neededFormatVersion
         result.id = UUID()
         result.name = String((name ?? "\(self.name) Copy").prefix(100))
         result.origin = .personal
@@ -538,12 +686,28 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
         }
         try check(margins, "margins")
         if let margins = cover.margins { try check(margins, "cover.margins") }
+        // More than an inch is a mistake; printers ask for 3 to 5 mm.
+        try check(bleed, "bleed", in: 0...72)
 
-        guard (1...6).contains(columns.count) else { throw PageStyleError.invalidValue("columns.count") }
-        try check(columns.gap, "columns.gap", in: 0...3400)
-        let columnWidth =
-            (textArea(page: 1).width - Double(columns.count - 1) * columns.gap.points) / Double(columns.count)
-        guard columnWidth >= 36 else { throw PageStyleError.noRoomForText }
+        func check(_ columns: PageColumns, _ part: String) throws {
+            guard (1...6).contains(columns.count) else { throw PageStyleError.invalidValue("\(part).count") }
+            try check(columns.gap, "\(part).gap", in: 0...3400)
+        }
+        try check(columns, "columns")
+        guard hasRoomForText else { throw PageStyleError.noRoomForText }
+        for (section, layout) in [(PageSection.landscape, landscape), (.index, index)] {
+            if let columns = layout.columns { try check(columns, "\(section.rawValue).columns") }
+            if let margins = layout.margins {
+                for (length, edge) in [
+                    (margins.top, "top"), (margins.bottom, "bottom"), (margins.inside, "inside"),
+                    (margins.outside, "outside"),
+                ] { try check(length, "\(section.rawValue).margins.\(edge)", in: 0...3400) }
+                guard margins.top.points >= headerGap.points, margins.bottom.points >= footerGap.points else {
+                    throw PageStyleError.invalidValue("\(section.rawValue).gap")
+                }
+            }
+            guard layout == .init() || style(of: section).hasRoomForText else { throw PageStyleError.noRoomForText }
+        }
 
         guard (0...100_000).contains(numbering.start), numbering.style == .arabic || numbering.start > 0 else {
             throw PageStyleError.invalidValue("numbering.start")
@@ -584,6 +748,7 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
             try check(variant.watermark.resolved(nil), "\(part).watermark")
         }
         var result = self
+        result.formatVersion = max(formatVersion, neededFormatVersion)
         result.name = name
         return result
     }
@@ -605,8 +770,9 @@ public struct PageStyle: Codable, Equatable, Sendable, Identifiable {
     public func pageIdentity() throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        var data = Data("page-style/\(Self.currentFormatVersion)\n".utf8)
-        data.append(try encoder.encode(validated()))
+        let style = try validated()
+        var data = Data("page-style/\(style.formatVersion)\n".utf8)
+        data.append(try encoder.encode(style))
         return SHA256Digest.hex(of: data)
     }
 

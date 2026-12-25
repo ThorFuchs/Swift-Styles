@@ -38,7 +38,7 @@ compile() {
 
 status=0
 for target in "$@"; do
-  for case in book draft a4 letter; do
+  for case in book draft a4 letter print sections; do
     (cd "$out/$target/$case" && rm -f page-*.png && compile "$target" &&
       pdftotext -bbox main.pdf main.html.txt && pdftoppm -r 36 -png main.pdf page)
   done

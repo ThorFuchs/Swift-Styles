@@ -84,6 +84,11 @@ extension Binding where Value: Sendable {
             get: { self.wrappedValue ?? fallback }, set: { if self.wrappedValue != nil { self.wrappedValue = $0 } })
     }
 
+    /// The value in effect. An edit gives the optional a value.
+    @MainActor func effective<Wrapped: Sendable>(_ value: Wrapped) -> Binding<Wrapped> where Value == Wrapped? {
+        Binding<Wrapped>(get: { self.wrappedValue ?? value }, set: { self.wrappedValue = $0 })
+    }
+
     /// Whether an optional has a value. Switching it on gives it the initial one.
     @MainActor func isPresent<Wrapped: Sendable>(_ initial: Wrapped) -> Binding<Bool> where Value == Wrapped? {
         Binding<Bool>(
@@ -270,6 +275,8 @@ private struct PageSettings: View {
             }
             .accessibilityLabel("Binding")
             PageColorPicker(title: "Background", color: model.binding().background)
+            LengthField(title: "Bleed", length: model.binding().bleed)
+                .help("How far backgrounds go beyond the cut edge, for a print shop")
         }
         Section("Margins") { MarginFields(margins: model.binding().margins, style: style) }
         Section("Columns") {
@@ -279,6 +286,8 @@ private struct PageSettings: View {
             if style.columns.count > 1 { LengthField(title: "Space Between", length: model.binding().columns.gap) }
         }
         WatermarkSettings(watermark: model.binding().watermark)
+        SectionSettings(title: "Landscape Pages", section: .landscape, layout: model.binding().landscape, style: style)
+        SectionSettings(title: "Index", section: .index, layout: model.binding().index, style: style)
     }
 
     private static func title(_ name: PagePaper.Name) -> String {
@@ -289,6 +298,28 @@ private struct PageSettings: View {
         case .b5: "B5"
         case .letter: "US Letter"
         case .legal: "US Legal"
+        }
+    }
+}
+
+/// The pages of a part that the document marks as landscape or index.
+private struct SectionSettings: View {
+    let title: String
+    let section: PageSection
+    @Binding var layout: PageSectionLayout
+    let style: PageStyle
+
+    var body: some View {
+        let pages = style.style(of: section)
+        let columns = $layout.columns.effective(pages.columns)
+        Section(title) {
+            Stepper("Columns: \(pages.columns.count)", value: columns.count, in: 1...6)
+                .accessibilityLabel("\(title), columns")
+                .accessibilityValue("\(pages.columns.count)")
+            if pages.columns.count > 1 { LengthField(title: "\(title), Space Between", length: columns.gap) }
+            Toggle("Own Margins", isOn: $layout.margins.isPresent(pages.margins))
+                .accessibilityLabel("\(title), own margins")
+            if layout.margins != nil { MarginFields(margins: $layout.margins.unwrapped(pages.margins), style: style) }
         }
     }
 }

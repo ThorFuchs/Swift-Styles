@@ -3,6 +3,17 @@ import Foundation
 /// The kinds of page a page style tells apart.
 public enum PageKind: String, CaseIterable, Sendable {
     case cover, opener, text, blank
+    /// A page of a landscape part or of an index.
+    case landscape, index
+
+    /// The part with pages of its own that it belongs to.
+    public var section: PageSection? {
+        switch self {
+        case .landscape: .landscape
+        case .index: .index
+        case .cover, .opener, .text, .blank: nil
+        }
+    }
 }
 
 /// Where the parts of one page stand and what its header and footer say, for
@@ -44,7 +55,8 @@ public struct PageSketch: Equatable, Sendable, Identifiable {
 
     public var id: Int { page }
 
-    /// A sample document in a page style: a cover and two chapters.
+    /// A sample document in a page style: a cover, two chapters,
+    /// a landscape part and an index.
     /// - Returns: No pages if the style isn't valid.
     public static func sample(
         of style: PageStyle, info: PageDocumentInfo = .init(title: "Document Title", author: "Author", date: "Date")
@@ -57,8 +69,9 @@ public struct PageSketch: Equatable, Sendable, Identifiable {
             case .recto:
                 [(.cover, 0), (.blank, 0), (.opener, 1), (.text, 1), (.text, 1), (.blank, 1), (.opener, 2)]
             }
-        return kinds.enumerated().map { index, kind in
-            PageSketch(style: style, page: index + 1, of: kinds.count, kind: kind.0, chapter: kind.1, info: info)
+        let all = kinds + [(.landscape, 2), (.index, 2)]
+        return all.enumerated().map { index, kind in
+            PageSketch(style: kind.0.section.map(style.style) ?? style, page: index + 1, of: all.count, kind: kind.0, chapter: kind.1, info: info)
         }
     }
 
@@ -100,7 +113,7 @@ public struct PageSketch: Equatable, Sendable, Identifiable {
             case .cover: PageVariant(header: .remove, footer: .remove, watermark: .remove, background: style.cover.background)
             case .opener: style.opener
             case .blank: style.blank
-            case .text: nil
+            case .text, .landscape, .index: nil
             }
         background = variant?.background ?? style.background
         foreground = kind == .cover ? style.cover.foreground : .ink
