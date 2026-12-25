@@ -97,18 +97,26 @@ public struct StyleStudioView: View {
             .pickerStyle(.segmented)
             .help("The mode the color editors start with")
             .accessibilityIdentifier("style-studio.mode")
-            Button("Only Here") { model.apply(.onlyHere) }
-                .keyboardShortcut("s", modifiers: [.command, .option])
-                .disabled(!model.canApply)
-                .help(model.otherUsages.isEmpty
-                      ? "Apply to this document"
-                      : "Apply to \(model.document) only; the other uses keep the saved style")
-                .accessibilityIdentifier("style-studio.apply-only-here")
-            Button("All Uses") { model.apply(.allUsages) }
-                .keyboardShortcut("s", modifiers: .command)
-                .disabled(!model.canApply)
-                .help("Apply to every document that uses \(model.session.project): \(model.session.usages.joined(separator: ", "))")
-                .accessibilityIdentifier("style-studio.apply-all")
+            if model.styles != nil {
+                Button("Save") { model.apply(.allUsages) }
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(!model.canApply)
+                    .help("Save \(model.session.project)")
+                    .accessibilityIdentifier("style-studio.save")
+            } else {
+                Button("Only Here") { model.apply(.onlyHere) }
+                    .keyboardShortcut("s", modifiers: [.command, .option])
+                    .disabled(!model.canApply)
+                    .help(model.otherUsages.isEmpty
+                          ? "Apply to this document"
+                          : "Apply to \(model.document) only; the other uses keep the saved style")
+                    .accessibilityIdentifier("style-studio.apply-only-here")
+                Button("All Uses") { model.apply(.allUsages) }
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(!model.canApply)
+                    .help("Apply to every document that uses \(model.session.project): \(model.session.usages.joined(separator: ", "))")
+                    .accessibilityIdentifier("style-studio.apply-all")
+            }
             Button("Preview", systemImage: "sidebar.right") { showInspector.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .help("Show or hide the preview of both modes")

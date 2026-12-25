@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.8.0**: [release notes](Releases/0.8.0.md) with styles in one file and templates for Word and OpenDocument.
+
 **0.7.0**: [release notes](Releases/0.7.0.md) with eight categories and number scales for the rounded diagram profile.
 
 **0.6.1**: [release notes](Releases/0.6.1.md) with the color of the line above footnotes in Typst.

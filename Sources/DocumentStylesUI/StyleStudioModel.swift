@@ -168,7 +168,10 @@ public final class FontSessionModel {
 /// keeps its draft.
 @MainActor @Observable
 public final class StyleStudioModel {
-    public let library: StyleLibrary
+    /// The library of the window's project, or `nil` when the window edits a style file.
+    public let library: StyleLibrary?
+    /// The library of the window's style file.
+    public let styles: StyleDocumentLibrary?
     public let document: String
     public private(set) var session: StyleStudioSession
     public private(set) var preview: StyleStudioPreview
@@ -182,10 +185,25 @@ public final class StyleStudioModel {
     public private(set) var lastResult: StyleStudioResult?
     public let surface: SurfaceStudio?
 
-    public init(library: StyleLibrary, document: String) throws {
+    public convenience init(library: StyleLibrary, document: String) throws {
+        try self.init(library: library, styles: nil, document: document, session: library.session(for: document))
+    }
+
+    /// A window for one style of a folder of style files.
+    public convenience init(styles: StyleDocumentLibrary, style id: UUID) throws {
+        let session = try Self.session(for: id, in: styles)
+        try self.init(library: nil, styles: styles, document: session.document, session: session)
+    }
+
+    private static func session(for id: UUID, in styles: StyleDocumentLibrary) throws -> StyleStudioSession {
+        guard let style = try styles.style(id) else { throw StyleLibrary.Failure.unknownDocument(id.uuidString.lowercased()) }
+        return StyleStudioSession(style: style)
+    }
+
+    private init(library: StyleLibrary?, styles: StyleDocumentLibrary?, document: String, session: StyleStudioSession) throws {
         self.library = library
+        self.styles = styles
         self.document = document
-        let session = try library.session(for: document)
         self.session = session
         preview = session.preview()
         tokens = session.draft.studioTokens
@@ -239,9 +257,13 @@ public final class StyleStudioModel {
     @discardableResult
     public func apply(_ scope: StyleStudioScope) -> Bool {
         do {
-            let result = try library.apply(session, scope: scope)
-            lastResult = result
-            session = try library.session(for: document)
+            if let library {
+                lastResult = try library.apply(session, scope: scope)
+            } else if let styles {
+                let style = try styles.apply(session)
+                lastResult = StyleStudioResult(project: style.name, revision: style.revision, documents: [document])
+            }
+            session = try stored()
             message = nil
             refresh()
             return true
@@ -253,9 +275,16 @@ public final class StyleStudioModel {
 
     /// Reopens the session from the library, dropping this window's draft.
     public func reload() throws {
-        session = try library.session(for: document)
+        session = try stored()
         message = nil
         refresh()
+    }
+
+    /// A new session on what the library holds now.
+    private func stored() throws -> StyleStudioSession {
+        if let library { return try library.session(for: document) }
+        guard let styles, let id = UUID(uuidString: document) else { throw StyleLibrary.Failure.unknownDocument(document) }
+        return try Self.session(for: id, in: styles)
     }
 
     private func refresh() {
@@ -296,6 +325,11 @@ public final class StyleStudioModel {
         case StyleProjectError.revisionConflict(let expected, let found):
             "Another window saved this style first (revision \(found), this window started at \(expected)). "
                 + "Your edits are kept; reload to start from the saved style."
+        case StyleDocumentError.revisionConflict(let expected, let found):
+            "This style was saved in another place first (revision \(found), this window started at \(expected)). "
+                + "Your edits are kept; reload to start from the saved style."
+        case let error as StyleDocumentError:
+            error.localizedDescription
         case StyleProjectError.nothingToUndo:
             "Nothing to undo."
         case StyleProjectError.nothingToRedo:

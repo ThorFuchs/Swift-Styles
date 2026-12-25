@@ -248,7 +248,7 @@ private struct PropertyRow: View {
         let choice = target.map { Choice(studio.field(property, of: $0)) } ?? .inherit
         let inherited = target.map { studio.inheritedValue(property, of: $0) }
             ?? studio.value(property, of: studio.style(for: role))
-        let candidates = studio.candidates(for: property)
+        let candidates = studio.candidates(for: property, role: role)
         Picker(selection: Binding(get: { choice }, set: { commit($0.field) })) {
             Text("Inherit: \(describe(inherited))").tag(Choice.inherit)
             Text("Default").tag(Choice.remove)

@@ -46,6 +46,9 @@ let package = Package(
         // 0.3.x resolves one provider. Consumers that pin Typography by a bare revision must move to a tag in the
         // same switch: SwiftPM refuses two revisions of one package.
         .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.1"),
+        // Packs templates for Word and OpenDocument. Only DocumentStyleTokens uses it, and only ZIPFormat, which needs
+        // nothing but Foundation.
+        .package(url: "https://github.com/ThorFuchs/Swift-ZIP.git", from: "0.1.0"),
     ],
     targets: [
         .target(name: "DocumentStyles"),
@@ -57,6 +60,7 @@ let package = Package(
             "DocumentStyles", "DesignTokensCore",
             .product(name: "ColorKit", package: "Swift-Color"),
             .product(name: "Paint", package: "Swift-Color"),
+            .product(name: "ZIPFormat", package: "Swift-ZIP"),
         ]),
         .target(name: "DesignTokens", dependencies: [
             "DesignTokensCore",
@@ -74,6 +78,7 @@ let package = Package(
             "DocumentStyleTokens",
             .product(name: "ColorKit", package: "Swift-Color"),
             .product(name: "Paint", package: "Swift-Color"),
+            .product(name: "ZIPFormat", package: "Swift-ZIP"),
         ]),
         .testTarget(name: "DesignTokensCompatibilityTests", dependencies: [
             "DesignTokens",

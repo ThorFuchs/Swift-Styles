@@ -5,7 +5,7 @@
 # The pins are the tag commits of the qualified releases; any other version or revision fails. The repository tracks no
 # lockfile, so the expected pins live here.
 #   check-graph.py <package-root> default|fontresolution [<scratch-path>]
-# A fresh default-trait resolution fetches only Swift-Color; FontResolution adds Typography
+# A fresh default-trait resolution fetches only Swift-Color and Swift-ZIP; FontResolution adds Typography
 # and Fonts (and their dependencies).
 import json, sys
 from pathlib import Path
@@ -14,12 +14,13 @@ expected = {
     "swift-color": {"version": "0.2.0", "revision": "e2a41ddb06c46e7d96a5ddfcf3b45c03d72781ef"},
     "swift-typography": {"version": "0.3.2", "revision": "6cbd07b10dfc54947667e88af9c3c2f0facc101c"},
     "swift-fonts": {"version": "0.3.2", "revision": "19dc14b93419043665e6b292ee67cfdf7ccf128b"},
+    "swift-zip": {"version": "0.1.0", "revision": "e0f94f5815800fbe7d2c08f11c396833b0218117"},
 }
 root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
 mode = sys.argv[2] if len(sys.argv) > 2 else "default"
 scratch = Path(sys.argv[3]) if len(sys.argv) > 3 else root / ".build"
 if mode == "default":
-    expected = {"swift-color": expected["swift-color"]}
+    expected = {name: expected[name] for name in ("swift-color", "swift-zip")}
     forbidden = {"swift-typography", "swift-fonts"}
 else:
     forbidden = set()
