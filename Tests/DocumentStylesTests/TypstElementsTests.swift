@@ -79,4 +79,9 @@ import Testing
         #expect(source.contains("show enum: set text(fill: c.list-item)"))
         #expect(!source.contains("show list.item"), "Typst never runs a rule for an item")
     }
+
+    @Test func theLineAboveTheFootnotesIsInTheColorForRules() throws {
+        let source = try BoxStyleTests.typst(BoxStyleTests.theme([]))
+        #expect(source.contains("set footnote.entry(separator: line(length: 30%, stroke: 0.5pt + c.rule))"))
+    }
 }

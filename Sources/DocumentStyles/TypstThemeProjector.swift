@@ -298,6 +298,8 @@ public enum TypstThemeProjector {
                 lines.append("  show footnote.entry: set text(\(footnoteText.joined(separator: ", ")))")
             }
             lineHeight(footnote, selector: "footnote.entry")
+            // Typst's own line above the notes, in the theme's color; it is black otherwise, also on dark paper.
+            lines.append("  set footnote.entry(separator: line(length: 30%, stroke: 0.5pt + c.rule))")
             if let before = footnote.layout.before {
                 lines.append("  set footnote.entry(clearance: \(pt(before)))")
             }
