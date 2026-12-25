@@ -15,21 +15,51 @@ public struct StyleStudioView: View {
     @State private var showInspector = true
     @State private var confirmCancel = false
 
+    #if os(macOS)
+    /// The narrowest editor that shows a list beside its settings.
+    private static let editorWidth: CGFloat? = 560
+    /// From this width the sidebar, the editor and the preview fit side by side.
+    private nonisolated static let previewWidth: CGFloat = 1020
+    #else
+    private static let editorWidth: CGFloat? = nil
+    #endif
+
     public init(model: StyleStudioModel, fonts: FontSessionModel) {
         self.model = model
         self.fonts = fonts
     }
 
     public var body: some View {
+        #if os(macOS)
+        // The outer frame has the window's width, also when the columns want more. A window that is too narrow for
+        // three columns starts without the preview; the toolbar still shows it.
+        columns
+            .frame(minWidth: 760, maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= Self.previewWidth } action: { showInspector = $0 }
+        #else
+        columns
+        #endif
+    }
+
+    /// A style file is used by nobody the studio knows, so it has no list of uses.
+    private var sections: [StyleStudioSection] {
+        StyleStudioSection.allCases.filter { model.styles == nil || $0 != .usages }
+    }
+
+    private var title: String {
+        model.styles == nil ? "\(model.session.project) — \(model.document)" : model.session.project
+    }
+
+    private var columns: some View {
         NavigationSplitView {
-            List(StyleStudioSection.allCases, selection: sectionBinding) { section in
+            List(sections, selection: sectionBinding) { section in
                 Label(section.title, systemImage: section.systemImage)
                     .tag(section)
                     .accessibilityIdentifier("style-studio.section.\(section.rawValue)")
             }
             .navigationTitle(model.session.project)
             #if os(macOS)
-            .navigationSplitViewColumnWidth(min: 160, ideal: 190, max: 240)
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
             #endif
         } detail: {
             VStack(spacing: 0) {
@@ -37,13 +67,13 @@ public struct StyleStudioView: View {
                     StyleStudioBanner(text: message)
                 }
                 detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(minWidth: Self.editorWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .navigationTitle("\(model.session.project) — \(model.document)")
+            .navigationTitle(title)
         }
         .inspector(isPresented: $showInspector) {
             StyleStudioPreviewPane(model: model)
-                .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+                .inspectorColumnWidth(min: 260, ideal: 280, max: 420)
         }
         .toolbar { toolbar }
         .confirmationDialog("Discard the edits of this window?", isPresented: $confirmCancel) {
