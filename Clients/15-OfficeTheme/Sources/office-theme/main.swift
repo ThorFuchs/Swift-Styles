@@ -22,6 +22,7 @@ let theme = try ResolvedTheme(
             ThemeColor(id: "color/accent", label: "Accent", light: "#0B5C63", dark: "#6CC5CC"),
             ThemeColor(id: "color/marker", label: "Marker", light: "#A03010", dark: "#FFB090"),
             ThemeColor(id: "color/keyword", label: "Keyword", light: "#A00060", dark: "#FF90D0"),
+            ThemeColor(id: "color/title", label: "Title", light: "#5030A0", dark: "#C0B0FF"),
         ],
         surfaces: [
             ThemeSurface(id: "surface/quote", label: "Quote", light: "#D5E8E6", dark: "#18403F"),
@@ -55,6 +56,13 @@ let theme = try ResolvedTheme(
             ThemeRoleStyle(role: .checkedMarker, foregroundRef: "color/accent"),
             ThemeRoleStyle(role: .unorderedMarker, foregroundRef: "color/marker", marker: .square),
             ThemeRoleStyle(role: .orderedMarker, foregroundRef: "color/marker", marker: .lowerRoman),
+            ThemeRoleStyle(role: .documentTitle, foregroundRef: "color/title", layout: .init(alignment: .center)),
+            ThemeRoleStyle(role: .documentSubtitle, layout: .init(alignment: .center)),
+            ThemeRoleStyle(
+                role: .documentByline, layout: .init(alignment: .center, after: .token("scale/wide"))),
+            ThemeRoleStyle(role: .contentsTitle, foregroundRef: "color/title"),
+            ThemeRoleStyle(role: .contentsChapter, foregroundRef: "color/title"),
+            ThemeRoleStyle(role: .contentsEntry, layout: .init(indent: .token("scale/wide"))),
         ]))
 
 /// Words and the styles they have, by the IDs of the character styles.
@@ -74,6 +82,8 @@ indirect enum Block {
     case table([[String]])
     case rule
     case figure(String, caption: String)
+    case title(String, subtitle: String, byline: String)
+    case contents(String, [(level: Int, text: String)])
 }
 
 let words = [
@@ -100,6 +110,8 @@ let sample: [Block] =
         .list(ordered: true, (1...12).map { ("entry-\($0)", nil) }), .tasks([(true, "Done"), (false, "Open")]), .rule,
         .table([["Name", "Number"]] + (1...4).map { ["row-\($0)", "\($0)"] }), .figure("Picture", caption: "Caption"),
         .text([Words(text: "Last words.")]),
+        .title("Sample-title", subtitle: "Sample-subtitle", byline: "Sample-byline"),
+        .contents("Contents-title", [(1, "chapter-one"), (2, "section-one"), (2, "section-two"), (3, "part-one"), (1, "chapter-two")]),
     ]
 
 func save(_ folder: String, _ files: [String: String]) throws {
@@ -203,6 +215,17 @@ func docx(_ theme: DOCXThemeParts) -> [String: String] {
                                 + paragraph(index == 0 ? "TableHeader" : "TableText", [Words(text: $0)]) + "</w:tc>"
                         }.joined() + "</w:tr>\n"
                 }.joined() + "</w:tbl>\n" + space(layout.tableAfter)
+        case .title(let title, let subtitle, let byline):
+            return paragraph("Title", [Words(text: title)]) + paragraph("Subtitle", [Words(text: subtitle)])
+                + paragraph("Byline", [Words(text: byline)])
+        case .contents(let title, let entries):
+            // The styles know nothing of the page, so the writer sets the tab for the number at the end of the line.
+            let tab = "<w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"9026\"/></w:tabs>"
+            return paragraph("TOCHeading", [Words(text: title)])
+                + entries.map {
+                    paragraph("TOC\($0.level)", [Words(text: $0.text + "\t1")], tab)
+                        .replacingOccurrences(of: "\t", with: "</w:t><w:tab/><w:t>")
+                }.joined()
         case .figure(let text, let caption):
             return paragraph("Image", [Words(text: text)], after: 0) + paragraph("Caption", [Words(text: caption)])
         }
@@ -314,6 +337,12 @@ func odt(_ theme: ODTThemeParts) -> [String: String] {
             return "<table:table table:name=\"Table\(tables)\" table:style-name=\"Table\"><table:table-column table:number-columns-repeated=\"2\"/>"
                 + "<table:table-header-rows>\(row(rows[0], header: true))</table:table-header-rows>"
                 + rows.dropFirst().map { row($0, header: false) }.joined() + "</table:table>\n"
+        case .title(let title, let subtitle, let byline):
+            return paragraph("Title", [Words(text: title)]) + paragraph("Subtitle", [Words(text: subtitle)])
+                + paragraph("Byline", [Words(text: byline)])
+        case .contents(let title, let entries):
+            return paragraph("TOCHeading", [Words(text: title)])
+                + entries.map { "<text:p text:style-name=\"Entry\($0.level)\">\($0.text)<text:tab/>1</text:p>\n" }.joined()
         case .figure(let text, let caption):
             return paragraph("Image", [Words(text: text)], space: (layout.boxes["Image"]!.before, 0)) + paragraph("Caption", [Words(text: caption)])
         }
@@ -333,7 +362,13 @@ func odt(_ theme: ODTThemeParts) -> [String: String] {
             + ["content", "styles", "settings"].map { "<manifest:file-entry manifest:full-path=\"\($0).xml\" manifest:media-type=\"text/xml\"/>" }
             .joined() + "</manifest:manifest>",
         "content.xml": header + "<office:document-content \(names)><office:automatic-styles>\n"
-            + automatic.enumerated().map { "<style:style style:name=\"P\($0.offset + 1)\"\($0.element)" }.joined() + theme.tableStyles + "</office:automatic-styles><office:body><office:text>\n\(body)"
+            + automatic.enumerated().map { "<style:style style:name=\"P\($0.offset + 1)\"\($0.element)" }.joined()
+            // The styles know nothing of the page, so the writer sets the tab for the number at the end of the line.
+            + (1...3).map {
+                "<style:style style:name=\"Entry\($0)\" style:family=\"paragraph\" style:parent-style-name=\"TOC\($0)\"><style:paragraph-properties>"
+                    + "<style:tab-stops><style:tab-stop style:position=\"15.92cm\" style:type=\"right\" style:leader-style=\"dotted\""
+                    + " style:leader-text=\".\"/></style:tab-stops></style:paragraph-properties></style:style>\n"
+            }.joined() + theme.tableStyles + "</office:automatic-styles><office:body><office:text>\n\(body)"
             + "</office:text></office:body></office:document-content>",
         "settings.xml": header + "<office:document-settings \(names) xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\""
             + " xmlns:ooo=\"http://openoffice.org/2004/office\"><office:settings>"
@@ -381,6 +416,20 @@ func html(_ mode: ThemeMode) -> String {
         case .table(let rows):
             func row(_ cells: [String], _ cell: String) -> String { "<tr>" + cells.map { "<\(cell)>\($0)</\(cell)>" }.joined() + "</tr>" }
             return "<table><thead>\(row(rows[0], "th"))</thead><tbody>\(rows.dropFirst().map { row($0, "td") }.joined())</tbody></table>"
+        case .title(let title, let subtitle, let byline):
+            return "<p class=\"document-title\">\(title)</p><p class=\"document-subtitle\">\(subtitle)</p><p class=\"document-byline\">\(byline)</p>"
+        case .contents(let title, let entries):
+            var list = ""
+            var level = 0
+            for entry in entries {
+                // A deeper level is a list inside the entry above it.
+                if entry.level > level { list += "<ol>" } else { list += "</li>" }
+                list += String(repeating: "</ol></li>", count: max(level - entry.level, 0))
+                level = entry.level
+                list += "<li><a class=\"\(level == 1 ? "contents-chapter" : "contents-entry")\" href=\"#\">\(entry.text)</a>"
+            }
+            list += "</li>" + String(repeating: "</ol></li>", count: level - 1) + "</ol>"
+            return "<nav class=\"contents\"><p class=\"contents-title\">\(title)</p>\(list)</nav>"
         case .figure(let text, let caption): return "<figure>\(text)<figcaption>\(caption)</figcaption></figure>"
         }
     }

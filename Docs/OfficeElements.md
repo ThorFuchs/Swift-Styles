@@ -22,7 +22,8 @@ The projectors write named styles. Someone who opens the document finds them in 
 | --- | --- | --- |
 | `Normal` | A paragraph | |
 | `Heading1` to `Heading6` | Headings | In Word with the names `heading 1` to `heading 6`, which page headers look for. |
-| `Title`, `Subtitle` | A cover | They follow the first heading and the text. |
+| `Title`, `Subtitle`, `Byline` | The [title block](TitleAndContents.md) or a cover | |
+| `TOCHeading`, `TOC1` to `TOC6` | The [table of contents](TitleAndContents.md) | In Word with the names `TOC Heading` and `toc 1` to `toc 6`. The writer sets the tab stop for the page number. |
 | `Quote` | A quote | |
 | `AlertNote`, `AlertTip`, `AlertImportant`, `AlertWarning`, `AlertCaution` | The text of an alert | |
 | `AlertNoteTitle`, `AlertTipTitle`, `AlertImportantTitle`, `AlertWarningTitle`, `AlertCautionTitle` | The title of an alert | |

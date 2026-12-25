@@ -122,7 +122,7 @@ public enum DOCXThemeProjector {
                 ? "w:line=\"\(twips(style.lineHeight))\" w:lineRule=\"exact\""
                 : "w:line=\"\(twips(style.lineHeight))\" w:lineRule=\"atLeast\""
             properties += "<w:spacing w:before=\"\(twips(style.before))\" w:after=\"\(twips(style.after))\" \(height)/>"
-            let left = twips(room(style.box.left, in: style.box))
+            let left = twips(style.indent + room(style.box.left, in: style.box))
             let right = twips(room(style.box.right, in: style.box))
             let first = twips(style.firstLineIndent)
             if left != 0 || right != 0 || first != 0 {

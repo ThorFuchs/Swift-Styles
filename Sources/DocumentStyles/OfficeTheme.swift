@@ -114,6 +114,8 @@ struct OfficeTheme {
         var box = Box()
         var keepsWithNext = false
         var outlineLevel: Int?
+        /// The distance of the text from the margin.
+        var indent = 0.0
         /// The style of a rule holds no text, so its line has no height.
         var isEmpty = false
         /// Whether it can hold several paragraphs or a box around them.
@@ -294,14 +296,19 @@ struct OfficeTheme {
             heading.outlineLevel = level
             result.append(heading)
         }
-        // A cover has no role of its own yet: it looks like the first headings.
-        for (id, role, factor, after) in [("Title", DocumentStyleRole.h1, 1.4, 12.0), ("Subtitle", .body, 1.25, gap)] {
-            var title = paragraph(id, id, role)
-            title.look.size! *= factor
-            title.lineHeight = title.look.size! * 1.2
-            title.before = 0
-            title.after = after
-            result.append(title)
+        for (id, name, role) in [
+            ("Title", "Title", DocumentStyleRole.documentTitle), ("Subtitle", "Subtitle", .documentSubtitle),
+            ("Byline", "Byline", .documentByline), ("TOCHeading", "TOC Heading", .contentsTitle),
+        ] {
+            var line = paragraph(id, name, role)
+            line.keepsWithNext = role == .contentsTitle
+            result.append(line)
+        }
+        // Word knows the levels of a table of contents by these names.
+        for level in 1...6 {
+            var entry = paragraph("TOC\(level)", "toc \(level)", level == 1 ? .contentsChapter : .contentsEntry)
+            entry.indent = Double(level - 1) * (style(.contentsEntry).layout.indent?.points ?? 0)
+            result.append(entry)
         }
 
         let quote = style(.quote)

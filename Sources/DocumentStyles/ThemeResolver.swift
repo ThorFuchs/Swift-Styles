@@ -454,6 +454,52 @@ public struct ResolvedTheme: Equatable, Sendable {
                 style.surface = .solid(paper)
             }
 
+            if role.requiresFormat8 {
+                // The title block and the contents follow the headings and the text.
+                func resolved(_ role: DocumentStyleRole) -> ResolvedRoleStyle {
+                    styles.first { $0.role == role } ?? ResolvedRoleStyle(role: role)
+                }
+                let model: ResolvedRoleStyle? =
+                    switch role {
+                    case .documentTitle: resolved(.h1)
+                    case .contentsTitle: resolved(.h2)
+                    case .contentsChapter: resolved(.contentsEntry)
+                    default: nil
+                    }
+                if let model {
+                    style.font = style.font ?? model.font
+                    style.foreground = style.foreground ?? model.foreground
+                    style.text.slant = style.text.slant ?? model.text.slant
+                    if role == .contentsChapter {
+                        style.text.weight = style.text.weight ?? .bold
+                        style.layout.leading = style.layout.leading ?? model.layout.leading
+                        style.size = style.size ?? model.size
+                    } else {
+                        style.text.weight = style.text.weight ?? model.text.weight
+                        style.layout.alignment = style.layout.alignment ?? model.layout.alignment
+                        style.size =
+                            style.size
+                            ?? model.size.map { role == .documentTitle ? ThemeLength($0.value * 1.4, $0.unit) : $0 }
+                    }
+                } else if role == .documentSubtitle {
+                    style.size = style.size ?? ThemeLength(bodySize.value * 1.25, bodySize.unit)
+                } else if role == .documentByline {
+                    style.foreground = style.foreground ?? muted
+                }
+                let gap = resolved(.paragraph).layout.after ?? paragraphSpacing
+                switch role {
+                case .contentsEntry:
+                    style.layout.indent = style.layout.indent ?? ThemeLength(16)
+                    style.layout.after = style.layout.after ?? ThemeLength(4)
+                case .contentsChapter:
+                    style.layout.before = style.layout.before ?? ThemeLength(8)
+                    style.layout.after = style.layout.after ?? ThemeLength(4)
+                default:
+                    style.layout.after = style.layout.after ?? (role.isContents || role == .documentTitle ? ThemeLength(16) : gap)
+                    if role != .documentByline { style.layout.leading = style.layout.leading ?? 1.2 }
+                }
+            }
+
             // Check the contrast where the background is known: the role's
             // own surface, or the paper.
             let checked = style.foreground ?? (style.surface != nil ? bodyInk : nil)

@@ -25,7 +25,7 @@ def rgb(value):
 COLORS = {
     "paper": ("#FBFAF7", "#101818"), "accent": ("#0B5C63", "#6CC5CC"), "marker": ("#A03010", "#FFB090"),
     "quote": ("#D5E8E6", "#18403F"), "code": ("#E9E4D8", "#33302A"), "alert": ("#F6E3C5", "#453414"),
-    "keyword": ("#A00060", "#FF90D0"),
+    "keyword": ("#A00060", "#FF90D0"), "title": ("#5030A0", "#C0B0FF"),
 }
 
 
@@ -34,12 +34,16 @@ def places(folder):
     result = {}
     for page, part in enumerate((folder / "words.html").read_text().split("<page ")[1:]):
         for x, y, word in re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]*)</word>', part):
-            result.setdefault(word, (page, float(x), float(y)))
+            # An entry of the contents ends with dots and its page.
+            result.setdefault(re.sub(r"\.{3,}\d*$", "", word), (page, float(x), float(y)))
     return result
 
 
 # Pairs of neighbors on one page, whose distance is the theme's and not a browser's default.
-NEIGHBORS = [("First", "Second"), ("Note", "Tip"), ("inner-one", "inner-two"), ("bullet-one", "bullet-two"),
+# Lines of one size only: an office program puts the rest of a line's height above the text, a browser on both sides.
+NEIGHBORS = [("chapter-one", "section-one"), ("section-one", "section-two"),
+             ("section-two", "part-one"), ("part-one", "chapter-two"),
+             ("First", "Second"), ("Note", "Tip"), ("inner-one", "inner-two"), ("bullet-one", "bullet-two"),
              ("bullet-two", "inner-one"), ("row-1", "row-2"), ("bullet-three", "entry-1"), ("entry-9", "entry-10")]
 
 for case in ("light", "dark"):
@@ -52,7 +56,7 @@ for case in ("light", "dark"):
         name = f"{case} {target}"
         missing = [w for w in (
             [f"Level {n}" for n in range(2, 7)] + [f"code {n} {{ }} // remark" for n in range(1, 5)]
-            + [f"row-{n} {n}" for n in range(1, 5)] + ["First quoted words.", "Second quoted words.", "Alert text."]
+            + [f"row-{n} {n}" for n in range(1, 5)] + ["Sample-title Sample-subtitle Sample-byline Contents-title chapter-one"] + ["First quoted words.", "Second quoted words.", "Alert text."]
             + ["Note", "Tip", "Important", "Warning", "Caution", "☒ Done", "☐ Open", "Picture", "Caption", "Last words."])
             if w not in words]
         check(f"{name}: all text", not missing, missing)
@@ -69,7 +73,7 @@ for case in ("light", "dark"):
         check(f"{name}: paper on every page", all(i.getpixel((3, 3)) == rgb(COLORS["paper"][dark]) for i in images),
               [i.getpixel((3, 3)) for i in images])
         pages = [dict((c, n) for n, c in i.getcolors(1 << 24)) for i in images]
-        for color in ("accent", "marker", "quote", "code", "alert", "keyword"):
+        for color in ("accent", "marker", "quote", "code", "alert", "keyword", "title"):
             count = sum(p.get(rgb(COLORS[color][dark]), 0) for p in pages)
             other = sum(p.get(rgb(COLORS[color][not dark]), 0) for p in pages)
             check(f"{name}: color {color}", count > (15 if color == "keyword" else 50) and other < 50, (count, other))
