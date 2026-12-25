@@ -11,7 +11,7 @@ import json, sys
 from pathlib import Path
 
 expected = {
-    "swift-color": {"version": "0.2.0", "revision": "e2a41ddb06c46e7d96a5ddfcf3b45c03d72781ef"},
+    "swift-color": {"version": "0.2.1", "revision": "26a8b4b977ea5c5a768b98e26040a2d2899320a0"},
     "swift-typography": {"version": "0.3.2", "revision": "6cbd07b10dfc54947667e88af9c3c2f0facc101c"},
     "swift-fonts": {"version": "0.3.2", "revision": "19dc14b93419043665e6b292ee67cfdf7ccf128b"},
     "swift-zip": {"version": "0.1.0", "revision": "e0f94f5815800fbe7d2c08f11c396833b0218117"},

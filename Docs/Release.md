@@ -64,7 +64,7 @@ merging a change of `VERSION` publishes: `.github/workflows/release.yml` tags th
 | `FontLibrary` | Foundation | Personal font library and optional Google Fonts operations. |
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
-The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.0 `e2a41dd`). `FontResolution` adds
+The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.1 `26a8b4b`). `FontResolution` adds
 Swift-Typography (`"0.3.1"..<"0.4.0"`, since 0.2.1 `from: "0.3.1"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
 `d08145f`), swift-crypto and swift-asn1. No dependency is pinned to an exact version or revision.
 `Scripts/check-graph.py` compares a fresh resolution with these tag commits in CI and prints the resolved
