@@ -69,6 +69,8 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
         check(unnamed.isEmpty, "font library, \(name): every control has an accessible name",
               unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
         capture(window, "font-library-\(name)")
+        let outside = columnsOutside(window)
+        check(outside.isEmpty, "font library, \(name): every column is inside the window", "\(outside)")
         switch section {
         case .library:
             check(nodes.contains { $0.identifier == "font-library.favorite" && $0.label.contains("Remove") },
@@ -77,6 +79,9 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
             await pause(1500)
             check(tree(window).contains { $0.identifier == "font-library.back" }, "the details replace the list")
             capture(window, "font-library-details")
+            let details = columnsOutside(window)
+            check(details.isEmpty, "font library, details: every column is inside the window", "\(details)")
+            await narrow(window)
         case .favorites, .collection:
             check(labels.contains { $0.hasPrefix(family) }, "the family is listed under \(name)")
         case .google:
@@ -93,6 +98,22 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
         }
         window.close()
     }
+}
+
+/// In a narrow window the inspector takes the place of the sidebar.
+@MainActor
+private func narrow(_ window: NSWindow) async {
+    window.setContentSize(NSSize(width: 900, height: 676))
+    await pause(1000)
+    let closed = columnsOutside(window)
+    check(closed.isEmpty, "font library, 900 points: every column is inside the window", "\(closed)")
+    capture(window, "font-library-900")
+    await key("i", code: 34, [.command, .option], in: window)
+    await pause(1000)
+    let open = columnsOutside(window)
+    check(open.isEmpty, "font library, 900 points with the inspector: every column is inside the window", "\(open)")
+    check(tree(window).contains { $0.identifier == "font-library.favorite" }, "the inspector opens in a narrow window")
+    capture(window, "font-library-900-inspector")
 }
 
 @MainActor

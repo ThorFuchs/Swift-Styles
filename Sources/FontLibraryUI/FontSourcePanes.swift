@@ -36,7 +36,7 @@ struct GoogleFontsPane: View {
                 .labelsHidden()
                 .fixedSize()
                 if let date = model.catalogDate {
-                    Text("\(families.count) families · catalog from \(date.formatted(date: .abbreviated, time: .omitted))")
+                    Text("\(families.count) \(families.count == 1 ? "family" : "families") · catalog from \(date.formatted(date: .abbreviated, time: .omitted))")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
