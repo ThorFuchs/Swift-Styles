@@ -409,7 +409,9 @@ private struct SelectorPicker: View {
     let entries: [FontSelection.Entry]
 
     private var selection: Binding<String> {
-        Binding(get: { style.sources.fontBindings[selector].map { "\($0.sha256):\($0.faceIndex)" } ?? "" }, set: choose)
+        // Xcode's Swift 6.3.3 crashes when the method itself is the setter.
+        Binding(get: { style.sources.fontBindings[selector].map { "\($0.sha256):\($0.faceIndex)" } ?? "" },
+                set: { choose($0) })
     }
 
     private func choose(_ key: String) {
