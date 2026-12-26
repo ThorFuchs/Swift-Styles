@@ -123,8 +123,13 @@ func walk(_ object: NSObject, depth: Int = 0, into nodes: inout [Node], seen: in
     guard depth < 80, seen.insert(ObjectIdentifier(object)).inserted else { return }
     let role = attribute(object, "accessibilityRole") as? String ?? ""
     let subrole = attribute(object, "accessibilitySubrole") as? String ?? ""
-    let label = [attribute(object, "accessibilityLabel"), attribute(object, "accessibilityTitle")]
-        .compactMap { $0 as? String }.first { !$0.isEmpty } ?? ""
+    var names = [attribute(object, "accessibilityLabel"), attribute(object, "accessibilityTitle")].compactMap { $0 as? String }
+    // A search field in a toolbar has no label of its own; VoiceOver reads its placeholder.
+    if subrole == "AXSearchField" {
+        names += [attribute(object, "accessibilityPlaceholderValue") as? String, (object as? NSTextField)?.placeholderString,
+                  (object as? NSTextFieldCell)?.placeholderString].compactMap { $0 }
+    }
+    let label = names.first { !$0.isEmpty } ?? ""
     let identifier = attribute(object, "accessibilityIdentifier") as? String ?? ""
     if !role.isEmpty { nodes.append(Node(role: role, subrole: subrole, label: label, identifier: identifier)) }
     for child in attribute(object, "accessibilityChildren") as? [Any] ?? [] {

@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.10.0**: [release notes](Releases/0.10.0.md) with favorites, collections and a library window for fonts, and fixes in the studios.
+
 **0.9.0**: [release notes](Releases/0.9.0.md) with palettes, harmonies, gradients and a mesh editor.
 
 **0.8.1**: [release notes](Releases/0.8.1.md) with fixes for Style Studio on small screens and with style files.
@@ -62,7 +64,7 @@ merging a change of `VERSION` publishes: `.github/workflows/release.yml` tags th
 | `FontLibrary` | Foundation | Personal font library and optional Google Fonts operations. |
 | `DocumentStylesUI`, `FontLibraryUI` | Apple only | Studio windows on the portable models. |
 
-The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.0 `e2a41dd`). `FontResolution` adds
+The default build fetches only Swift-Color (`from: "0.2.0"`, resolved 0.2.1 `26a8b4b`). `FontResolution` adds
 Swift-Typography (`"0.3.1"..<"0.4.0"`, since 0.2.1 `from: "0.3.1"`, resolved 0.3.1 `3e729f8`) and, through it, Swift-Fonts (resolved 0.3.1
 `d08145f`), swift-crypto and swift-asn1. No dependency is pinned to an exact version or revision.
 `Scripts/check-graph.py` compares a fresh resolution with these tag commits in CI and prints the resolved

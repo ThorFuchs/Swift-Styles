@@ -70,7 +70,11 @@ public struct PageStudioView: View {
                 let personal = model.studio.styles.filter { $0.origin == .personal }
                 ForEach(personal) { row($0) }
                 if personal.isEmpty {
-                    Text("Duplicate a page style to make your own.").font(.caption).foregroundStyle(.secondary)
+                    Text("Duplicate a page style to make your own.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             if !model.studio.unreadableFiles.isEmpty {
