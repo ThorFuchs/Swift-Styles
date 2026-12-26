@@ -89,6 +89,23 @@ Use fresh build directories to inspect checkouts. The compatibility build requir
 
 - Swift-DesignTokens 0.3.0's eleven tests run unchanged against the `DesignTokens` facade in a separate build; all 141 public 0.3.0 symbols are present with the same declarations and the four bundled JSON resources are byte-identical (`Scripts/compare-designtokens.sh`).
 
+## Stability
+
+From 1.0.0 on the package follows [semantic versioning](https://semver.org). `DocumentStyles`, `DocumentMedia`, `ResourceDelivery`, `FontLibrary` and `FontLibraryUI` break only with a new major version.
+
+Four products are excepted, because their API shows types of packages that are below 1.0:
+
+| Product | Types from |
+|---|---|
+| `DesignTokensCore` | Swift-Color |
+| `DesignTokens` | Swift-Color, and Swift-Typography with the trait `FontResolution` |
+| `DocumentStyleTokens` | Swift-Color, `DesignTokensCore` |
+| `DocumentStylesUI` | `DocumentStyleTokens` |
+
+They can change with a minor version until those packages reach 1.0.
+
+A new case of `DocumentStyleRole` is a minor version: documents get new parts, and each part needs a role. Give every `switch` over it a `default`. Raw values such as `heading.1` never change their meaning, and a style that was saved with an older version still opens.
+
 ## Before adoption
 
 Qualify the supported Swift toolchains, the Apple UI products, the package graph and each consumer separately. Complete source-preserving interchange, document-scoped selection and the studio workflow before switching users. Existing packaged resolver examples are compatibility inputs. Validate new interchange against the appropriate DTCG 2025.10 schema. Avoid combining a legacy and a replacement package that offer the same module.
