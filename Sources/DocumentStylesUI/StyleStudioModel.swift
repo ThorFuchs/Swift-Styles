@@ -54,6 +54,9 @@ public final class FontSessionModel {
     public private(set) var verified: [FontStudioFace] = []
     public private(set) var unavailable: [String: FontStudio.Unavailable] = [:]
     public var refused: [String: String] { unavailable.mapValues(\.description) }
+    /// Keeps the file of an import, for example in the app's font library. It runs before the face is offered; when
+    /// it throws, the import is refused with the error. Without it the session holds only the face's description.
+    @ObservationIgnored public var keepImport: ((FontStudioFace, Data) throws -> Void)?
     private var hostFiles: FontFileRoots?
     @ObservationIgnored private var checks = 0
 
@@ -226,8 +229,8 @@ public final class StyleStudioModel {
     /// The paint bindings of the resources document.
     public var paintBindings: [String] { (sources.resources["paints"]?.objectValue ?? [:]).keys.sorted() }
 
-    /// The font selectors of the resources document.
-    public var fontSelectors: [String] { sources.fontBindings.keys.sorted() }
+    /// The font selectors of the resources document, those that name only a family included.
+    public var fontSelectors: [String] { sources.fontSelectors }
 
     /// Runs one edit on the draft. A refused edit leaves the draft as it was and says why.
     public func edit(_ change: (inout StyleProjectDraft) throws -> Void) {

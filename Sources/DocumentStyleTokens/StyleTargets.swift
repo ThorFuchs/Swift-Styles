@@ -141,7 +141,10 @@ extension CompiledStyleProject {
         css += previewLabel(target: "css", comment: "/*").replacingOccurrences(of: "\n", with: " */\n")
         for binding in boundFaces.map(\.binding) {
             let file = binding.file.split(separator: "/").last.map(String.init) ?? binding.file
-            css += "@font-face { font-family: '\(binding.familyName)'; src: url('\(fontBaseURL)/\(file)') format('opentype'); "
+            // Characters that end a URL's path. The string takes care of the rest.
+            let path = [("%", "%25"), ("#", "%23"), ("?", "%3F")].reduce(file) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+            css += "@font-face { font-family: \(CSSThemeProjector.string(binding.familyName)); "
+                + "src: url(\(CSSThemeProjector.string("\(fontBaseURL)/\(path)"))) format('opentype'); "
                 + "font-weight: \(binding.weight); font-style: \(binding.style == "italic" ? "italic" : "normal"); }\n"
         }
         css += CSSThemeProjector.stylesheet(for: resolved, mode: mode, scope: scope)

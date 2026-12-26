@@ -287,8 +287,20 @@ public enum CSSThemeProjector {
 
     static func family(_ font: ResolvedFont) -> String {
         if font.isSystem { return "system-ui, -apple-system, BlinkMacSystemFont, \(font.generic.rawValue)" }
-        let name = font.family.replacingOccurrences(of: "'", with: "")
-        return "'\(name)', \(font.generic.rawValue)"
+        return "\(string(font.family)), \(font.generic.rawValue)"
+    }
+
+    /// A CSS string in single quotes that can't end early, also not inside a `style` element.
+    package static func string(_ text: String) -> String {
+        var result = "'"
+        for scalar in text.unicodeScalars {
+            switch scalar {
+            case "\\", "'", "<": result += "\\\(String(scalar.value, radix: 16)) "
+            case _ where scalar.value < 0x20 || scalar.value == 0x7F: result += " "
+            default: result.unicodeScalars.append(scalar)
+            }
+        }
+        return result + "'"
     }
 
     static func weight(_ weight: StyleFontWeight) -> String {

@@ -124,7 +124,7 @@ public struct StyleProjectDraft: Sendable {
     }
 
     /// Where a token is defined: a set source, or a context of a modifier.
-    private func locations(of path: TokenPath, context: (modifier: String, name: String)?) -> [[String]] {
+    func locations(of path: TokenPath, context: (modifier: String, name: String)?) -> [[String]] {
         var candidates: [[String]] = []
         if let context {
             let count = sources.resolver["modifiers"]?[context.modifier]?["contexts"]?[context.name]?.arrayValue?.count ?? 0

@@ -360,8 +360,9 @@ private struct Compiler {
             }
             faces[alternate] = other
         }
-        let keys = faces.values.map { "\($0.weight) \($0.style)" }
-        if Set(keys).count != keys.count {
+        // Two selectors may share one file.
+        let files = Dictionary(grouping: faces.values) { "\($0.weight) \($0.style)" }
+        if files.values.contains(where: { Set($0.map { "\($0.sha256.lowercased())#\($0.faceIndex)" }).count > 1 }) {
             error("face-ambiguous", binding.familyName, "two bound faces have the same weight and style")
         }
         families[binding.familyName] = faces
@@ -476,6 +477,14 @@ private struct Compiler {
         return id
     }
 
+    /// A font with a file. It keeps the label of the family whose place it takes.
+    mutating func bound(_ selector: String, _ binding: FontResourceBinding) -> String? {
+        guard let id = resourceID(selector, prefix: "font") else { return nil }
+        fonts[id] = ThemeFont(id: id, label: resources.families[selector]?.label ?? selector, family: binding.familyName,
+                              fallback: binding.generic)
+        return id
+    }
+
     mutating func family(_ selector: String, _ binding: FontFamilyBinding) -> String? {
         guard let id = resourceID(selector, prefix: "font") else { return nil }
         var family = binding.family
@@ -533,10 +542,11 @@ private struct Compiler {
         for path in library.leadings { _ = leading(path) }
         for path in library.measures { _ = size(path, kind: .measure) }
         for name in library.fonts {
-            if let family = resources.families[name] {
+            // A bound file comes before a family name, as in the roles.
+            if let binding = resources.fonts[name] {
+                _ = bound(name, binding)
+            } else if let family = resources.families[name] {
                 _ = self.family(name, family)
-            } else if let binding = resources.fonts[name], let id = resourceID(name, prefix: "font") {
-                fonts[id] = ThemeFont(id: id, label: name, family: binding.familyName, fallback: binding.generic)
             } else {
                 error("font-binding-missing", name, "no font has this name")
             }
@@ -761,8 +771,7 @@ private struct Compiler {
                         out.fontRef = id
                         resolution.properties["font"] = RolePropertySource(style: by, source: selector)
                     }
-                } else if let binding = resources.fonts[selector], let id = resourceID(selector, prefix: "font") {
-                    fonts[id] = ThemeFont(id: id, label: selector, family: binding.familyName, fallback: binding.generic)
+                } else if let binding = resources.fonts[selector], let id = bound(selector, binding) {
                     out.fontRef = id
                     fontUses.append(FontUse(role: role, selector: selector, binding: binding))
                     registerFamily(selector, binding)

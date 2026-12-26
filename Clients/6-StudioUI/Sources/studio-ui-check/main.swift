@@ -87,7 +87,8 @@ func pause(_ milliseconds: Int = 400) async {
 @MainActor
 func key(_ characters: String, code: UInt16, _ flags: NSEvent.ModifierFlags = [], in window: NSWindow) async {
     window.makeKeyAndOrderFront(nil)
-    await pause(150)
+    // An edit just before enables or disables the button of a shortcut only with the next update of the window.
+    await pause()
     for type in [NSEvent.EventType.keyDown, .keyUp] {
         guard let event = NSEvent.keyEvent(
             with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
