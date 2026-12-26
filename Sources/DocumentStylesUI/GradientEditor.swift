@@ -158,20 +158,30 @@ public struct GradientView: View {
 public struct GradientEditor: View {
     @Binding private var gradient: StudioGradient
     private let onEditingChanged: (Bool) -> Void
+    private let preview: (StudioGradient) -> AnyView
     @State private var selection = 0
 
     /// - Parameter onEditingChanged: `true` when a drag starts and `false` when it ends, so that the
     ///   host can record one undo step for the whole drag.
     public init(_ gradient: Binding<StudioGradient>, onEditingChanged: @escaping (Bool) -> Void = { _ in }) {
+        self.init(gradient, preview: { GradientView($0) }, onEditingChanged: onEditingChanged)
+    }
+
+    /// An editor whose picture the host draws. For apps that draw angle or radius by rules of their own:
+    /// the preview then shows what the app shows.
+    /// Neither closure has a default, so that a call with one closure always means the other initializer.
+    public init<Preview: View>(_ gradient: Binding<StudioGradient>, @ViewBuilder preview: @escaping (StudioGradient) -> Preview,
+                               onEditingChanged: @escaping (Bool) -> Void) {
         _gradient = gradient
         self.onEditingChanged = onEditingChanged
+        self.preview = { AnyView(preview($0)) }
     }
 
     private var selected: Int { min(max(0, selection), gradient.stops.count - 1) }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GradientView(gradient)
+            preview(gradient)
                 .frame(minHeight: 140)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityElement(children: .ignore)

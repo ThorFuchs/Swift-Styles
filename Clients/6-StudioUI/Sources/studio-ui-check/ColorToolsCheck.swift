@@ -60,7 +60,8 @@ private struct Editors: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 24) {
-            GradientEditor($gradient)
+            // A host may draw the preview itself.
+            GradientEditor($gradient, preview: { GradientView($0) }, onEditingChanged: { _ in })
             MeshEditor($mesh)
         }
         .padding(20)
