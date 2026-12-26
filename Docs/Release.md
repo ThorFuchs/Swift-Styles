@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.10.1**: [release notes](Releases/0.10.1.md) with the font library window inside narrow windows.
+
 **0.10.0**: [release notes](Releases/0.10.0.md) with favorites, collections and a library window for fonts, and fixes in the studios.
 
 **0.9.0**: [release notes](Releases/0.9.0.md) with palettes, harmonies, gradients and a mesh editor.

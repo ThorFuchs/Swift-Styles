@@ -56,11 +56,15 @@ public struct FontFamilyDetailView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Picker("Section", selection: $tab) {
-                    ForEach(FontDetailTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                #if os(macOS)
+                // Segments don't shrink on macOS. Beside the inspector there may be no room for six.
+                ViewThatFits(in: .horizontal) {
+                    sections.pickerStyle(.segmented).fixedSize()
+                    sections.pickerStyle(.menu).fixedSize()
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                #else
+                sections.pickerStyle(.segmented)
+                #endif
                 if let face = selectedFace {
                     hero(face)
                     faceStrip
@@ -101,6 +105,13 @@ public struct FontFamilyDetailView: View {
             guard let first = faces.first, !ids.contains(activeFaceID ?? "") else { return }
             Task { await select(first) }
         }
+    }
+
+    private var sections: some View {
+        Picker("Section", selection: $tab) {
+            ForEach(FontDetailTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }
+        .labelsHidden()
     }
 
     private func select(_ face: FontDetailFace) async {
