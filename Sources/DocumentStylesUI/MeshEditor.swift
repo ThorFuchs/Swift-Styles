@@ -98,6 +98,7 @@ public struct MeshEditor: View {
                 ForEach(presets.palettes) { Text($0.title).tag($0.id) }
             }
             .frame(maxWidth: 260)
+            .accessibilityLabel("Palette")
             .accessibilityIdentifier("mesh.palette")
             Button("Generate") {
                 let seed = UInt32.random(in: 1...UInt32.max)

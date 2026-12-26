@@ -50,6 +50,7 @@ func checkStyleFile() async throws {
     window.makeKeyAndOrderFront(nil)
     defer { window.close() }
     await pause(1000)
+    for _ in 0..<10 where window.title != style.name { await pause(300) }
     check(window.title == style.name, "the window of a style file has the style's name", window.title)
     let id = style.id.uuidString.lowercased()
     check(!tree(window).contains { $0.label.lowercased().contains(id) }, "the window doesn't show the style's ID")
@@ -72,6 +73,14 @@ func checkStyleFile() async throws {
             capture(window, "style-file-\(Int(width))-\(section.rawValue)")
         }
     }
+    // In a narrow window the preview takes the place of the sidebar.
+    model.section = .styles
+    await key("i", code: 34, [.command, .option], in: window)
+    await pause(800)
+    let narrow = columnsOutside(window)
+    check(narrow.isEmpty, "Style Studio with the preview is inside a window of 900 points", "\(narrow)")
+    check(tree(window).contains { $0.label == "Light preview" }, "the preview opens in a narrow window")
+    capture(window, "style-file-900-preview")
 
     let sheet = NSWindow(contentViewController: NSHostingController(rootView: StyleExportView(style: style)))
     sheet.styleMask = [.titled, .closable, .resizable]
