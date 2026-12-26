@@ -3,6 +3,8 @@
 State of the first release candidate on `main` (issue #2) and what tagging it still needs. Nothing here
 tags, publishes or changes another repository.
 
+**0.12.0**: [release notes](Releases/0.12.0.md) with a preview of its own for a host of the gradient editor.
+
 **0.11.0**: [release notes](Releases/0.11.0.md) with font files for styles that name only a family.
 
 **0.10.1**: [release notes](Releases/0.10.1.md) with the font library window inside narrow windows.

@@ -324,18 +324,23 @@ struct PaletteFindings: View {
 /// button that hands the colors over. Nothing changes before the button.
 public struct HarmonyPicker: View {
     private let onUse: ([StudioSwatch]) -> Void
+    private let counts: ClosedRange<Int>
     @State private var base: String
     @State private var harmony = ColorHarmony.triadic
     @State private var count: Int
 
     /// - Parameters:
     ///   - base: The color to start with, `#RRGGBB`.
-    ///   - count: The number of colors to start with, 2 to 16.
-    public init(base: String? = nil, count: Int = 6, onUse: @escaping ([StudioSwatch]) -> Void) {
+    ///   - count: The number of colors to start with.
+    ///   - counts: The numbers on offer, at most 2 to 16. An app that adds colors of its own leaves room for them.
+    public init(base: String? = nil, count: Int = 6, counts: ClosedRange<Int> = ColorHarmony.counts,
+                onUse: @escaping ([StudioSwatch]) -> Void) {
+        let counts = counts.clamped(to: ColorHarmony.counts)
         self.onUse = onUse
+        self.counts = counts
         let start = base ?? "#0F666E"
         _base = State(initialValue: start)
-        _count = State(initialValue: min(max(count, ColorHarmony.counts.lowerBound), ColorHarmony.counts.upperBound))
+        _count = State(initialValue: min(max(count, counts.lowerBound), counts.upperBound))
     }
 
     private var swatches: [StudioSwatch]? { try? harmony.swatches(base: base, count: count) }
@@ -352,7 +357,7 @@ public struct HarmonyPicker: View {
             }
             .accessibilityLabel("Harmony")
             .accessibilityIdentifier("harmony.kind")
-            Stepper("\(count) Colors", value: $count, in: ColorHarmony.counts)
+            Stepper("\(count) Colors", value: $count, in: counts)
                 .accessibilityLabel("Number of Colors")
                 .accessibilityValue("\(count)")
                 .accessibilityIdentifier("harmony.count")

@@ -67,6 +67,9 @@ and repairs nothing. `ColorPresets.bundled` offers Swift-Color's palettes, gradi
 A theme has no field for a mesh or for more than two colors in a gradient, and the Word, OpenDocument, Typst and LaTeX
 exports have none either. Style Studio therefore doesn't offer these two editors; an app keeps their values itself.
 
+- `GradientEditor($gradient, preview: { MyGradient($0) }, onEditingChanged: { … })` lets the host draw the preview, for an
+  app that draws the angle or the radius by rules of its own.
+- `HarmonyPicker(counts: 2...12) { … }` limits the number of colors, for an app that adds colors of its own.
 - In a mesh the corners are fixed and points on an edge move along it. A move that folds a cell is refused. Swift-Color's
   own presets only move the center.
 - The radius of a radial gradient is a fraction of the box, as in Swift-Color's presets: the gradient is an ellipse when
