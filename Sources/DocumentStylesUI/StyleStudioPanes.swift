@@ -88,6 +88,7 @@ struct ColorSlotEditor: View {
                         .accessibilityLabel("Refers to \(alias.description)")
                 } else {
                     TextField("Hex", text: $text)
+                        .labelsHidden()
                         .font(.body.monospaced())
                         .frame(width: 84)
                         .onSubmit { commit(text) }
