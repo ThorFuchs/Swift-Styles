@@ -16,6 +16,7 @@ Window("Fonts", id: "fonts") { FontLibraryStudio(model: model) }
 
 `FontLibraryStudio` lists the library, the system's fonts, Google Fonts, favorites, collections and the newest fonts as rows
 or cards. The inspector shows a specimen, styles, source and license. A double click opens glyphs, metrics and languages.
+In a window under 1020 points the inspector is closed at first. ⌥⌘I or the toolbar button shows it in place of the sidebar.
 Every window that uses the same `FontLibraryModel` shows the same library.
 
 Pass `section:` and `family:` to open it in a certain place, and `note:` to say what your app does with the fonts.

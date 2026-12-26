@@ -68,6 +68,7 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
         }
         check(unnamed.isEmpty, "font library, \(name): every control has an accessible name",
               unnamed.map { "\($0.role)/\($0.subrole) \($0.identifier)" }.joined(separator: ", "))
+        checkColumns(window, name)
         capture(window, "font-library-\(name)")
         switch section {
         case .library:
@@ -76,7 +77,9 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
             check(axPress("font-library.details", in: AXUIElementCreateApplication(getpid())), "the details can be opened")
             await pause(1500)
             check(tree(window).contains { $0.identifier == "font-library.back" }, "the details replace the list")
+            checkColumns(window, "details")
             capture(window, "font-library-details")
+            try await checkNarrow(window)
         case .favorites, .collection:
             check(labels.contains { $0.hasPrefix(family) }, "the family is listed under \(name)")
         case .google:
@@ -95,6 +98,67 @@ func checkFontLibrary(_ fonts: [URL]) async throws {
     }
 }
 
+/// The window in 800 points: without the inspector, then with it in place of the sidebar.
+@MainActor
+private func checkNarrow(_ window: NSWindow) async throws {
+    let app = AXUIElementCreateApplication(getpid())
+    window.setContentSize(NSSize(width: 800, height: 676))
+    await pause(800)
+    checkColumns(window, "details, 800 points", inspector: false)
+    capture(window, "font-library-800-details")
+    check(axPress("font-library.back", in: app), "the details can be closed")
+    await pause(800)
+    checkColumns(window, "800 points", inspector: false)
+    capture(window, "font-library-800")
+    await key("i", code: 34, [.command, .option], in: window)
+    await pause(800)
+    checkColumns(window, "800 points with the inspector")
+    capture(window, "font-library-800-inspector")
+    await key("i", code: 34, [.command, .option], in: window)
+    await pause(800)
+    checkColumns(window, "800 points after closing the inspector", inspector: false)
+}
+
+/// Every column is inside the window. The library's inspector shows the star, which must be inside too.
+@MainActor
+private func checkColumns(_ window: NSWindow, _ name: String, inspector: Bool = true) {
+    let outside = columnsOutside(window)
+    check(outside.isEmpty, "font library, \(name): every column is inside the window", "\(outside)")
+    guard ["library", "details"].contains(name) || name.contains("800") else { return }
+    let star = axColumn("font-library.favorite", in: AXUIElementCreateApplication(getpid()))
+    if inspector {
+        let edges: ClosedRange<CGFloat> = window.frame.minX...window.frame.maxX
+        let isInside: Bool = star.map { edges.contains($0.lowerBound) && edges.contains($0.upperBound) } ?? false
+        check(isInside, "font library, \(name): the inspector is inside the window", "\(String(describing: star)) in \(edges)")
+    } else {
+        check(star == nil, "font library, \(name): the inspector is hidden", "\(String(describing: star))")
+    }
+}
+
+/// The left and right edge of an element on the screen.
+private func axColumn(_ identifier: String, in element: AXUIElement, depth: Int = 0) -> ClosedRange<CGFloat>? {
+    guard depth < 80 else { return nil }
+    if axString(element, "AXIdentifier") == identifier {
+        var position: CFTypeRef?
+        var size: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, "AXPosition" as CFString, &position) == .success,
+              AXUIElementCopyAttributeValue(element, "AXSize" as CFString, &size) == .success,
+              let position, let size else { return nil }
+        var origin = CGPoint.zero
+        var extent = CGSize.zero
+        AXValueGetValue(position as! AXValue, .cgPoint, &origin)
+        AXValueGetValue(size as! AXValue, .cgSize, &extent)
+        return origin.x...(origin.x + max(extent.width, 0))
+    }
+    var children: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, "AXChildren" as CFString, &children) == .success,
+          let list = children as? [AXUIElement] else { return nil }
+    for child in list {
+        if let found = axColumn(identifier, in: child, depth: depth + 1) { return found }
+    }
+    return nil
+}
+
 @MainActor
 private func show(_ view: some View) -> NSWindow {
     let controller = NSHostingController(rootView: view)
@@ -102,7 +166,8 @@ private func show(_ view: some View) -> NSWindow {
     let window = NSWindow(contentViewController: controller)
     window.styleMask = [.titled, .closable, .resizable]
     window.isReleasedWhenClosed = false
-    window.setFrame(NSRect(x: 60, y: 60, width: 1180, height: 740), display: true)
+    // A laptop screen.
+    window.setContentSize(NSSize(width: 1024, height: 676))
     window.makeKeyAndOrderFront(nil)
     return window
 }

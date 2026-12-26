@@ -94,6 +94,10 @@ public struct FontLibraryStudio: View {
     @State private var layout = FontLibraryLayout.list
     @State private var sort = FontLibrarySort.family
     @State private var showsInspector = true
+    @State private var visibleColumns = NavigationSplitViewVisibility.all
+    /// Whether the window is too narrow for the sidebar, the families and the inspector side by side.
+    @State private var isNarrow = false
+    private nonisolated static let wideWindow: CGFloat = 1020
     @State private var importing = false
     @State private var systemFamilies: [String] = []
     @State private var naming: CollectionNaming?
@@ -198,14 +202,21 @@ public struct FontLibraryStudio: View {
         }
     }
 
+    /// The inspector is part of the detail column. As a SwiftUI inspector it made the window's content wider than the
+    /// window instead of taking room from the families. A narrow window starts without it. There the inspector takes
+    /// the place of the sidebar.
     private var window: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $visibleColumns) {
             sidebar
         } detail: {
-            detail.toolbar { toolbar }
-        }
-        .inspector(isPresented: $showsInspector) {
-            inspector.inspectorColumnWidth(min: 250, ideal: 315, max: 390)
+            HStack(spacing: 0) {
+                detail.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if showsInspector {
+                    Divider()
+                    inspector.frame(width: 315).frame(maxHeight: .infinity)
+                }
+            }
+            .toolbar { toolbar }
         }
         .searchable(text: $search, prompt: "Search font families")
         .fileImporter(isPresented: $importing, allowedContentTypes: [.font], allowsMultipleSelection: true) {
@@ -251,7 +262,20 @@ public struct FontLibraryStudio: View {
             notice = failure
             model.clearFailure()
         }
-        .frame(minWidth: 790, minHeight: 500)
+        .frame(minWidth: 790, maxWidth: .infinity, minHeight: 500, maxHeight: .infinity)
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.wideWindow } action: { narrow in
+            isNarrow = narrow
+            showsInspector = !narrow
+            visibleColumns = .all
+        }
+        .onChange(of: visibleColumns) { _, columns in
+            if isNarrow, columns != .detailOnly { showsInspector = false }
+        }
+    }
+
+    private func toggleInspector() {
+        showsInspector.toggle()
+        if isNarrow { visibleColumns = showsInspector ? .detailOnly : .all }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -265,7 +289,8 @@ public struct FontLibraryStudio: View {
                 }
                 .pickerStyle(.segmented)
             }
-            Button("Inspector", systemImage: "sidebar.right") { showsInspector.toggle() }
+            Button("Inspector", systemImage: "sidebar.right", action: toggleInspector)
+                .keyboardShortcut("i", modifiers: [.command, .option])
                 .help(showsInspector ? "Hide Inspector" : "Show Inspector")
         }
     }
@@ -413,7 +438,7 @@ public struct FontLibraryStudio: View {
             layout: layout, isSelected: selection == item.id, name: item.name, detail: summary(item),
             select: {
                 selection = item.id
-                showsInspector = true
+                if !isNarrow { showsInspector = true }
             },
             open: { details = item.name }
         ) {
