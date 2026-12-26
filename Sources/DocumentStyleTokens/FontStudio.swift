@@ -123,6 +123,9 @@ public struct FontStudioFace: Equatable, Hashable, Sendable {
         self.pack = pack
     }
 
+    /// The provider a binding names when its file came from the person and not from a catalog.
+    public static let localProvider = "local"
+
     /// The resource binding a style project stores for this face.
     public func binding(provider: String, revision: String, catalogRevision: String?, generic: GenericFontFamily)
         -> FontResourceBinding
@@ -452,7 +455,7 @@ public struct FontSelection: Equatable, Sendable {
 extension FontStudioFace {
     /// The face a stored binding names, as the pickers list it next to this session's faces.
     public init(binding: FontResourceBinding) {
-        self.init(origin: .catalog, familyID: binding.familyID, familyName: binding.familyName, faceID: binding.faceID,
+        self.init(origin: binding.provider == Self.localProvider ? .personal : .catalog, familyID: binding.familyID, familyName: binding.familyName, faceID: binding.faceID,
                   file: binding.file, sha256: binding.sha256, faceIndex: binding.faceIndex, weight: binding.weight,
                   style: binding.style, license: binding.license, provenance: "\(binding.provider)@\(binding.revision)",
                   pack: binding.pack)
@@ -528,6 +531,68 @@ extension StyleProjectSources {
             result[selector] = binding
         }
         return result
+    }
+}
+
+extension StyleProjectSources {
+    /// The fonts that name a family without a file, by selector, as stored.
+    public var fontFamilies: [String: FontFamilyBinding] {
+        var result: [String: FontFamilyBinding] = [:]
+        for (selector, value) in resources["families"]?.objectValue ?? [:] {
+            guard let data = try? JSONEncoder().encode(value),
+                  let binding = try? JSONDecoder().decode(FontFamilyBinding.self, from: data) else { continue }
+            result[selector] = binding
+        }
+        return result
+    }
+
+    /// Every font selector a face can be bound to: the bound ones and those that name only a family.
+    public var fontSelectors: [String] { Set(fontBindings.keys).union(fontFamilies.keys).sorted() }
+}
+
+extension StyleProjectDraft {
+    /// Binds a font file to a selector. The file takes the place of a family name, which the style keeps for
+    /// ``removeFontBinding(_:)``.
+    ///
+    /// A face the style binds already keeps its recorded origin. `studio` names the provider of a catalog face.
+    public mutating func bindFont(_ selector: String, to face: FontStudioFace, studio: FontStudio? = nil) throws {
+        let bindings = sources.fontBindings
+        guard let generic = bindings[selector]?.generic ?? sources.fontFamilies[selector]?.generic else {
+            throw StyleProjectError.tokenNotFound(selector)
+        }
+        let known = bindings.sorted { $0.key < $1.key }.map(\.value)
+            .first { $0.sha256.lowercased() == face.sha256.lowercased() && $0.faceIndex == face.faceIndex }
+        let binding: FontResourceBinding
+        if let known {
+            binding = face.binding(provider: known.provider, revision: known.revision,
+                                   catalogRevision: known.catalogRevision, generic: generic)
+        } else if face.origin == .catalog {
+            guard let studio else { throw StyleProjectError.tokenNotFound(face.faceID) }
+            binding = face.binding(provider: studio.provider, revision: studio.revision,
+                                   catalogRevision: studio.projection.catalogRevision, generic: generic)
+        } else {
+            binding = face.binding(provider: FontStudioFace.localProvider, revision: face.sha256, catalogRevision: nil,
+                                   generic: generic)
+        }
+        try setFontBinding(selector, binding)
+    }
+
+    /// Goes back from a font file to the family the selector names. A selector without a family needs its file.
+    public mutating func removeFontBinding(_ selector: String) throws {
+        guard sources.fontFamilies[selector] != nil else { throw StyleProjectError.tokenNotFound(selector) }
+        guard var fonts = sources.resources["fonts"]?.objectValue, fonts[selector] != nil else { return }
+        fonts[selector] = nil
+        try record { try $0.resources.set(["fonts"][...], to: .object(fonts)) }
+    }
+
+    /// The family a selector names when no file is bound, or `nil` if it names none or refers to another token.
+    public func familyName(of selector: String) -> String? {
+        guard let binding = sources.fontFamilies[selector] else { return nil }
+        guard let token = binding.token else { return binding.family }
+        guard let location = locations(of: token, context: nil).last,
+              let name = Self.navigate(sources.resolver, location + ["$value"])?.stringValue, !name.hasPrefix("{")
+        else { return nil }
+        return name
     }
 }
 

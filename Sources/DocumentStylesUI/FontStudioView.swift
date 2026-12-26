@@ -401,27 +401,31 @@ private struct FontSpecimen: View {
     }
 }
 
-/// Binds one selector to a face, chosen by its bytes.
+/// Binds one selector to a face, chosen by its bytes, or to the family the style names without a file.
 private struct SelectorPicker: View {
     let selector: String
     let style: StyleStudioModel
     let fonts: FontSessionModel
     let entries: [FontSelection.Entry]
 
+    private var selection: Binding<String> {
+        Binding(get: { style.sources.fontBindings[selector].map { "\($0.sha256):\($0.faceIndex)" } ?? "" }, set: choose)
+    }
+
+    private func choose(_ key: String) {
+        if key.isEmpty {
+            style.edit { try $0.removeFontBinding(selector) }
+        } else if let entry = entries.first(where: { "\($0.face.sha256):\($0.face.faceIndex)" == key }) {
+            style.edit { try $0.bindFont(selector, to: entry.face, studio: fonts.studio) }
+        }
+    }
+
     var body: some View {
-        let current = style.sources.fontBindings[selector]
-        Picker(selector, selection: Binding(
-            get: { current.map { "\($0.sha256):\($0.faceIndex)" } ?? "" },
-            set: { key in
-                guard let current, let entry = entries.first(where: { "\($0.face.sha256):\($0.face.faceIndex)" == key }) else { return }
-                let binding = entry.face.binding(
-                    provider: entry.face.origin == .catalog ? (fonts.studio?.provider ?? current.provider) : "local",
-                    revision: entry.face.origin == .catalog ? (fonts.studio?.revision ?? current.revision) : entry.face.sha256,
-                    catalogRevision: entry.face.origin == .catalog ? fonts.studio?.projection.catalogRevision : nil,
-                    generic: current.generic)
-                style.edit { try $0.setFontBinding(selector, binding) }
-            })) {
-            ForEach(entries, id: \.face.sha256) { entry in
+        Picker(selector, selection: selection) {
+            if style.sources.fontFamilies[selector] != nil {
+                Text("\(style.session.draft.familyName(of: selector) ?? "Family of the style") · no file").tag("")
+            }
+            ForEach(entries, id: \.face) { entry in
                 Text("\(entry.face.familyName) \(entry.face.weight) \(entry.face.style) · \(entry.face.sha256.prefix(8))")
                     .tag("\(entry.face.sha256):\(entry.face.faceIndex)")
             }
@@ -526,9 +530,9 @@ private struct FontImportSheet: View {
             familyName: item.familyName, faceID: item.postScriptName.isEmpty ? item.familyName : item.postScriptName,
             file: item.url.lastPathComponent, sha256: digest, faceIndex: 0, weight: item.weight,
             style: item.italic ? "italic" : "normal", license: license, provenance: provenance)
+        let admitted: FontStudioFace
         do {
-            fonts.add(try FontStudio.admit(face, bytes: data, chosen: chosen))
-            done()
+            admitted = try FontStudio.admit(face, bytes: data, chosen: chosen)
         } catch {
             switch error {
             case .notChosen: refusal = "Confirm that you choose to use this file."
@@ -537,6 +541,14 @@ private struct FontImportSheet: View {
             case .digestMismatch: refusal = "The file changed while it was read."
             case .invalidFace(let detail): refusal = "The file's names are incomplete: \(detail)."
             }
+            return
+        }
+        do {
+            try fonts.keepImport?(admitted, data)
+            fonts.add(admitted)
+            done()
+        } catch {
+            refusal = "The app could not keep the file: \(error.localizedDescription)"
         }
     }
 }

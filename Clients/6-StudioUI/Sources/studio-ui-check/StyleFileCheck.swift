@@ -31,6 +31,47 @@ func columnsOutside(_ window: NSWindow) -> [String] {
     return outside
 }
 
+/// A style that names only families offers its fonts for a file, and goes back to the family.
+@MainActor
+private func checkFonts(_ model: StyleStudioModel, in window: NSWindow) async throws {
+    model.section = .fonts
+    await pause(800)
+    check(axPressSegment("Use", in: AXUIElementCreateApplication(getpid())), "the part “Use” of Font Studio can be chosen")
+    await pause(800)
+    let shown = Set(tree(window).map(\.identifier))
+    let missing = model.fontSelectors.filter { !shown.contains("font-studio.selector.\($0)") }
+    check(!model.fontSelectors.isEmpty && missing.isEmpty, "Font Studio lists every font of a built-in style",
+          missing.joined(separator: ", "))
+    capture(window, "style-file-fonts-use")
+    guard let selector = model.fontSelectors.first else { return }
+    let before = model.sources
+    let bytes = Data("a file".utf8)
+    let face = FontStudioFace(
+        origin: .personal, familyID: "own", familyName: "Own Sans", faceID: "Own-Regular", file: "Own.ttf",
+        sha256: ResourceDigest.sha256(bytes), faceIndex: 0, weight: 400, style: "normal", license: "OFL-1.1",
+        provenance: "https://example.org")
+    model.edit { try $0.bindFont(selector, to: face) }
+    await pause(500)
+    check(model.canApply && model.sources.fontBindings[selector]?.sha256 == face.sha256, "a font file can take a family's place",
+          model.message ?? "")
+    capture(window, "style-file-fonts-bound")
+    model.edit { try $0.removeFontBinding(selector) }
+    check(model.sources == before, "the family comes back", model.message ?? "")
+}
+
+/// Presses the segment of a segmented control with this title.
+private func axPressSegment(_ title: String, in element: AXUIElement, depth: Int = 0) -> Bool {
+    guard depth < 80 else { return false }
+    if axString(element, "AXRole") == "AXRadioButton",
+       [axString(element, "AXTitle"), axString(element, "AXDescription")].contains(title) {
+        return AXUIElementPerformAction(element, "AXPress" as CFString) == .success
+    }
+    var children: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, "AXChildren" as CFString, &children) == .success,
+          let list = children as? [AXUIElement] else { return false }
+    return list.contains { axPressSegment(title, in: $0, depth: depth + 1) }
+}
+
 /// The texts of the title bar. SwiftUI shows a navigation title there without setting the window's `title`.
 @MainActor
 func titleTexts(_ window: NSWindow) -> [String] {
@@ -83,6 +124,7 @@ func checkStyleFile() async throws {
             capture(window, "style-file-\(Int(width))-\(section.rawValue)")
         }
     }
+    try await checkFonts(model, in: window)
     // In a narrow window the preview takes the place of the sidebar.
     model.section = .styles
     await key("i", code: 34, [.command, .option], in: window)

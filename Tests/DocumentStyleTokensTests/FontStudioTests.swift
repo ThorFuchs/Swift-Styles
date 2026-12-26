@@ -133,3 +133,82 @@ private struct Provider {
     try draft.undo()
     #expect(draft.sources == (try Petrol.sources()))
 }
+
+private func personalFace(_ family: String, file: String, bytes: String = "own font", weight: Int = 400) throws -> FontStudioFace {
+    let data = Data(bytes.utf8)
+    return try FontStudio.admit(FontStudioFace(
+        origin: .personal, familyID: "own", familyName: family, faceID: "Own-\(weight)", file: file,
+        sha256: ResourceDigest.sha256(data), faceIndex: 0, weight: weight, style: "normal", license: "OFL-1.1",
+        provenance: "https://example.org"), bytes: data, chosen: true)
+}
+
+@Test func builtinStylesTakeAFontFileAndGiveItBack() throws {
+    for theme in BuiltinThemes.all {
+        var draft = StyleProjectDraft(sources: try StyleDocument(theme: theme).sources)
+        let selectors = draft.sources.fontSelectors
+        #expect(draft.sources.fontBindings.isEmpty && !selectors.isEmpty, "\(theme.name)")
+        let original = draft.sources
+        let face = try personalFace("Own Sans", file: "Own.ttf")
+        // One file may serve every selector.
+        for selector in selectors {
+            #expect(draft.familyName(of: selector) != nil, "\(theme.name) \(selector)")
+            try draft.bindFont(selector, to: face)
+        }
+        let compiled = try draft.sources.compile()
+        #expect(compiled.boundFaces.map(\.binding.sha256) == [face.sha256])
+        // The library of the style lists its fonts too. It must not bring the family names back.
+        #expect(Set(compiled.theme.fonts.map(\.family)) == ["Own Sans"], "\(theme.name)")
+        #expect(try compiled.css(mode: .light).source.contains("@font-face { font-family: 'Own Sans'; src: url('fonts/Own.ttf')"))
+        for selector in selectors { try draft.removeFontBinding(selector) }
+        #expect(draft.sources == original, "\(theme.name)")
+        #expect(throws: StyleProjectError.tokenNotFound("font.unknown")) { try draft.bindFont("font.unknown", to: face) }
+        #expect(throws: StyleProjectError.tokenNotFound("font.unknown")) { try draft.removeFontBinding("font.unknown") }
+    }
+}
+
+@Test func aFaceKeepsItsOriginForASecondSelector() throws {
+    let provider = try Provider()
+    let studio = FontStudio(projection: provider.projection, revision: "abc123")
+    let catalogFace = try #require(studio.verifiedFaces(fontRoot: provider.root).faces.first)
+    var draft = StyleProjectDraft(sources: try StyleDocument(theme: BuiltinThemes.all[0]).sources)
+    let selectors = draft.sources.fontSelectors
+    try #require(selectors.count >= 2)
+    try draft.bindFont(selectors[0], to: personalFace("Own Sans", file: "Own.ttf"))
+    // The picker now lists the face from the style, not from the session.
+    let listed = try #require(FontSelection(project: draft.sources, session: []).entries.first).face
+    #expect(listed.origin == .personal)
+    try draft.bindFont(selectors[1], to: listed, studio: studio)
+    #expect(draft.sources.fontBindings[selectors[1]] == draft.sources.fontBindings[selectors[0]].map {
+        var other = $0
+        other.generic = draft.sources.fontFamilies[selectors[1]]!.generic
+        return other
+    })
+    #expect(draft.sources.fontBindings[selectors[1]]?.provider == "local")
+
+    try draft.bindFont(selectors[0], to: catalogFace, studio: studio)
+    #expect(draft.sources.fontBindings[selectors[0]]?.revision == "abc123")
+    // A newer catalog doesn't change where a bound file came from.
+    let newer = FontStudio(projection: provider.projection, revision: "def456")
+    try draft.bindFont(selectors[1], to: catalogFace, studio: newer)
+    #expect(draft.sources.fontBindings[selectors[1]]?.revision == "abc123")
+}
+
+@Test func differentFilesOfOneFamilyAndWeightStayAnError() throws {
+    var draft = StyleProjectDraft(sources: try StyleDocument(theme: BuiltinThemes.all[0]).sources)
+    let selectors = draft.sources.fontSelectors
+    try #require(selectors.count >= 2)
+    try draft.bindFont(selectors[0], to: personalFace("Own Sans", file: "Own.ttf"))
+    try draft.bindFont(selectors[1], to: personalFace("Own Sans", file: "Other.ttf", bytes: "another file"))
+    #expect(throws: StyleCompileError.self) { try draft.sources.compile() }
+}
+
+@Test func namesWithSpecialCharactersStayInsideTheirCSSString() throws {
+    var draft = StyleProjectDraft(sources: try StyleDocument(theme: BuiltinThemes.all[0]).sources)
+    for selector in draft.sources.fontSelectors {
+        try draft.bindFont(selector, to: personalFace("Bob's Hand", file: "Bob's <#1> 100%.ttf"))
+    }
+    let css = try draft.sources.compile().css(mode: .light).source
+    #expect(css.contains(#"@font-face { font-family: 'Bob\27 s Hand'; src: url('fonts/Bob\27 s \3c %231> 100%25.ttf')"#))
+    // The rules name the same family as the face.
+    #expect(css.contains(#"font-family: 'Bob\27 s Hand', "#))
+}
