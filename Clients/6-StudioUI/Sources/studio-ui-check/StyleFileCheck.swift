@@ -18,10 +18,31 @@ func columnsOutside(_ window: NSWindow) -> [String] {
     }
     collect(content)
     guard !splits.isEmpty else { return ["no split view"] }
-    return splits.flatMap { split in [split] + split.arrangedSubviews.filter { !split.isSubviewCollapsed($0) } }
-        .map { $0.convert($0.bounds, to: nil) }
-        .filter { $0.minX < -1 || $0.maxX > content.bounds.width + 1 }
-        .map { "\(Int($0.minX))...\(Int($0.maxX))" }
+    var outside: [String] = []
+    for split in splits {
+        let columns: [NSView] = split.arrangedSubviews.filter { !split.isSubviewCollapsed($0) }
+        for view in [split as NSView] + columns {
+            let frame: NSRect = view.convert(view.bounds, to: nil)
+            if frame.minX < -1 || frame.maxX > content.bounds.width + 1 {
+                outside.append("\(Int(frame.minX))...\(Int(frame.maxX))")
+            }
+        }
+    }
+    return outside
+}
+
+/// The texts of the title bar. SwiftUI shows a navigation title there without setting the window's `title`.
+@MainActor
+func titleTexts(_ window: NSWindow) -> [String] {
+    var texts = [window.title, window.contentViewController?.title ?? ""]
+    func collect(_ view: NSView) {
+        if view === window.contentView { return }
+        if let field = view as? NSTextField { texts.append(field.stringValue) }
+        texts += [attribute(view, "accessibilityTitle"), attribute(view, "accessibilityValue")].compactMap { $0 as? String }
+        view.subviews.forEach(collect)
+    }
+    if let frame = window.contentView?.superview { collect(frame) }
+    return texts.filter { !$0.isEmpty }
 }
 
 @MainActor
@@ -43,27 +64,38 @@ func checkStyleFile() async throws {
     window.makeKeyAndOrderFront(nil)
     defer { window.close() }
     await pause(1000)
-    check(window.title == style.name, "the window of a style file has the style's name", window.title)
-    let id = style.id.uuidString.lowercased()
-    check(!tree(window).contains { $0.label.lowercased().contains(id) }, "the window doesn't show the style's ID")
     model.edit { try $0.setColor("color.ink", mode: .light, hex: "#010203") }
     await key("s", code: 1, .command, in: window)
     let saved = try library.style(style.id)
     check(saved?.revision == 2, "Command-S saves a style file", model.message ?? "revision \(saved?.revision ?? -1)")
     try await checkPalettes(model, in: window)
     // A laptop screen, then a window without room for the preview.
-    for width in [1024.0, 900.0] {
+    for width in [1024, 900] as [CGFloat] {
         window.setContentSize(NSSize(width: width, height: 676))
         for section in [StyleStudioSection.styles, .colors, .palettes, .scale, .surfaces] {
             model.section = section
             await pause(800)
             let outside = columnsOutside(window)
-            check(window.contentView?.bounds.width == width && outside.isEmpty,
+            let shown: CGFloat = window.contentView?.bounds.width ?? 0
+            check(shown == width && outside.isEmpty,
                   "Style Studio, \(section.title): every column is inside a window of \(Int(width)) points",
-                  "window \(window.contentView?.bounds.width ?? 0), \(outside)")
+                  "window \(shown), \(outside)")
             capture(window, "style-file-\(Int(width))-\(section.rawValue)")
         }
     }
+    // In a narrow window the preview takes the place of the sidebar.
+    model.section = .styles
+    await key("i", code: 34, [.command, .option], in: window)
+    await pause(800)
+    let narrow = columnsOutside(window)
+    check(narrow.isEmpty, "Style Studio with the preview is inside a window of 900 points", "\(narrow)")
+    check(tree(window).contains { $0.label == "Light preview" }, "the preview opens in a narrow window")
+    capture(window, "style-file-900-preview")
+    let titles = titleTexts(window)
+    let id = style.id.uuidString.lowercased()
+    check(titles.contains(style.name), "the window of a style file shows the style's name", titles.joined(separator: "; "))
+    check(!titles.contains { $0.lowercased().contains(id) } && !tree(window).contains { $0.label.lowercased().contains(id) },
+          "the window doesn't show the style's ID", titles.joined(separator: "; "))
 
     let sheet = NSWindow(contentViewController: NSHostingController(rootView: StyleExportView(style: style)))
     sheet.styleMask = [.titled, .closable, .resizable]

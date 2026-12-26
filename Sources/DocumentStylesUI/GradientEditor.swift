@@ -68,6 +68,7 @@ struct FillEditor: View {
 
     @ViewBuilder private var actions: some View {
         Toggle("Gradient", isOn: Binding(get: { fill.end != nil }, set: { setGradient($0) }))
+            .accessibilityLabel("Gradient")
             .accessibilityIdentifier("fill.gradient")
         Button("Swap Left and Right") { model.edit { try $0.reverseFill(fill.id) } }
             .disabled(fill.end == nil)

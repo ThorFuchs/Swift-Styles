@@ -150,6 +150,16 @@ public enum FontPreviewRegistry {
         }
     }
 
+    /// Withdraws the faces' font files from this process, such as before
+    /// they are deleted.
+    public static func unregister(_ faces: [FontFace], in store: FontAssetStore) {
+        for name in Set(faces.map(\.assetFileName)) where registered.contains(name) {
+            guard let url = try? store.assetURL(fileName: name) else { continue }
+            CTFontManagerUnregisterFontsForURL(url as CFURL, .process, nil)
+            registered.remove(name)
+        }
+    }
+
     /// Whether the face's file is in the store and its font can be used
     /// by name.
     public static func isAvailable(_ face: FontFace, in store: FontAssetStore) -> Bool {
