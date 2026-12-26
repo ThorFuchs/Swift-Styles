@@ -350,6 +350,7 @@ public struct HarmonyPicker: View {
             Picker("Harmony", selection: $harmony) {
                 ForEach(ColorHarmony.allCases) { Text($0.title).tag($0) }
             }
+            .accessibilityLabel("Harmony")
             .accessibilityIdentifier("harmony.kind")
             Stepper("\(count) Colors", value: $count, in: ColorHarmony.counts)
                 .accessibilityLabel("Number of Colors")

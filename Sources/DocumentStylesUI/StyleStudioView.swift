@@ -16,12 +16,10 @@ public struct StyleStudioView: View {
     @State private var confirmCancel = false
 
     #if os(macOS)
-    /// The narrowest editor that shows a list beside its settings.
-    private static let editorWidth: CGFloat? = 560
-    /// From this width the sidebar, the editor and the preview fit side by side.
-    private nonisolated static let previewWidth: CGFloat = 1020
-    #else
-    private static let editorWidth: CGFloat? = nil
+    @State private var visibleColumns = NavigationSplitViewVisibility.all
+    /// Whether the window is too narrow for the sidebar, the editor and the preview side by side.
+    @State private var isNarrow = false
+    private nonisolated static let wideWindow: CGFloat = 1020
     #endif
 
     public init(model: StyleStudioModel, fonts: FontSessionModel) {
@@ -31,11 +29,17 @@ public struct StyleStudioView: View {
 
     public var body: some View {
         #if os(macOS)
-        // The outer frame has the window's width, also when the columns want more. A window that is too narrow for
-        // three columns starts without the preview; the toolbar still shows it.
+        // A narrow window starts without the preview. There the preview takes the place of the sidebar.
         columns
             .frame(minWidth: 760, maxWidth: .infinity, maxHeight: .infinity)
-            .onGeometryChange(for: Bool.self) { $0.size.width >= Self.previewWidth } action: { showInspector = $0 }
+            .onGeometryChange(for: Bool.self) { $0.size.width < Self.wideWindow } action: { narrow in
+                isNarrow = narrow
+                showInspector = !narrow
+                visibleColumns = .all
+            }
+            .onChange(of: visibleColumns) { _, columns in
+                if isNarrow, columns != .detailOnly { showInspector = false }
+            }
         #else
         columns
         #endif
@@ -50,26 +54,33 @@ public struct StyleStudioView: View {
         model.styles == nil ? "\(model.session.project) — \(model.document)" : model.session.project
     }
 
+    /// The preview is part of the editor's column on macOS. As an inspector it made the window's content wider than
+    /// the window instead of taking room from the editor.
     private var columns: some View {
-        NavigationSplitView {
-            List(sections, selection: sectionBinding) { section in
-                Label(section.title, systemImage: section.systemImage)
-                    .tag(section)
-                    .accessibilityIdentifier("style-studio.section.\(section.rawValue)")
-            }
-            .navigationTitle(model.session.project)
-            #if os(macOS)
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
-            #endif
+        #if os(macOS)
+        NavigationSplitView(columnVisibility: $visibleColumns) {
+            sidebar
         } detail: {
-            VStack(spacing: 0) {
-                if let message = model.message {
-                    StyleStudioBanner(text: message)
+            HStack(spacing: 0) {
+                editor
+                if showInspector {
+                    Divider()
+                    StyleStudioPreviewPane(model: model).frame(width: 280)
                 }
-                detail
-                    .frame(minWidth: Self.editorWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .navigationTitle(title)
+        }
+        .toolbar { toolbar }
+        .confirmationDialog("Discard the edits of this window?", isPresented: $confirmCancel) {
+            cancelButtons
+        } message: {
+            Text("The saved style stays as it is.")
+        }
+        #else
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            editor.navigationTitle(title)
         }
         .inspector(isPresented: $showInspector) {
             StyleStudioPreviewPane(model: model)
@@ -77,10 +88,45 @@ public struct StyleStudioView: View {
         }
         .toolbar { toolbar }
         .confirmationDialog("Discard the edits of this window?", isPresented: $confirmCancel) {
-            Button("Discard Changes", role: .destructive) { model.cancel() }
-            Button("Continue Editing", role: .cancel) {}
+            cancelButtons
         } message: {
             Text("The saved style stays as it is.")
+        }
+        #endif
+    }
+
+    @ViewBuilder private var cancelButtons: some View {
+        Button("Discard Changes", role: .destructive) { model.cancel() }
+        Button("Continue Editing", role: .cancel) {}
+    }
+
+    private func togglePreview() {
+        showInspector.toggle()
+        #if os(macOS)
+        if isNarrow { visibleColumns = showInspector ? .detailOnly : .all }
+        #endif
+    }
+
+    private var sidebar: some View {
+        List(sections, selection: sectionBinding) { section in
+            Label(section.title, systemImage: section.systemImage)
+                .tag(section)
+                .accessibilityIdentifier("style-studio.section.\(section.rawValue)")
+        }
+        .navigationTitle(model.session.project)
+        #if os(macOS)
+        .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+        #endif
+    }
+
+    private var editor: some View {
+        VStack(spacing: 0) {
+            if let message = model.message {
+                StyleStudioBanner(text: message)
+            }
+            detail
+                // The width comes from the column, however wide the content would like to be.
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -148,7 +194,7 @@ public struct StyleStudioView: View {
                     .help("Apply to every document that uses \(model.session.project): \(model.session.usages.joined(separator: ", "))")
                     .accessibilityIdentifier("style-studio.apply-all")
             }
-            Button("Preview", systemImage: "sidebar.right") { showInspector.toggle() }
+            Button("Preview", systemImage: "sidebar.right") { togglePreview() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .help("Show or hide the preview of both modes")
                 .accessibilityIdentifier("style-studio.toggle-preview")
@@ -212,7 +258,7 @@ struct StyleStudioPreviewPane: View {
                 ForEach(ThemeMode.allCases, id: \.self) { mode in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(mode == .light ? "Light" : "Dark").font(.caption.weight(.semibold))
-                        ThemePreview(theme: compiled.theme, mode: mode)
+                        ThemePreview(theme: compiled.theme, mode: mode, zoom: 0.8)
                             .frame(minHeight: 180)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                             .accessibilityElement(children: .contain)
@@ -232,15 +278,34 @@ struct StyleStudioPreviewPane: View {
 struct StyleStudioDiagnosticsList: View {
     let diagnostics: [StyleDiagnostic]
 
+    /// Errors and warnings, each once. A missing font is reported for the font and for the style that uses it;
+    /// the second also says what is shown instead.
+    private var shown: [StyleDiagnostic] {
+        let fallbacks = diagnostics.filter { $0.code == ThemeIssue.fontFallback.rawValue }.map(\.detail)
+        var seen = Set<String>()
+        return diagnostics.filter { diagnostic in
+            guard diagnostic.severity != .note else { return false }
+            if isMissingFont(diagnostic), fallbacks.contains(where: { $0.hasPrefix("\(diagnostic.subject) ") }) { return false }
+            let isFallback = diagnostic.code == ThemeIssue.fontFallback.rawValue
+            return seen.insert(isFallback ? diagnostic.detail : "\(diagnostic.subject): \(diagnostic.detail)").inserted
+        }
+    }
+
+    private func isMissingFont(_ diagnostic: StyleDiagnostic) -> Bool { diagnostic.code == "font-family-unavailable" }
+
+    private func text(_ diagnostic: StyleDiagnostic) -> String {
+        isMissingFont(diagnostic) ? "\(diagnostic.subject): \(diagnostic.detail)" : diagnostic.detail
+    }
+
     var body: some View {
-        let shown = diagnostics.filter { $0.severity != .note }
+        let shown = shown
         if shown.isEmpty {
             Label("Ready to apply", systemImage: "checkmark.circle")
                 .foregroundStyle(.green)
                 .accessibilityIdentifier("style-studio.diagnostics")
         } else {
             List(shown, id: \.self) { diagnostic in
-                Label(diagnostic.detail, systemImage: diagnostic.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
+                Label(text(diagnostic), systemImage: diagnostic.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
                     .help(diagnostic.description)
                     .accessibilityLabel("\(diagnostic.severity == .error ? "Error" : "Warning"): \(diagnostic.subject), \(diagnostic.detail)")
             }
