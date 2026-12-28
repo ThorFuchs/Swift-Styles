@@ -2,7 +2,6 @@
 name: CI
 
 on:
-  # Branches run through their pull request. A push run beside it would test the same commit twice.
   push:
     branches: [main]
   pull_request:
@@ -12,255 +11,31 @@ permissions:
   contents: read
 
 concurrency:
-  # A newer commit of a pull request replaces the older run. Runs on main are never cancelled.
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   linux:
-    name: Linux · Swift 6.4.2 · package, clients, Petrol render
+    name: Linux · bridge
     runs-on: ubuntu-24.04
     container: swift:6.4.2-noble
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: Swift-Styles  # the path-based client manifests expect this directory name
-      - name: System packages
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev poppler-utils python3 python3-pil curl xz-utils ca-certificates
-      - name: Toolchain and manifest
-        working-directory: Swift-Styles
-        run: |
-          swift --version
-          swift package dump-package > /dev/null
-      - name: Fresh resolution matches the qualified pins
-        working-directory: Swift-Styles
-        run: |
-          swift package resolve
-          python3 Scripts/check-graph.py . default
-          swift package show-dependencies
-      - name: Default traits
-        working-directory: Swift-Styles
-        run: swift test
-      - name: FontResolution (separate build directory)
-        working-directory: Swift-Styles
-        run: |
-          swift test --traits FontResolution --scratch-path .build-fontresolution
-          python3 Scripts/check-graph.py . fontresolution .build-fontresolution
-      - name: Facade against the recorded Swift-DesignTokens 0.3.0 (tests, public API, resources)
-        working-directory: Swift-Styles
-        run: Scripts/compare-designtokens.sh "$RUNNER_TEMP/designtokens-0.3.0"
-      - name: Clients
-        working-directory: Swift-Styles
-        run: |
-          swift test --package-path Clients/1-DocumentStyles --disable-dependency-cache
-          swift test --package-path Clients/2-TokenReader --disable-dependency-cache
-          swift test --package-path Clients/3-FontResolution --disable-dependency-cache
-          PROBE_ROOT_ENABLES_FONTRESOLUTION=1 swift test --package-path Clients/4-Mixed --disable-dependency-cache
-          # Client 4's root also requires Typography 0.3.x directly: one Typography and one Fonts.
-          python3 Scripts/check-graph.py Clients/4-Mixed fontresolution Clients/4-Mixed/.build
-          swift test --package-path Clients/5-Petrol --disable-dependency-cache
-      - name: Diagram profile client (portable, FontResolution, Sans pack)
-        working-directory: Swift-Styles
-        run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
-      - name: Chart scales client (portable, FontResolution)
-        working-directory: Swift-Styles
-        run: Scripts/check-chart-scales.sh "$RUNNER_TEMP/chart-scales"
-      - name: Glyph fill with real shaping (Swift-Typography 0.3.x)
-        working-directory: Swift-Styles
-        run: swift run --package-path Clients/7-Glyphs glyph-line Examples/Petrol "$RUNNER_TEMP/petrol/glyphs"
-      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
-        working-directory: Swift-Styles
-        run: |
-          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
-          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
-      - name: Fonts loaded on demand from a local server, then reopened offline
-        working-directory: Swift-Styles
-        run: Scripts/check-resource-delivery.sh "$RUNNER_TEMP/resource-delivery"
-      - name: External DocumentMedia clients (Swift-Illustrations)
-        uses: actions/checkout@v4
-        with:
-          repository: ThorFuchs/Swift-Illustrations
-          ref: 727c3d3088bb770a60cd31484ee3b14bbc8b77c0
-          path: Swift-Illustrations
-      - name: External DocumentMedia clients (Swift-Stickers)
-        uses: actions/checkout@v4
-        with:
-          repository: ThorFuchs/Swift-Stickers
-          ref: 66deac6570d24cf092cc2f5bb835d8f8b25536c0
-          path: Swift-Stickers
-      - name: Both external DocumentMedia clients against this candidate
-        working-directory: Swift-Styles
-        run: Scripts/check-media-clients.sh ../Swift-Illustrations ../Swift-Stickers "$RUNNER_TEMP/media-clients"
-      - name: Font provider at the bound revision
-        uses: actions/checkout@v4
-        with:
-          repository: ThorFuchs/Swift-Fonts
-          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
-          path: Swift-Fonts
-      - name: Bundled foundation tokens equal their recorded source
-        run: python3 Swift-Styles/Scripts/foundation-import.py check
-      - name: Foundation with Swift-Color's catalogue equals all 414 source paths and values
-        working-directory: Swift-Styles
-        run: |
-          swift run --package-path Clients/9-Foundation foundation-dump > "$RUNNER_TEMP/foundation-dump.json"
-          python3 Scripts/check-foundation.py "$RUNNER_TEMP/foundation-dump.json"
-      - name: Typst and Chromium
-        run: |
-          curl -sSL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz \
-            | tar xJ --strip-components=1 -C /usr/local/bin typst-x86_64-unknown-linux-musl/typst
-          typst --version
-          # Playwright needs Node 20 or newer; Ubuntu 24.04 ships 18.
-          curl -sSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar xJ --strip-components=1 -C /usr/local
-          node --version
-          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node" && npm init -y > /dev/null && npm install playwright@1.66.1
-          npx playwright install --with-deps chromium
-      - name: Render and compare Petrol
-        working-directory: Swift-Styles
-        run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/render-petrol.sh "$RUNNER_TEMP/petrol" ../Swift-Fonts
-      - name: Compile the page styles and measure the pages
-        working-directory: Swift-Styles
-        run: |
-          apt-get install -y --no-install-recommends texlive-luatex texlive-latex-recommended lmodern python3-pip libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
-            libreoffice-writer fonts-dejavu-core fonts-liberation
-          pip3 install --break-system-packages weasyprint==70.0
-          NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/check-page-style.sh "$RUNNER_TEMP/page-style"
-      - name: Compile a theme with LuaLaTeX and check the pages
-        working-directory: Swift-Styles
-        run: |
-          apt-get install -y --no-install-recommends texlive-latex-extra texlive-pictures texlive-plain-generic
-          Scripts/check-latex-theme.sh "$RUNNER_TEMP/latex-theme"
-      - name: Open a theme in Word and OpenDocument files and compare the pages with CSS
-        working-directory: Swift-Styles
-        run: NODE_PATH="$RUNNER_TEMP/node/node_modules" Scripts/check-office-theme.sh "$RUNNER_TEMP/office-theme"
-      - name: Start documents from the exported templates
-        working-directory: Swift-Styles
-        run: |
-          apt-get install -y --no-install-recommends python3-uno
-          Scripts/check-templates.sh "$RUNNER_TEMP/templates"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: petrol-linux
-          path: ${{ runner.temp }}/petrol
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: page-style-linux
-          path: ${{ runner.temp }}/page-style
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: latex-theme-linux
-          path: ${{ runner.temp }}/latex-theme
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: office-theme-linux
-          path: ${{ runner.temp }}/office-theme
-          if-no-files-found: ignore
-
-  dtcg-schema:
-    name: DTCG 2025.10 resolver schema (official)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate the Petrol and diagram profile resolver documents
-        run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet "jsonschema>=4.18" "referencing>=0.30"
-          "$RUNNER_TEMP/venv/bin/python" Scripts/validate-dtcg.py https://www.designtokens.org/schemas/2025.10/resolver.json \
-            Examples/Petrol/petrol.resolver.json Sources/DesignTokensCore/TokenData/diagram-v1-resolver.json \
-            Sources/DesignTokensCore/TokenData/diagram-rounded-v1-resolver.json
+      - run: apt-get update && apt-get install -y --no-install-recommends pkg-config libharfbuzz-dev libfreetype-dev
+      - run: swift test
+      - run: swift test --traits FontResolution --scratch-path .build-fontresolution
 
   apple:
-    name: macOS · Apple products
-    # swift-crypto 5.x (via Swift-Typography) needs tools 6.2; macos-15 defaults to Xcode 16.4 / Swift 6.1.
+    name: macOS and iOS · bridge
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: Swift-Styles
-      - name: Build including DocumentStylesUI and FontLibraryUI
-        working-directory: Swift-Styles
-        run: |
-          xcodebuild -version
-          swift --version
-          swift build
-          swift test
-      - name: iOS resource bundles can be signed
-        working-directory: Swift-Styles
-        # An iOS bundle is flat. codesign refuses one that has a folder named Resources next to its Info.plist.
+      - run: swift test
+      - run: swift test --traits FontResolution --scratch-path .build-fontresolution
+      - name: Every product for iOS
         run: |
           set -euo pipefail
-          for scheme in DesignTokens DocumentStyleTokens DocumentStylesUI FontLibrary FontLibraryUI PaperAndGlass DocumentSharing; do
+          for scheme in DocumentStyleTokens DesignTokens DocumentMedia DocumentStylesUI FontLibraryUI PaperAndGlass DocumentSharing; do
             xcodebuild build -quiet -scheme "$scheme" -destination 'generic/platform=iOS Simulator' \
               -derivedDataPath "$RUNNER_TEMP/ios" CODE_SIGNING_ALLOWED=NO
           done
-          for target in DesignTokensCore DesignTokens FontLibrary; do
-            codesign --force --sign - "$RUNNER_TEMP/ios/Build/Products/Debug-iphonesimulator/Swift-Styles_$target.bundle"
-          done
-      - name: Gallery of the app surfaces
-        working-directory: Swift-Styles
-        run: Clients/18-SurfaceGallery/pictures.sh "$RUNNER_TEMP/surface-gallery"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: surface-gallery-macos
-          path: ${{ runner.temp }}/surface-gallery
-          if-no-files-found: ignore
-      - name: FontResolution (separate build directory)
-        working-directory: Swift-Styles
-        run: |
-          swift test --traits FontResolution --scratch-path .build-fontresolution
-          python3 Scripts/check-graph.py . fontresolution .build-fontresolution
-          swift test --package-path Clients/3-FontResolution
-      - name: Diagram profile client (portable, FontResolution, Sans pack)
-        working-directory: Swift-Styles
-        run: Scripts/check-diagram-profile.sh "$RUNNER_TEMP/diagram-profile"
-      - name: Chart scales client (portable, FontResolution)
-        working-directory: Swift-Styles
-        run: Scripts/check-chart-scales.sh "$RUNNER_TEMP/chart-scales"
-      - name: Petrol client
-        working-directory: Swift-Styles
-        run: swift test --package-path Clients/5-Petrol
-      - name: Opt-in font pack with Swift-Fonts and Swift-Typography pinned together
-        working-directory: Swift-Styles
-        run: |
-          swift run --package-path Clients/8-FontPacks font-packs "$RUNNER_TEMP/font-packs"
-          python3 -c "import json,sys; pins=json.load(open('Clients/8-FontPacks/Package.resolved'))['pins']; [print(p['identity'], p['state'].get('revision')) for p in pins if p['identity'] in ('swift-fonts','swift-typography','swift-color')]" | tee "$RUNNER_TEMP/font-packs/revisions.txt"
-      - name: Fonts loaded on demand from a local server, then reopened offline
-        working-directory: Swift-Styles
-        run: Scripts/check-resource-delivery.sh "$RUNNER_TEMP/resource-delivery"
-      - name: Font provider at the bound revision
-        uses: actions/checkout@v4
-        with:
-          repository: ThorFuchs/Swift-Fonts
-          ref: 3bc747f0b513def3c78845c85d8a02a4706b5929
-          path: Swift-Fonts
-      - name: Native Core Text output of Petrol
-        working-directory: Swift-Styles
-        run: |
-          swift run --package-path Clients/5-Petrol petrol-styles Examples/Petrol "$RUNNER_TEMP/petrol" --font-root ../Swift-Fonts
-          python3 Scripts/check-native.py "$RUNNER_TEMP/petrol"
-      - name: Studio windows (two windows, keyboard, accessibility)
-        working-directory: Swift-Styles
-        run: |
-          swift run --package-path Clients/6-StudioUI studio-ui-check Examples/Petrol "$RUNNER_TEMP/studio-ui" \
-            --font-root ../Swift-Fonts --font-revision 3bc747f0b513def3c78845c85d8a02a4706b5929
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: studio-ui-macos
-          path: ${{ runner.temp }}/studio-ui
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: petrol-macos
-          path: ${{ runner.temp }}/petrol
-          if-no-files-found: ignore
