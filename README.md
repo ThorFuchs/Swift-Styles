@@ -19,3 +19,7 @@ Your `import` lines, your code and your style files stay as they are.
 One package in your graph asks for Swift-Styles and another for Swift-Style-Engine, and Swift-Styles is still at 1.2.0 or older. Update it to 1.3.0 with `swift package update`. If a package holds it below 1.3.0, that package needs an update first.
 
 The versions up to 1.2.0 stay available with their [release notes](Docs/Releases) and documentation at their tags.
+
+## Xcode
+
+Building with Xcode needs Xcode 27 or newer while a project resolves Swift-Styles 1.3 and Swift-Style-Engine. Xcode 26.6 stops with `PIFLoader: GUID … has already been registered`, because both packages offer products with the same names. `swift build` and `swift test` work with older versions too. Once no package in your project asks for Swift-Styles, the limit is gone.

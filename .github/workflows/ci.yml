@@ -27,7 +27,10 @@ jobs:
 
   apple:
     name: macOS and iOS · bridge
-    runs-on: macos-26
+    # Xcode 26 refuses this package and Swift-Style-Engine in one project, see README.md.
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
       - run: swift test
