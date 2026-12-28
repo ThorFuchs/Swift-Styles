@@ -1,0 +1,33 @@
+# Temporary: does a package graph with an old and a new name of this package build with Xcode? Publishes nothing.
+name: Rename probe
+on:
+  push:
+    branches: [claude/project-thread-xdnypw]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        light: ["", "1"]
+        destination: ["platform=macOS,arch=arm64", "generic/platform=iOS Simulator"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR=$x/Contents/Developer xcrun swift --version
+      - run: LIGHT="${{ matrix.light }}" bash Scripts/rename-probe/probe.sh "$RUNNER_TEMP/p"
+      - name: Build
+        run: |
+          set -o pipefail
+          W="$RUNNER_TEMP/p"; export GIT_CONFIG_GLOBAL="$W/git.cfg"; cd "$W/Client"; xcodebuild -version
+          xcodebuild build -scheme ProbeApp -destination "${{ matrix.destination }}" -derivedDataPath "$W/dd" -scmProvider system \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO > "$W/log" 2>&1 || { grep -E 'error' "$W/log" | sort -u | head -30; tail -30 "$W/log"; exit 1; }
+          grep 'BUILD SUCCEEDED' "$W/log"
+          if [[ "${{ matrix.destination }}" == *macOS* ]]; then "$W/dd/Build/Products/Debug/ProbeApp"; fi
