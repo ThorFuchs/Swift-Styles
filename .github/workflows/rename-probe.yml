@@ -1,4 +1,4 @@
-# Temporary: does the bridge build with Xcode before Swift-Style-Engine 2.0.0 is public? Publishes nothing.
+# Temporary: may two packages in one graph offer products with the same name in Xcode? Publishes nothing.
 name: Rename probe
 on:
   push:
@@ -8,30 +8,11 @@ permissions:
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Newest Xcode and the client
-        run: |
-          x=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
-          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
-          bash Scripts/rename-probe/probe.sh "$RUNNER_TEMP/p" b04b3db7d697d388c4712ead1ac654e618504500
-          echo "GIT_CONFIG_GLOBAL=$RUNNER_TEMP/p/git.cfg" >> "$GITHUB_ENV"
-      - run: xcodebuild -version && swift --version
-      - name: Client with both names, SwiftPM on macOS
-        run: swift run --package-path "$RUNNER_TEMP/p/Client" ProbeApp
-      - name: Bridge tests
-        if: ${{ !cancelled() }}
-        run: |
-          swift test --package-path "$RUNNER_TEMP/p/Bridge"
-          swift test --package-path "$RUNNER_TEMP/p/Bridge" --traits FontResolution --scratch-path "$RUNNER_TEMP/p/fonts"
-      - name: Client with both names, Xcode for macOS and iOS
-        if: ${{ !cancelled() }}
-        run: |
-          cd "$RUNNER_TEMP/p/Client"; xcodebuild -list -scmProvider system | tail -20; result=0
-          for d in 'platform=macOS,arch=arm64' 'generic/platform=iOS Simulator'; do
-            if xcodebuild build -scheme Both -destination "$d" -derivedDataPath "$RUNNER_TEMP/dd" -scmProvider system \
-              CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/log" 2>&1; then echo "PASS $d"
-            else echo "FAIL $d"; grep 'error' "$RUNNER_TEMP/log" | sort -u | head -30; tail -20 "$RUNNER_TEMP/log"; result=1; fi
+      - run: |
+          for x in $(ls -d /Applications/Xcode_*.app | sort -V | tail -3); do
+            export DEVELOPER_DIR=$x/Contents/Developer; xcodebuild -version
+            bash Scripts/rename-probe/product-names.sh "$RUNNER_TEMP/$(basename "$x")"
           done
-          exit $result
