@@ -1,4 +1,4 @@
-# Temporary: may two packages in one graph offer products with the same name in Xcode? Publishes nothing.
+# Temporary: does the bridge to Swift-Style-Engine 2.0.0 build in Xcode? Publishes nothing.
 name: Rename probe
 on:
   push:
@@ -8,11 +8,12 @@ permissions:
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for x in $(ls -d /Applications/Xcode_*.app | sort -V | tail -3); do
+          for x in $(ls -d /Applications/Xcode_*.app | sort -V | tail -2); do
             export DEVELOPER_DIR=$x/Contents/Developer; xcodebuild -version
-            bash Scripts/rename-probe/product-names.sh "$RUNNER_TEMP/$(basename "$x")"
+            bash Scripts/rename-probe/product-names.sh "$RUNNER_TEMP/names-$(basename "$x")"
           done
+          bash Scripts/rename-probe/bridge-real.sh "$RUNNER_TEMP/real"
